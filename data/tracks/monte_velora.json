@@ -33,7 +33,7 @@
  ],
  "puffer": ["Volta", "Haken", "Schikane 1", "Schikane 2", "Uferkehre", "Zielkurve"],
  "bremstafeln": ["Volta", "Haken", "Schikane 1", "Uferkehre", "Zielkurve"],
- "bruecken": [{"kurve": "Volta", "nach": 70, "tafeln": [2, 3]}, {"kurve": "Allee", "nach": 90, "tafeln": [4, 7, 5]}],
+ "bruecken": [{"kurve": "Senke", "nach": 70, "tafeln": [2, 3]}, {"kurve": "Allee", "nach": 90, "tafeln": [4, 7, 5]}],
  "gelaende": {"x": [-1080, 1000], "y": [-660, 640], "huegel": 9, "berge": 70, "fern": 520},
  "wald": {"x": [-1400, 1300], "y": [-950, 950], "zahl": 60000},
  "kulisse": "wueste",

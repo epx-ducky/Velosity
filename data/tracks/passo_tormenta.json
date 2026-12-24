@@ -27,6 +27,8 @@
  "bruecken": [{"kurve": "Dorfplatz", "nach": 40, "tafeln": [2, 3]}, {"kurve": "Steinschlag", "nach": 60, "tafeln": [4, 7, 5]}],
  "gelaende": {"x": [-1050, 950], "y": [-640, 700], "huegel": 10, "berge": 60, "fern": 700},
  "wald": {"x": [-1300, 1200], "y": [-900, 950], "zahl": 60000, "dichte": 0.42, "lichtung": 0.45, "rand": 7, "abstand": 6.5, "laub": 0.36, "grenze": 175},
+ "wandfarbe": [0.42, 0.385, 0.34],
+ "dachfarbe": [0.13, 0.125, 0.13],
  "kulisse": "pass",
  "kurven": [
   {"name": "Dorfplatz", "x": 500, "y": 400, "z": 40, "radius": 45, "auslauf": 26, "typ": "asphalt"},

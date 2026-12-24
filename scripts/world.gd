@@ -25,8 +25,10 @@ func setup(t: Track, is_quest: bool, is_night: bool) -> void:
 	if night: _palms(); _post_quad()
 	if night and not sunny: _floodlights()
 	if not night or track.info.wald.zahl > 0.0 and track.info.kulisse != "wueste":
-		_trees()
-		if not quest: _tufts()
+		if night: _forest(); _blades()
+		else:
+			_trees()
+			if not quest: _tufts()
 
 
 var env := Environment.new()
@@ -245,6 +247,46 @@ func _trees() -> void:
 			node.visibility_range_begin = l[1]; node.visibility_range_end = l[2]
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if l[0] != "far" and not quest else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(node)
+	lib.free()
+
+
+func _leaf(kind: int, from: float, to: float, sway: float, size := 1.0) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/leaves.gdshader"); m.set_shader_parameter("kind", kind); m.set_shader_parameter("span", Vector2(from, to)); m.set_shader_parameter("sway", sway); m.set_shader_parameter("size", size)
+	if kind < 2: m.set_shader_parameter("tex", load(GEN + ("leaves_far.png" if kind == 1 else "leaves.png")))
+	return m
+
+
+## Wald für Tagstrecken: nah volle Äste, dann wenige große, fern ein Bild. Die Stufe wählt der Shader je Baum, die Zellen sortieren nur grob vor.
+func _forest() -> void:
+	var lib: Node3D = load(GEN + "forest.glb").instantiate(); var a := PackedFloat32Array(track.d.trees); const NEAR := 70.0; const MID := 190.0; var far: Array[Mesh] = []
+	for k in 2:
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for q: Vector2 in [Vector2(0, 0), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0), Vector2(0, 1), Vector2(1, 1)]: st.set_uv(Vector2((q.x + 1 - k) * 0.5, 1.0 - q.y)); st.set_normal(Vector3.BACK); st.add_vertex(Vector3(q.x - 0.5, q.y, 0))
+		far.append(st.commit())
+	for l: Array in [["_hi", 45.0, 0.0, NEAR, 0.004], ["_lo", 90.0, NEAR, MID, 0.004], ["", 260.0, MID, 1e6, 0.0]]:
+		var cells := {}; var mats: Array = [_leaf(1, l[2], l[3], 0.0, 10.6), _leaf(1, l[2], l[3], 0.0, 14.6)] if l[0] == "" else [_leaf(0, l[2], l[3], l[4])]
+		for i in range(0, a.size(), 7):
+			var key := Vector3i(floori(a[i] / l[1]), floori(a[i + 2] / l[1]), int(a[i + 5])); var t: float = a[i + 6]; var slim := 0.85 + 0.35 * fposmod(t * 7.3, 1.0)
+			if not cells.has(key): cells[key] = [[] as Array[Transform3D], [] as Array[Color]]
+			cells[key][0].append(Transform3D(Basis(Vector3.UP, a[i + 3]).scaled(Vector3(slim, 1.0, slim) * a[i + 4]), Vector3(a[i], a[i + 1], a[i + 2]))); cells[key][1].append(Color(0.75 + t ** 4 * 2.2, 0.85 + t * 0.35, 0.8) if key.z == 0 else Color(0.8 + t * 0.35, 0.85 + t * 0.35, 0.8 + t * 0.5))
+		for k: Vector3i in cells:
+			var n := multi(far[k.z] if l[0] == "" else (lib.find_child(("broad" if k.z == 0 else "pine") + l[0]) as MeshInstance3D).mesh, cells[k][0], cells[k][1], mats[k.z if l[0] == "" else 0])
+			n.visibility_range_end = l[3] * 1.06 + l[1] * 0.75 if l[0] != "" else 0.0; n.extra_cull_margin = 4.0; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if l[0] == "" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; add_child(n)
+	lib.free()
+
+
+## Einzelne Grashalme neben der Fahrbahn
+func _blades() -> void:
+	var lib: Node3D = load(GEN + "forest.glb").instantiate(); var mesh: Mesh = (lib.find_child("tuft") as MeshInstance3D).mesh; var mat := _leaf(2, 0.0, 60.0, 0.10); var rng := RandomNumberGenerator.new(); rng.seed = 5; var step := 24.0; var s := 0.0; var alp: bool = track.info.kulisse == "pass"
+	while s < track.length:
+		for side: float in [-1.0, 1.0]:
+			var xf: Array[Transform3D] = []; var cols: Array[Color] = []
+			for i in 1100:
+				var q := s + rng.randf() * step; var x := side * (track.half + 0.25 + 15.0 * rng.randf() ** 1.9)
+				if track.surface(q, x) != Track.GRASS or absf(x) > track.at(track.d["wall_r" if side > 0.0 else "wall_l"], q) + 0.4: continue
+				var h := rng.randf_range(0.10, 0.24) * (1.0 + 0.5 * sin(q * 0.31) * sin(x * 0.7)); xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(0.9, h, 0.9)), track.point(q, x))); var g := rng.randf_range(0.7, 1.15); cols.append(Color(g * (1.35 if alp else 1.05), g, g * 0.95))
+			if xf: var n := multi(mesh, xf, cols, mat); n.visibility_range_end = 78.0; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
+		s += step
 	lib.free()
 
 
