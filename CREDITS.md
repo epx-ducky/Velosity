@@ -12,6 +12,18 @@ Alle fremden Grafiken stammen von [Poly Haven](https://polyhaven.com) und stehen
 | `leafy_grass_*` | https://polyhaven.com/a/leafy_grass (2K) |
 | `gravel_floor_02_*` | https://polyhaven.com/a/gravel_floor_02 (2K) |
 
+## Ton
+
+Abgerufen am 24.12.2026, bearbeitet mit `tools/build_audio.py` (geschnitten, auf feste Drehzahl gezogen, zu Loops geschlossen, gemischt).
+
+| Verwendung | Aufnahme | Urheber | Lizenz |
+|---|---|---|---|
+| `engine_*.wav`, Hörprobe: Ferrari-V12 | [Ferrari 250 GTO, Engine Sound](https://commons.wikimedia.org/wiki/File:Ferrari_250_GTO,_Engine_Sound.ogg) | Provo rossi | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `passby_f1_v8_*.wav`: Formel-1-V8, Melbourne 2012 | [Freesound 150337](https://freesound.org/s/150337/) | Ears68 | CC0 |
+| `tyre_squeal_loop*.wav` | [Freesound 71737](https://freesound.org/s/71737/), [71738](https://freesound.org/s/71738/) | audible-edge | CC0 |
+| `impact_light.wav`, `impact_heavy.wav` | [Freesound 332058](https://freesound.org/s/332058/), [726486](https://freesound.org/s/726486/) | qubodup, JoMungus | CC0 |
+| `wind_loop`, `kerb_loop`, `crackle` | selbst erzeugt | | |
+
 Alles in `assets/generated` erzeugen die Skripte `tools/build_*.py` selbst: Strecke, Auto, Bäume, Zuschauer, Werbung, Motorsound. Alle Namen, Marken und Designs sind erfunden.
 
 Werkzeuge, nicht im Repository enthalten: [Godot 4.8](https://godotengine.org) (MIT), [godot_openxr_vendors 5.2.1](https://github.com/GodotVR/godot_openxr_vendors) (MIT; die Hersteller-Loader haben eigene Lizenzen, siehe Plugin-Ordner), Blender (GPL).

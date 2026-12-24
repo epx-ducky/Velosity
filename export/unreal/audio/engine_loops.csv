@@ -1,0 +1,12 @@
+datei,zustand,drehzahl_1_min,laenge_s,quelle_s,rms_dbfs,spitze_dbfs,naht_korrelation,naht_sprung
+engine_last_04580.wav,last,4580,1.754,16.9-18.9,-17.0,-5.6,0.25,0.09
+engine_last_05130.wav,last,5134,1.756,29.0-31.0,-17.0,-5.6,0.23,0.32
+engine_last_05350.wav,last,5352,1.056,31.0-32.3,-17.0,-5.8,0.29,0.11
+engine_last_06040.wav,last,6043,1.969,42.0-44.2,-17.0,-6.8,0.38,0.11
+engine_last_06270.wav,last,6272,0.956,55.2-56.4,-17.0,-7.4,0.37,0.13
+engine_last_06900.wav,last,6902,1.058,56.7-58.0,-17.0,-6.8,0.27,0.07
+engine_schub_04470.wav,schub,4468,2.15,49.0-51.4,-20.0,-8.7,0.27,0.18
+engine_schub_05240.wav,schub,5237,1.057,27.6-28.9,-20.0,-8.4,0.07,0.09
+engine_schub_05870.wav,schub,5870,1.064,26.3-27.6,-20.0,-9.4,0.21,0.06
+engine_schub_06210.wav,schub,6206,1.474,34.9-36.6,-20.0,-8.4,0.2,0.03
+engine_schub_06700.wav,schub,6695,0.77,34.0-35.0,-20.0,-8.3,0.19,0.01
