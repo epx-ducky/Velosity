@@ -1,0 +1,28 @@
+extends Node
+## Einzelbilder an wählbaren Stellen in voller Größe: -- --novr --test=spot [--at=520,900] [--cam=helm,nah]
+var main: Node3D
+
+func _arg(k: String, def: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--%s=" % k): return a.get_slice("=", 1)
+	return def
+
+func _ready() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/spot")); main.set_process(false); main.car.set_process(false); var tr: Track = main.track; var car: Car = main.car
+	var pre := "quest" if main.quest else "ultra"; get_window().borderless = true; get_window().size = Vector2i(1920, 1080); (main._hud as Label).visible = false
+	for at: String in _arg("at", "900").split(","):
+		for c: String in _arg("cam", "helm").split(","):
+			var s := tr.start + float(at); car.place(s, tr.at(tr.d.line, s)); car._feedback(0.016)
+			for i in main.rivals.size(): main.rivals[i].place(s + [15.0, 27.0, 62.0][i], 60.0)
+			for i in 14: # ein paar Bilder Fahrt, damit Unschärfe und zeitliche Glättung stimmen
+				var ds := 70.0 / 60.0; s += ds; car.place(s, tr.at(tr.d.line, s)); car.vel = Vector2.from_angle(car.yaw) * 70.0; car._spin = s / 0.36; car._pose(0.016); car._feedback(0.016)
+				for r: Rival in main.rivals: r.step(1.0 / 60.0); r.speed = 70.0
+				car.show_helmet(c != "cockpit"); var cam: Camera3D = main.cam; main.view = {"cockpit": 0, "helm": 1, "hinten": 2}.get(c, 1); main._camera(1.0)
+				var g := car.global_transform
+				if c == "nah": cam.global_position = g * Vector3(3.0, 1.35, -4.3); cam.look_at(g * Vector3(0, 0.45, -0.3)); cam.fov = 50.0
+				if c == "seite": cam.global_position = g * Vector3(4.2, 0.9, 0.3); cam.look_at(g * Vector3(0, 0.5, 0.0)); cam.fov = 60.0
+				if c == "heck": cam.global_position = g * Vector3(-2.4, 1.3, 4.9); cam.look_at(g * Vector3(0, 0.5, 0.0)); cam.fov = 52.0
+				main.world.follow(car.position); main.world.post(cam, car, main.rivals, 1.0 / 60.0); main.world.shade_car(car.position, 9.0); await get_tree().process_frame
+			await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("res://build/spot/%s_%s_%s.png" % [pre, at, c])
+			print(at, " ", c, "  Dreiecke ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " Draw Calls ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	get_tree().quit()

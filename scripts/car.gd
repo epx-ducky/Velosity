@@ -25,13 +25,16 @@ var last_lap := 0.0
 var best_lap := 0.0
 var lap_on := false
 var hits := 0
+var jolt := 0.0 ## senkrechte Erschütterung in Metern
 
 var _half_way := false
 var _up := Vector3.UP
 var _spin := 0.0
 var _shake := 0.0
-var leds: ShaderMaterial
-@onready var _body: Node3D = load("res://assets/generated/car.glb").instantiate()
+var skin: CarSkin
+var model := "car" ## Quest nimmt car_quest
+var night := false
+var _body: Node3D
 var _steer: Node3D
 var _steer_rest: Basis
 var _wheels: Array[Node3D] = []
@@ -41,10 +44,11 @@ var _screen := Label3D.new()
 
 
 func _ready() -> void:
-	add_child(_body)
+	_body = load("res://assets/generated/%s.glb" % model).instantiate(); add_child(_body)
+	skin = CarSkin.new(_body, night, Color(0.006, 0.030, 0.16), Color(0.80, 0.045, 0.012))
 	_steer = _body.find_child("steer"); _steer_rest = _steer.basis
 	for w: String in ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]: _wheels.append(_body.find_child(w))
-	_screen.pixel_size = 0.00016; _screen.font_size = 96; _screen.outline_size = 0; _screen.position = Vector3(0, 0.018, 0.0165)
+	_screen.pixel_size = 0.00016; _screen.font_size = 96; _screen.outline_size = 0; _screen.position = Vector3(0, 0.016, 0.0178)
 	_screen.modulate = Color(0.75, 1.0, 0.85); _screen.line_spacing = -18; _steer.add_child(_screen)
 	for p: Array in [[_engine, "engine"], [_wind, "wind"]]:
 		var st: AudioStreamWAV = load("res://assets/generated/%s.wav" % p[1]).duplicate()
@@ -55,6 +59,23 @@ func _ready() -> void:
 func place(at_s: float, at_x: float) -> void:
 	s = fposmod(at_s, track.length); x = at_x; vel = Vector2.ZERO; yaw_rate = 0.0; yaw = track.heading(s); _up = Vector3.UP
 	var p := track.point(s, x); position = p; _pose(1.0)
+
+
+## Helm des Fahrers, in der Cockpitsicht ausgeblendet
+func show_helmet(on: bool) -> void: _body.find_child("helmet").visible = on
+
+
+## Berührung mit einem anderen Auto: seitlich wegdrücken, von hinten abbremsen.
+func touch(o: Rival) -> void:
+	var ds := fposmod(o.s - s + track.length * 0.5, track.length) - track.length * 0.5; var dx := o.x - x
+	if absf(ds) > 5.3 or absf(dx) > 1.95: return
+	var f := Vector2.from_angle(yaw); var r := Vector2(-f.y, f.x)
+	if absf(dx) > 1.3: # nebeneinander
+		var push := (1.95 - absf(dx)) * -signf(dx); position += Vector3(r.x, 0, r.y) * push; vel += r * push * 4.0
+	elif ds > 0.0 and vel.dot(f) > o.speed: # aufgefahren
+		var hit := vel.dot(f) - o.speed; vel = f * maxf(o.speed - 0.5, 0.0); o.speed += hit * 0.4; _shake = minf(1.0, hit * 0.1); bump.emit(_shake)
+	else: return
+	hits += 1
 
 
 func reset() -> void:
@@ -141,8 +162,9 @@ func _pose(delta: float) -> void:
 	basis = Basis(fw.cross(_up).normalized(), _up, -fw).orthonormalized()
 	var v := vel.length(); var rough: float = [0.0, 0.9, 0.6, 1.0, 0.1][ground] * minf(v / 25.0, 1.0)
 	_shake = move_toward(_shake, 0.0, delta * 3.0)
-	_body.position.y = (sin(s * 4.2) * 0.006 + sin(s * 9.7) * 0.004) * (rough + 0.12) * 2.0 + randf_range(-0.012, 0.012) * _shake
+	jolt = (sin(s * 4.2) * 0.006 + sin(s * 9.7) * 0.004) * (rough + 0.12) * 2.0 + randf_range(-0.012, 0.012) * _shake; _body.position.y = jolt
 	_steer.basis = _steer_rest * Basis(Vector3.BACK, -steer * 1.5)
+	CarSkin.arms(_body, _steer); skin.update(track, s, x, vel.length())
 	for i in 4: _wheels[i].basis = Basis(Vector3.UP, -steer * 0.22 if i < 2 else 0.0) * Basis(Vector3.RIGHT, -_spin)
 
 
@@ -154,7 +176,8 @@ func _feedback(delta: float) -> void:
 	_engine.pitch_scale = lerpf(_engine.pitch_scale, 0.42 + 0.82 * rev, 1.0 - exp(-delta * 22.0))
 	_engine.volume_db = lerpf(_engine.volume_db, -7.0 if throttle > 0.1 else -13.0, 1.0 - exp(-delta * 12.0))
 	_wind.volume_db = linear_to_db(clampf(v / 95.0, 0.001, 1.0) ** 1.6 * 0.6); _wind.pitch_scale = 0.7 + v / 110.0
-	leds.set_shader_parameter("rev", (rev - 0.55) / 0.45)
+	skin.tail.emission_energy_multiplier = 26.0 if brake > 0.1 else 7.0
+	skin.leds.set_shader_parameter("rev", (rev - 0.55) / 0.45)
 	_screen.text = "%d   %s\n%s" % [int(v * 3.6), "R" if vel.dot(Vector2.from_angle(yaw)) < -0.5 else str(gear), clock(lap_time) if lap_on else "--:--.---"]
 
 

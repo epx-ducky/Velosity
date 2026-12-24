@@ -7,19 +7,110 @@ const TEXTURES := "res://assets/textures/"
 
 var track: Track
 var quest: bool
+var night: bool
 var sun := DirectionalLight3D.new()
 var _mats := {}
 var _light_img: Image
 
 
-func setup(t: Track, is_quest: bool) -> void:
-	track = t; quest = is_quest
-	_environment(); _track_meshes(); _trees()
-	if not quest: _tufts()
+func setup(t: Track, is_quest: bool, is_night: bool) -> void:
+	track = t; quest = is_quest; night = is_night
+	if night: _night_environment()
+	else: _environment()
+	_track_meshes()
+	if night: _palms(); _floodlights(); _post_quad()
+	else:
+		_trees()
+		if not quest: _tufts()
+
+
+var env := Environment.new()
+
+
+func _night_environment() -> void:
+	var sky := Sky.new(); var m := ShaderMaterial.new(); m.shader = load("res://shaders/sky_night.gdshader"); m.set_shader_parameter("pano", load(TEXTURES + "night_sky.hdr"))
+	sky.sky_material = m; sky.radiance_size = Sky.RADIANCE_SIZE_128; sky.process_mode = Sky.PROCESS_MODE_QUALITY; env.background_mode = Environment.BG_SKY; env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = 2.0
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = 1.0; env.tonemap_white = 7.0
+	env.glow_enabled = true; env.glow_intensity = 0.55; env.glow_strength = 1.05; env.glow_bloom = 0.02; env.glow_hdr_threshold = 1.2; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	env.ssr_enabled = true; env.ssr_max_steps = 48; env.ssr_fade_in = 0.1; env.ssr_fade_out = 1.5; env.ssr_depth_tolerance = 0.5
+	env.ssao_enabled = true; env.ssao_radius = 0.9; env.ssao_intensity = 2.2; env.ssao_light_affect = 0.25
+	env.volumetric_fog_enabled = true; env.volumetric_fog_density = 0.0010; env.volumetric_fog_albedo = Color(0.86, 0.90, 1.0); env.volumetric_fog_length = 180.0; env.volumetric_fog_anisotropy = 0.45; env.volumetric_fog_ambient_inject = 0.0; env.volumetric_fog_sky_affect = 0.3
+	env.fog_enabled = true; env.fog_light_color = Color(0.22, 0.21, 0.22); env.fog_light_energy = 0.10; env.fog_density = 0.0007; env.fog_sky_affect = 0.0
+	env.adjustment_enabled = true; env.adjustment_contrast = 1.08; env.adjustment_saturation = 1.08
+	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
+
+
+const LAMP := Vector4(12.5, 140.0, 0.5, 0.5) ## Energie, Reichweite, Abnahme mit Entfernung und Winkel
+const CARS := 2 ## Ebenen für Licht: 1 Bauten, 2 Autos, 4 Boden
+const GROUND := 4
+var _lamps := []
+var _keys: Array[DirectionalLight3D] = []
+var _fill := DirectionalLight3D.new()
+
+
+func _floodlights() -> void:
+	for i in 3:
+		var k := DirectionalLight3D.new(); k.light_cull_mask = CARS | GROUND; k.shadow_enabled = true; k.shadow_caster_mask = CARS; k.light_volumetric_fog_energy = 0.0; k.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; k.light_angular_distance = 1.2
+		k.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; k.directional_shadow_max_distance = 55.0; k.directional_shadow_split_1 = 0.14; k.directional_shadow_blend_splits = true; k.shadow_bias = 0.045; k.shadow_normal_bias = 1.3; k.shadow_blur = 0.9; add_child(k); _keys.append(k)
+	_fill.light_cull_mask = CARS; _fill.rotation.x = -PI * 0.5; _fill.light_volumetric_fog_energy = 0.0; _fill.light_specular = 0.0; _fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child(_fill)
+	var a := PackedFloat32Array(track.d.masts); var q := QuadMesh.new(); q.size = Vector2(2, 2); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = a.size() / 5
+	for i in mm.instance_count:
+		var p := Vector3(a[i * 5], a[i * 5 + 1], a[i * 5 + 2]); var aim := track.point(a[i * 5 + 3], signf(a[i * 5 + 4]) * 1.5); var l := SpotLight3D.new()
+		l.light_color = [Color(1.0, 0.95, 0.87), Color(0.93, 0.96, 1.0), Color(1.0, 0.92, 0.80)][i % 3]; l.light_energy = LAMP.x; l.spot_range = LAMP.y; l.spot_attenuation = LAMP.z; l.spot_angle = 76.0; l.spot_angle_attenuation = LAMP.w; l.light_size = 0.25; l.light_specular = 0.8; l.light_volumetric_fog_energy = 0.9
+		l.shadow_enabled = true; l.shadow_bias = 0.04; l.shadow_normal_bias = 1.0; l.shadow_blur = 1.2; l.light_cull_mask = 1 | GROUND; l.shadow_caster_mask = 1
+		l.distance_fade_enabled = true; l.distance_fade_begin = 620.0; l.distance_fade_length = 120.0; l.distance_fade_shadow = 95.0; add_child(l); l.look_at_from_position(p, aim); _lamps.append([p, (aim - p).normalized(), l.light_color])
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, p)); var d := (aim - p).normalized(); mm.set_instance_custom_data(i, Color(d.x, d.y, d.z))
+	var n := MultiMeshInstance3D.new(); n.multimesh = mm; var m := ShaderMaterial.new(); m.shader = load("res://shaders/flare.gdshader"); n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
+
+
+## Die drei stärksten Masten beleuchten die Autos als Richtungslichter mit feinen Schatten.
+func follow(p: Vector3) -> void:
+	if _keys.is_empty(): return
+	var best := []
+	for a: Array in _lamps:
+		var v: Vector3 = p + Vector3(0, 0.5, 0) - a[0]; var d := v.length()
+		if d > LAMP.y: continue
+		var c := cos(deg_to_rad(76.0)); var rim := maxf(1e-4, (1.0 - maxf((v / d).dot(a[1]), c)) / (1.0 - c)) # gleiche Abnahme wie im SpotLight der Engine
+		best.append([LAMP.x * (1.0 - (d / LAMP.y) ** 4) ** 2 * d ** -LAMP.z * (1.0 - rim ** LAMP.w), v / d, a[2]])
+	best.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var rest: float = best[3][0] if best.size() > 3 else 0.0
+	for i in 3:
+		_keys[i].visible = i < best.size() and best[i][0] - rest > 0.001
+		if _keys[i].visible: _keys[i].light_energy = best[i][0] - rest; _keys[i].light_color = best[i][2]; _keys[i].look_at_from_position(Vector3.ZERO, best[i][1])
+	_fill.light_energy = rest * 2.0
+
+
+func _palms() -> void:
+	var lib: Node3D = load(GEN + "palms.glb").instantiate(); var a := PackedFloat32Array(track.d.palms); var m := ShaderMaterial.new(); m.shader = load("res://shaders/palm.gdshader"); var cells := {}
+	for i in range(0, a.size(), 6):
+		var key := Vector3i(floori(a[i] / 250.0), floori(a[i + 2] / 250.0), int(a[i + 5]))
+		if not cells.has(key): cells[key] = [[] as Array[Transform3D], [] as Array[Color]]
+		cells[key][0].append(Transform3D(Basis(Vector3.UP, a[i + 3]).scaled(Vector3.ONE * a[i + 4]), Vector3(a[i], a[i + 1], a[i + 2]))); cells[key][1].append(Color.WHITE)
+	for k: Vector3i in cells: var n := multi((lib.find_child("palm%d" % k.z) as MeshInstance3D).mesh, cells[k][0], cells[k][1], m); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
+	lib.free()
+
+
+var _post: ShaderMaterial
+var _prev := Projection.IDENTITY
+
+
+func _post_quad() -> void:
+	var q := MeshInstance3D.new(); var m := QuadMesh.new(); m.size = Vector2(1, 1); q.mesh = m; _post = ShaderMaterial.new(); _post.shader = load("res://shaders/post.gdshader"); _post.render_priority = 127
+	q.material_override = _post; q.extra_cull_margin = 16384.0; q.custom_aabb = AABB(Vector3.ONE * -9e3, Vector3.ONE * 18e3); q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(q)
+
+
+## Kamerabewegung an die Bewegungsunschärfe geben (nur Bildschirm, nie in VR).
+func post(cam: Camera3D, car: Node3D, rivals: Array[Rival], delta: float) -> void:
+	if _post == null: return
+	var vp := cam.get_camera_projection() * Projection(cam.global_transform.affine_inverse()); _post.set_shader_parameter("to_prev", _prev * Projection(cam.global_transform)); _prev = vp
+	_post.set_shader_parameter("amount", clampf(0.010 / maxf(delta, 0.001), 0.0, 1.0)); var inv := cam.global_transform.affine_inverse(); var list: Array[Vector4] = [Vector4(0, 0, 1e6, 1.0), Vector4(0, 0, 1e6, 1.0), Vector4(0, 0, 1e6, 1.0)]
+	for i in mini(rivals.size(), 3): var p := inv * (rivals[i].global_position + Vector3(0, 0.5, 0)); list[i] = Vector4(p.x, p.y, p.z, 3.4)
+	for i in 3: _post.set_shader_parameter("car%d" % i, list[i])
 
 
 func _environment() -> void:
-	var env := Environment.new(); var sky := Sky.new(); var pano := PanoramaSkyMaterial.new()
+	var sky := Sky.new(); var pano := PanoramaSkyMaterial.new()
 	pano.panorama = load(TEXTURES + "sky.hdr"); pano.energy_multiplier = 0.85; sky.sky_material = pano; sky.radiance_size = Sky.RADIANCE_SIZE_256
 	env.background_mode = Environment.BG_SKY; env.sky = sky
 	var dir := Vector3(track.d.sun[0], track.d.sun[1], track.d.sun[2])
@@ -57,6 +148,7 @@ func shader(name_: String, tex := "", nor := "") -> ShaderMaterial:
 	set_.call("sky_col", Vector3(0.40, 0.50, 0.66)); set_.call("bounce_col", Vector3(0.20, 0.17, 0.13)); set_.call("horizon_col", Vector3(0.95, 0.78, 0.60))
 	if tex: set_.call("tex", load(tex))
 	if nor and not quest: set_.call("nor", load(nor))
+	set_.call("night", float(night)); set_.call("detail", load(GEN + "detail.png")); set_.call("sand", load(TEXTURES + "sandy_gravel_diff.jpg")); set_.call("concrete", load(TEXTURES + "concrete_floor_02_diff.jpg")); set_.call("concrete_n", load(TEXTURES + "concrete_floor_02_nor_gl.jpg"))
 	return m
 
 
@@ -73,20 +165,24 @@ static func std(col: Color, metal: float, rough: float) -> StandardMaterial3D:
 
 func _track_meshes() -> void:
 	_mats = {
-		"asphalt": ground("asphalt", "asphalt_track"), "grass": ground("grass", "leafy_grass"), "gravel": ground("gravel", "gravel_floor_02"),
+		"asphalt": ground("asphalt", "asphalt_track"), "grass": ground("grass", "sandy_gravel" if night else "leafy_grass"), "gravel": ground("gravel", "gravel_floor_02"),
 		"kerb": ground("kerb", "asphalt_track"), "paint": ground("paint", "asphalt_track"), "prop": shader("prop"),
 		"ads": shader("ads", GEN + "atlas.png"), "crowd": shader("crowd", GEN + "crowd.png"), "fence": shader("fence", GEN + "fence.png"),
 		"glass": std(Color(0.10, 0.12, 0.14), 0.9, 0.07),
 	}
 	var glow := StandardMaterial3D.new(); glow.vertex_color_use_as_albedo = true; glow.vertex_color_is_srgb = true; glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	if not quest: glow.albedo_color = Color(1.5, 1.5, 1.5)
-	_mats.glow = glow
+	if night: glow.albedo_color = Color(5, 5, 5)
+	_mats.glow = glow; _mats.city = shader("city"); _mats.lamp = shader("lamp"); (_mats.lamp as ShaderMaterial).set_shader_parameter("power", 26.0 if night else 1.2)
 	var ranges := {"fence": 420.0, "kerb": 800.0, "paint": 420.0, "crowd": 900.0, "ads": 1100.0}
 	var root: Node3D = load(GEN + "track.glb").instantiate(); add_child(root)
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		var kind := m.name.get_slice("_", 0); m.material_override = _mats[kind]
+		var kind := m.name.get_slice("_", 0)
+		if (m.name == "prop_sky") if night else (kind == "city" or m.name.ends_with("crane")): m.queue_free(); continue
+		m.material_override = _mats[kind]
+		if night and kind in ["asphalt", "grass", "gravel", "kerb", "paint"]: m.layers = GROUND
 		if ranges.has(kind): m.visibility_range_end = ranges[kind] + m.get_aabb().size.length() * 0.5
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if kind in ["prop", "ads", "crowd", "glass"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if kind in ["prop", "ads", "crowd", "glass"] and not m.name.ends_with("crane") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 static func multi(mesh: Mesh, xf: Array[Transform3D], cols: Array[Color], mat: Material) -> MultiMeshInstance3D:

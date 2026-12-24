@@ -1,8 +1,6 @@
 #include "light.gdshaderinc"
 #ifdef BAKED
 render_mode unshaded;
-#else
-render_mode ambient_light_disabled;
 #endif
 uniform sampler2D light_map : repeat_disable, filter_linear_mipmap_anisotropic; // R Sonne, G Himmel, B Rauschen
 uniform sampler2D tex : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -11,6 +9,9 @@ uniform vec4 light_rect;
 uniform vec3 horizon_col = vec3(0.9, 0.7, 0.5);
 uniform vec4 pit = vec4(0.0); // Boxengasse: Anfang, Länge; Garagen: Anfang, Länge
 uniform float track_len = 1.0;
+uniform sampler2D detail : repeat_enable, filter_linear_mipmap_anisotropic; // R Risse, G Flicken, B Flecken, A Kratzer
+uniform sampler2D sand : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform float night = 0.0;
 varying vec3 wp;
 varying vec3 wn;
 varying float sun_vis;

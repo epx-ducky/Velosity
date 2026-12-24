@@ -1,10 +1,11 @@
-// Erwartet surface(): c Farbe, r Rauheit, gl Glanz im flachen Winkel, m Stärke der Normalmap
+// Erwartet surface(): c Farbe, r Rauheit, gl Glanz, m Stärke der Normalmap; na Zusatz zur Weltnormale
 void fragment() {
 	vec2 luv = (wp.xz - light_rect.xy) / light_rect.zw;
 	vec2 e = smoothstep(vec2(0.0), vec2(0.03), luv) * smoothstep(vec2(1.0), vec2(0.97), luv);
 	vec3 lm = mix(vec3(1.0, 1.0, 0.5), texture(light_map, luv).rgb, e.x * e.y);
 	vec3 c; float r; float gl; float m;
-	surface(lm, UV, UV2, COLOR, c, r, gl, m);
+	vec3 na = vec3(0.0);
+	surface(lm, UV, UV2, COLOR, c, r, gl, m, na);
 	vec3 n = normalize(wn);
 #ifdef BAKED
 	vec3 v = normalize(CAMERA_POSITION_WORLD - wp);
@@ -13,18 +14,17 @@ void fragment() {
 	ALBEDO = to_out(c * (sun_col * max(dot(n, sun_dir), 0.0) * lm.r + hemi(n) * lm.g) + (horizon_col * f * 0.13 * lm.g + sun_col * s * 0.30) * (0.5 + c * 9.0));
 #else
 	vec3 t = texture(nor, wp.xz * NSCALE).xyz * 2.0 - 1.0;
-	n = normalize(n + vec3(t.x, 0.0, -t.y) * m);
+	n = normalize(n + vec3(t.x, 0.0, -t.y) * m + na);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	ALBEDO = c; ROUGHNESS = r; SPECULAR = 0.0; gloss = gl; // Himmelsspiegelung kommt aus EMISSION
+	ALBEDO = max(c, vec3(0.0)); ROUGHNESS = clamp(r, 0.05, 1.0); SPECULAR = 0.5 * gl; gloss = gl; AO = lm.g;
 	sun_vis = lm.r;
-	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0) * gl;
-	EMISSION = c * hemi(n) * lm.g + horizon_col * f * 0.13 * lm.g * (0.5 + c * 9.0);
 #endif
 }
 
 #ifndef BAKED
 void light() {
-	float a = min(ATTENUATION, sun_vis);
+	// Nachts tragen die Richtungslichter nur die Schatten der Autos: Sie ziehen das Licht ihres Mastes wieder ab.
+	float a = !LIGHT_IS_DIRECTIONAL ? ATTENUATION : night > 0.5 ? ATTENUATION - 1.0 : min(ATTENUATION, sun_vis);
 	float nl = max(dot(NORMAL, LIGHT), 0.0);
 	DIFFUSE_LIGHT += LIGHT_COLOR / PI * nl * a;
 	vec3 h = normalize(LIGHT + VIEW);

@@ -222,15 +222,15 @@ def corridor():
         d0, d1, h0, h1 = (np.broadcast_to(np.asarray(a, float), N) for a in (d0, d1, h0, h1))
         for ch in range(int(LENGTH // CHUNK) + 1):
             ids = np.nonzero(S // CHUNK == ch)[0]; ids = np.r_[ids, ids[-1] + 1]; w = ids % N; m = len(ids)
-            v = np.empty((m * 2, 3)); uv = np.empty((m * 2, 2)); uv2 = np.empty((m * 2, 2))
+            v = np.empty((m * 2, 3)); uv = np.empty((m * 2, 2)); uv2 = np.empty((m * 2, 2)); cc = np.empty((m * 2, 3))
             for k, (d, h) in enumerate(((d0, h0), (d1, h1))):
                 v[k::2, :2] = C[w] + R[w] * d[w][:, None]; v[k::2, 2] = Z[w] - BANK[w] * np.clip(d[w], -12, 12) + h[w]
-                uv[k::2] = np.c_[d[w], ids * LENGTH / N]; uv2[k::2] = np.c_[LINE[w], np.full(m, ch)]
+                uv[k::2] = np.c_[d[w], ids * LENGTH / N]; uv2[k::2] = np.c_[LINE[w], np.full(m, ch)]; cc[k::2] = c[w] if np.ndim(c) == 2 else c
             q = np.arange(m - 1)[:, None] * 2 + np.array([[0, 1, 3, 2]])
             keep = (np.abs(d1[w] - d0[w])[:-1] > .01) | (np.abs(d1[w] - d0[w])[1:] > .01)
             if mask is not None: keep &= mask[w][:-1] & mask[w][1:]
             q = q[keep]
-            if len(q): B(mat, key=f"{ch:02d}").add(v, q if not flip else q[:, ::-1], uv, uv2, c, np.repeat(nrm[w], 2, 0))
+            if len(q): B(mat, key=f"{ch:02d}").add(v, q if not flip else q[:, ::-1], uv, uv2, cc, np.repeat(nrm[w], 2, 0))
     strip("asphalt", -HALF, HALF)
     for k in (1, -1):
         def st(mat, a, b, h0=0., h1=0., mask=None, c=(1, 1, 1)):
@@ -244,7 +244,7 @@ def corridor():
         st("asphalt", HALF, tarb, c=(0, 1, 1))
         st("grass", tarb, np.where(tar, tarb, lo), c=(.0, 1, 1))
         st("gravel", np.where(tar, 0, lo), np.where(tar, 0, BB[k]))
-        st("grass", BB[k], W[k] + .6, c=(.0, 1, 1), mask=None)
+        st("grass", BB[k], W[k] + .6, c=np.c_[np.zeros(N), KERB[k] * (BT[k] == 0), np.ones(N)])
         st("asphalt" if k > 0 else "grass", W[k] + .6, E[k] + .6)
         rad = 1 / np.maximum(smooth(np.maximum(KAPPA * k, 0), 4), 1e-4); far = E[k] + .6 + np.clip(rad - E[k], 1, 11)
         st("grass", E[k] + .6, far, 0, -3.2)
@@ -258,6 +258,7 @@ STEEL, WHITE, DARK, RED, BLUE, SAND, CONC = (.55, .57, .6), (.85, .85, .83), (.0
 ACC = (.95, .24, .05)
 EXCL = []            # (x, y, r): hier keine Bäume
 STANDS = []
+MASTS = []           # Lampenmitte x, y, z, Streckenmeter, Querabstand
 
 
 def ad_uv(k):        # 2 Spalten, 8 Zeilen; Zeilen 0..3 Werbung
@@ -308,6 +309,44 @@ def plan_stands():
     a, b, o = corner_s(12); L.append((a - 15, b - 10, o, 14, False, RED))
     a, b, o = corner_s(5); L.append((a + 20, b - 10, o, 10, False, BLUE))
     return L
+
+
+def city():
+    """Beleuchtete Stadt am Horizont, Kräne und Lichterketten (nur Nachtprofil)."""
+    r = np.random.default_rng(31); put = []
+    def house(x, y, hw, hd, h, a, tint):
+        z = float(height(np.array([x]), np.array([y]))[0]) - 4; b = B("city", key=f"{int(x // 700)}_{int(y // 700)}"); u, v = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0]); c = np.array([x, y, z]); s = r.random(); Z_ = np.array([0, 0, h])
+        for n_, t_, w, d in ((u, v, hd, hw), (-u, -v, hd, hw), (v, -u, hw, hd), (-v, u, hw, hd)):
+            p = [c + n_ * d - t_ * w, c + n_ * d + t_ * w, c + n_ * d + t_ * w + Z_, c + n_ * d - t_ * w + Z_]; k = np.array([[-w, 0], [w, 0], [w, h], [-w, h]]) + 40 * s
+            b.add(p, Q if np.cross(p[1] - p[0], p[2] - p[0]) @ n_ > 0 else Q[:, ::-1], uv=k, uv2=np.tile([s, h], (4, 1)), c=tint)
+        quad(b, [c + Z_ + u * i * hw + v * j * hd for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], (.05, .05, .055), face=(0, 0, 1))
+    for _ in range(6000):
+        a, q = r.uniform(0, 6.283), r.uniform(0, 1) ** .7 * 1500 + 250; x, y = -60 + 1.35 * q * math.cos(a), 0 + q * math.sin(a); i, d, _b = nearest(np.array([x]), np.array([y])); gap = abs(d[0]) - max(E[1][i[0]], E[-1][i[0]])
+        if gap < 55 or any(math.hypot(x - p[0], y - p[1]) < p[2] + 16 for p in put): continue
+        tall = gap > 260 and fbm(np.array([x]), np.array([y]), 1 / 420, 2, 41)[0] > .5; w = r.uniform(9, 17) if tall else r.uniform(7, 22)
+        h = r.uniform(40, 175) if tall else r.uniform(6, 13) if gap < 160 else r.uniform(9, 32)
+        if not tall and r.random() < .45: continue
+        put.append((x, y, w * 1.4)); house(x, y, w, r.uniform(7, 16), h, r.integers(0, 4) * .4, [(.30, .27, .23), (.22, .24, .27), (.35, .33, .30), (.13, .15, .18)][r.integers(4)])
+        if len(put) > 430: break
+    b = B("prop", key="crane"); g = B("glow", key="crane")
+    for x, y, h, a in ((330, 200, 58, .4), (-60, 120, 66, 2.2), (-250, 560, 62, 5.6), (930, 260, 70, 3.3), (560, -420, 60, 1.2), (-960, -120, 64, .2)):
+        z = float(height(np.array([x * 1.]), np.array([y * 1.]))[0]) - 3; c = np.array([x, y, z]); t = c + [0, 0, h]; u = np.array([math.cos(a), math.sin(a), 0]); YEL = (.55, .36, .03)
+        for q in range(4): o = np.array([(-1) ** (q // 2), (-1) ** (q % 2), 0]) * .9; beam(b, c + o, t + o, .22, YEL)
+        for k in np.arange(0, h, 3.6): beam(b, c + [-.9, -.9, k], c + [.9, -.9, k + 3.6], .12, YEL); beam(b, c + [.9, .9, k], c + [-.9, .9, k + 3.6], .12, YEL)
+        for o in (-.8, .8): beam(b, t - u * 15 + [0, 0, o], t + u * 46 + [0, 0, o * (1 if o < 0 else .8)], .25, YEL)
+        for k in np.arange(-15, 45, 3.): beam(b, t + u * k + [0, 0, -.8], t + u * (k + 3) + [0, 0, .7], .12, YEL)
+        beam(b, t, t + [0, 0, 8], .5, YEL); beam(b, t + [0, 0, 8], t + u * 30, .1, STEEL); beam(b, t + [0, 0, 8], t - u * 14, .1, STEEL); box(b, t - u * 13 - [0, 0, 2], np.eye(3), (1.5, 1.5, 1.6), CONC)
+        for p in (t + [0, 0, 8.6], t + u * 46, t - u * 15): box(g, p, np.eye(3), (.45, .45, .45), (1, .02, .01))
+
+
+def palms():
+    r = np.random.default_rng(8); out = []
+    for _ in range(5200):
+        q = r.integers(N); k = r.choice([-1, 1]); d = E[k][q] + r.uniform(5, 46) ** 1.0; x, y = C[q] + R[q] * d * k; i, dd, _b = nearest(np.array([x]), np.array([y]))
+        if abs(dd[0]) < max(E[1][i[0]], E[-1][i[0]]) + 4 or fbm(np.array([x]), np.array([y]), 1 / 70, 2, 51)[0] < .56 or any(math.hypot(x - p[0], y - p[1]) < 5 for p in out): continue
+        out.append((x, y, float(height(np.array([x]), np.array([y]))[0]) - .2, r.uniform(0, 6.28), r.uniform(.8, 1.25), int(r.integers(2))))
+        if len(out) >= 420: break
+    return np.array(out)
 
 
 def props():
@@ -425,12 +464,25 @@ def props():
         if o == 1 and pit[i] > .02: continue
         box(B("prop", i), pos(i, d, 1.4), ax, (1.1, 1.4, 1.9), ACC); box(B("prop", i), pos(i, d, 3.4), ax, (1.5, 1.8, .1), WHITE)
         box(B("glow", i), pos(i, o * (W[o][i] + .3), 2.4) - ax[1] * .1, ax, (.5, .06, .35), (.05, 1, .15))
-    # Flutlichtmasten an der Geraden
-    for s in np.arange(S_START - 330, S_START + 340, 66):
-        i = sidx(s); d = -(W[-1][i] + 27.5); p = pos(i, d, -1); q = pos(i, d, 27); ax = axes(i)
-        beam(B("prop", i), p, q, .5, STEEL); box(B("prop", i), q, ax, (.3, 3, 1.4), DARK)
-        for y in np.linspace(-2.4, 2.4, 5):
-            for z in (-.7, .5): box(B("glow", i), q + ax[0] * .32 + ax[1] * y + ax[2] * z, ax, (.03, .4, .4), (1, .9, .7))
+    # Flutlichtmasten rund um die Strecke, abwechselnd links und rechts
+    cnt = round(LENGTH / 54)
+    for q in range(cnt):
+        i = sidx(q * LENGTH / cnt); k = 1 if q % 2 else -1
+        d = W[k][i] + (17.5 if k == 1 and gar(S[i]) else 2.4); hh = 22.0 + min(max(d - 20, 0) * .25, 5); ax = axes(i); p = pos(i, k * d, -5)
+        near = np.abs(nearest(p[:1], p[1:2])[1][0]); j = nearest(p[:1], p[1:2])[0][0]
+        if near < W[1 if nearest(p[:1], p[1:2])[1][0] > 0 else -1][j] + 1.5: continue      # stünde auf einem anderen Streckenteil
+        t = pos(i, k * d, hh); inw = -k * ax[0]; b = B("prop", i)
+        for u in (-1, 1):
+            for v in (-1, 1): beam(b, p + ax[0] * u * .55 + ax[1] * v * .55, t + ax[0] * u * .22 + ax[1] * v * .22, .11, STEEL)
+        for z in np.arange(1, hh, 1.9):
+            w = .55 - .33 * (z + 5) / (hh + 5); sg = 1 if int(z / 1.9) % 2 else -1; c = pos(i, k * d, z)
+            for n_, m_ in ((0, 1), (1, 0)):
+                for e in (-1, 1): beam(b, c + ax[n_] * e * w - ax[m_] * w * sg, c + ax[n_] * e * w + ax[m_] * w * sg + ax[2] * 1.9, .05, STEEL)
+        dn = np.array([inw[0] * .80, inw[1] * .80, -.60]); up = np.cross(ax[1], dn); up *= np.sign(up[2]); c = t + inw * .7 + ax[2] * .8
+        box(b, c - dn * .16, [dn, ax[1], up], (.10, 2.3, 1.25), DARK); beam(b, t, c - dn * .2, .3, DARK)
+        for y in np.linspace(-1.86, 1.86, 6):
+            for z in (-.8, 0, .8): quad(B("lamp", i), [c + ax[1] * (y + a_ * .27) + up * (z + b_ * .31) for a_, b_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))], uv=((0, 0), (1, 0), (1, 1), (0, 1)), face=dn)
+        MASTS.append((*c, S[i], k * d))
     # Ziellinie und Startplätze
     def paint(i, d0, d1, y0, y1, c=WHITE):
         ax = axes(i); g = (Z[(i + 1) % n] - Z[i - 1]) / (2 * DS)
@@ -443,7 +495,8 @@ def props():
         paint(i, d - 1.25, d + 1.25, 0, .16); paint(i, d - 1.25, d - 1.1, -1.4, 0); paint(i, d + 1.1, d + 1.25, -1.4, 0)
     for g in range(int(GAR0 / DS) + 4, int(GAR1 / DS) - 3, 8):
         i = g % n; paint(i, F - 7.0, F - 6.85, -5.5, 5.5, (.9, .7, .05)); paint(i, F - 7, F - 1.2, -5.5, -5.35, (.9, .7, .05)); paint(i, F - 7, F - 1.2, 5.35, 5.5, (.9, .7, .05))
-    # Heißluftballons und Riesenrad
+    city()
+    # Heißluftballons (nur Tag) und Riesenrad
     def balloon(c, r, cols):
         nu, nv = 24, 14; v = []; cc = []
         for a in range(nv + 1):
@@ -492,8 +545,8 @@ def nearest(x, y):
 
 def height(x, y):
     sh = np.shape(x); i, d, base = nearest(x, y); x, y = np.ravel(x), np.ravel(y); e = np.where(d > 0, E[1][i], E[-1][i]); a = np.abs(d) - e
-    hills = (fbm(x, y, 1 / 210, 4, 1) - .5) * 26 * sstep(15, 170, a) + np.maximum(fbm(x, y, 1 / 620, 5, 2) - .32, 0) * 230 * sstep(120, 900, a)
-    far = np.maximum(fbm(x, y, 1 / 1500, 6, 3) - .3, 0) * 900 * sstep(1300, 4200, a)
+    hills = (fbm(x, y, 1 / 210, 4, 1) - .5) * 9 * sstep(15, 170, a) + np.maximum(fbm(x, y, 1 / 620, 5, 2) - .32, 0) * 70 * sstep(120, 900, a)
+    far = np.maximum(fbm(x, y, 1 / 1500, 6, 3) - .3, 0) * 520 * sstep(1300, 4200, a)
     t = sstep(2, 62, a)
     return ((Z[i] - BANK[i] * np.clip(d, -12, 12) - 1.7) * (1 - t) + (base + hills + far - .6) * t).reshape(sh)
 
@@ -542,7 +595,7 @@ def make_objects():
     # Umgebungsverdeckung und Sonnenschatten je Eckpunkt für die Bauten
     V, F_ = [], []; k = 0
     for (mat, key), (o, v, nn, faces, c) in objs.items():
-        if mat in ("fence", "crowd", "paint", "ads"): continue
+        if mat in ("fence", "crowd", "paint", "ads", "lamp", "city"): continue
         V += v.tolist(); F_ += [[a + k for a in f] for f in faces]; k += len(v)
     bvh = BVHTree.FromPolygons(V, F_); g = rng.normal(size=(14, 3)); g /= np.linalg.norm(g, axis=1)[:, None]
     for (mat, key), (o, v, nn, faces, c) in objs.items():
@@ -575,7 +628,7 @@ def bake(objs, TREES, rect, wpx):
     ground = ("asphalt", "grass", "gravel", "kerb"); saved = {}
     for (mat, key), (o, *_) in objs.items():
         saved[o] = o.data.materials[0]; o.data.materials[0] = m
-        if mat in ("paint", "fence", "crowd", "glow"): o.hide_render = True
+        if mat in ("paint", "fence", "crowd", "glow", "lamp", "city"): o.hide_render = True
         elif mat not in ground: o.visible_camera = False
     # Baumattrappe: Stamm plus aufgelockerte Krone
     def blob(kind):
@@ -620,7 +673,7 @@ def main():
     e = np.maximum(E[1], E[-1]); print("kleinster Abstand zweier Streckenteile", far[gap > 160].min().round(1), "Reserve", (far - e[:, None] - e)[gap > 220].min().round(1))
     corridor(); props()
     for s0, s1, sd, rows, roof, col in PLAN: stand(s0, s1, sd, rows, roof, col=col)
-    terrain(); TREES = trees(); print("BÄUME", len(TREES))
+    terrain(); TREES = trees(); PALMS = palms(); print("BÄUME", len(TREES))
     objs = make_objects()
     tris = {}
     for (mat, _), (o, v, n, f, c) in objs.items(): tris[mat] = tris.get(mat, 0) + sum(len(q) - 2 for q in f)
@@ -636,7 +689,8 @@ def main():
                "kerb_r": r(KERB[1], 2), "kerb_l": r(KERB[-1], 2), "start": S_START, "island": [PIT0 + 60, PIT1 - 60, *PIT_ISLAND],
                "corners": [{"name": c[4], "s": float(S[a % N])} for c, a in zip(CORNERS, APEX)],
                "sun": [SUN[0], SUN[2], -SUN[1]], "light_rect": [rect[0], -(rect[1] + rect[3]), rect[2], rect[3]],
-               "trees": r(np.c_[TREES[:, 0], TREES[:, 2], -TREES[:, 1], TREES[:, 3:]].ravel(), 2)}, open(os.path.join(OUT, "track.json"), "w"))
+               "masts": r(np.c_[np.array(MASTS)[:, 0], np.array(MASTS)[:, 2], -np.array(MASTS)[:, 1], np.array(MASTS)[:, 3:]].ravel(), 2),
+               "palms": r(np.c_[PALMS[:, 0], PALMS[:, 2], -PALMS[:, 1], PALMS[:, 3:]].ravel(), 2), "trees": r(np.c_[TREES[:, 0], TREES[:, 2], -TREES[:, 1], TREES[:, 3:]].ravel(), 2)}, open(os.path.join(OUT, "track.json"), "w"))
     print("FERTIG")
 
 

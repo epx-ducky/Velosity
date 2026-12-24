@@ -1,4 +1,4 @@
-"""Erzeugt Auto, Bäume, eigene Texturen und Motorsound.
+"""Erzeugt Bäume, eigene Texturen und Motorsound.
 Aufruf (Projektordner):  blender -b --factory-startup --python tools/build_assets.py
 """
 import bpy, math, os, wave
@@ -211,98 +211,6 @@ CAR_A, CAR_B = (.02, .20, .24), (1.0, .36, .07)
 A, O_, BLK, GREY, WHT = lin(CAR_A), lin(CAR_B), (.012, .012, .014), (.25, .26, .28), (.8, .8, .8)
 
 
-def car():
-    M = Mesh(); m = 32
-    def sup(hw, z0, z1, e, cx=0, th=None):
-        th = np.arange(m) * 2 * math.pi / m + math.pi / 2 if th is None else th; c, s = np.cos(th), np.sin(th)
-        return np.c_[cx + hw * np.sign(c) * np.abs(c) ** (2 / e), np.zeros(len(th)), (z0 + z1) / 2 + (z1 - z0) / 2 * np.sign(s) * np.abs(s) ** (2 / e)]
-    def loft(keys, steps, col, cap=(True, True), mat="paint", cf=None):
-        k = np.array(keys, float); o = np.argsort(k[:, 0]); k = k[o]; ys = np.linspace(k[0, 0], k[-1, 0], steps); t = [np.interp(ys, k[:, 0], k[:, j]) for j in range(1, 6)]
-        ker = np.array([1, 2, 3, 2, 1]) / 9; t = [np.convolve(np.pad(a, 2, mode='reflect', reflect_type='odd'), ker, 'valid') for a in t]; Rr = []
-        for i, y in enumerate(ys): r = sup(t[0][i], t[1][i], t[2][i], t[3][i], t[4][i]); r[:, 1] = y; Rr.append(r)
-        cc = [np.array([cf(y, *p) if cf else col for p in zip(r[:, 0], r[:, 2])]) for y, r in zip(ys, Rr)]; M.rings(Rr, mat, cc, cap)
-    # y, halbe Breite, unten, oben, Exponent, Mitte x
-    loft([(3.02, .10, .27, .345, 2.5, 0), (2.6, .15, .25, .42, 2.8, 0), (1.9, .21, .22, .54, 3, 0), (1.3, .27, .18, .585, 3.4, 0), (.93, .315, .14, .605, 3.6, 0)], 26, A, cf=lambda y, x, z: O_ if abs(x) < .045 + .02 * (3 - y) and z > .3 or y > 2.86 else A)
-    # Cockpitwanne mit Öffnung
-    hi = .245; Rr = []; cc = []
-    for y in np.linspace(.93, -.62, 18):
-        f = (y + .62) / 1.55; hw, zt = .315 + .05 * (1 - f), (.605 + .075 * (1 - f) ** 1.5); a0 = 1.02
-        th = np.linspace(math.pi / 2 - a0 * .72, -math.pi * 1.5 + a0 * .72, 22); r = sup(hw, .12, zt, 3.6, th=th); r = r[(np.abs(r[:, 0]) >= hi) | (r[:, 2] < .4)]
-        want = 20; idx = np.linspace(0, len(r) - 1, want); r = np.c_[[np.interp(idx, np.arange(len(r)), r[:, q]) for q in range(3)]].T
-        ins = np.array([(-hi, 0, zt - .015), (-hi + .015, 0, zt - .1), (-hi + .02, 0, .42), (-.17, 0, .24), (.17, 0, .24), (hi - .02, 0, .42), (hi - .015, 0, zt - .1), (hi, 0, zt - .015)])
-        ins = np.vstack([r[-1:], ins, r[:1]]); r[:, 1] = y; ins[:, 1] = y; Rr.append(r); cc.append(ins)
-    M.rings(Rr, "paint", A, (False, False), False); M.rings(cc, "carbon", BLK, (False, False), False)
-    for s in (-1, 1): M.tube([(s * .262, y, .615 + .075 * ((.93 - y) / 1.55) ** 1.5 + .02 * min(1, (.12 - y) * 5)) for y in np.linspace(.12, -.55, 10)], .032, "carbon", BLK, 8, .7)      # Kopfschutz
-    M.box((0, .97, .44), (.24, .012, .19), "carbon", BLK); M.box((0, -.64, .5), (.24, .03, .3), "carbon", BLK); M.box((0, -.5, .66), (.12, .07, .1), "carbon", GREY)
-    M.box((0, .84, .565), (.2, .08, .02), "carbon", BLK)
-    loft([(-.58, .30, .14, .99, 2.6, 0), (-1.0, .27, .15, .95, 2.4, 0), (-1.6, .17, .18, .78, 2.3, 0), (-2.35, .08, .25, .5, 2.2, 0)], 20, A, cf=lambda y, x, z: O_ if z > .8 + .1 * y * 0 and y < -.75 else A)
-    M.box((0, -.565, .86), (.085, .012, .07), "carbon", (0, 0, 0)); M.box((0, -1.55, .84), (.006, .62, .11), "paint", A)
-    for s in (-1, 1):
-        loft([(.42, .20, .22, .60, 4, s * .56), (0, .28, .10, .60, 4, s * .55), (-.9, .24, .10, .52, 3.4, s * .48), (-1.75, .07, .12, .34, 3, s * .25)], 18, A, cf=lambda y, x, z: O_ if z < .2 else A)
-        M.box((s * .56, .43, .42), (.15, .012, .12), "carbon", (0, 0, 0))
-        M.box((s * .45, -.35, .065), (.42, 1.5, .012), "carbon", BLK); M.box((s * .86, -.2, .1), (.01, 1.1, .05), "carbon", GREY)
-        # Spiegel
-        M.tube([(s * .30, .72, .59), (s * .50, .74, .69)], .012, "carbon", BLK, 6); M.box((s * .56, .75, .70), (.085, .03, .032), "paint", O_); M.box((s * .56, .715, .70), (.078, .004, .026), "mirror")
-        # Frontflügel
-        for q, (ch, z, y) in enumerate(((.2, .09, 2.98), (.16, .135, 2.83), (.14, .19, 2.71), (.12, .25, 2.61))):
-            a = -.12 - .16 * q; rt = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]]); M.box((s * .53, y, z), (.44, ch / 2, .007), "carbon" if q == 0 else "paint", BLK if q == 0 else (O_ if q == 3 else A), rt)
-        M.box((s * .975, 2.76, .18), (.008, .26, .12), "paint", O_); M.box((s * .07, 2.88, .2), (.008, .08, .09), "carbon", BLK)
-        # Heckflügel
-        M.box((s * .5, -2.42, .66), (.01, .24, .27), "paint", A); M.box((s * .5, -2.42, .9), (.012, .2, .03), "paint", O_); M.box((s * .14, -2.3, .6), (.01, .06, .26), "carbon", BLK)
-        # Aufhängung
-        for (yb, zb, xb), (yw, zw, xw) in (((1.45, .47, .2), (1.75, .5, .72)), ((2.05, .45, .18), (1.75, .5, .72)), ((1.45, .25, .2), (1.75, .24, .72)), ((2.05, .25, .18), (1.75, .24, .72)), ((1.6, .52, .2), (1.75, .27, .7)), ((-1.3, .45, .2), (-1.75, .5, .66)), ((-2.05, .42, .12), (-1.75, .5, .66)), ((-1.3, .2, .2), (-1.75, .22, .66)), ((-2.05, .2, .12), (-1.75, .22, .66))):
-            M.tube([(s * xb, yb, zb), (s * xw, yw, zw)], .017, "carbon", BLK, 6, .5)
-        M.box((s * .69, 1.75, .37), (.03, .1, .14), "carbon", GREY); M.box((s * .64, -1.75, .37), (.03, .1, .14), "carbon", GREY)
-    M.box((0, -2.38, .87), (.49, .13, .008), "paint", A, np.array([[1, 0, 0], [0, .97, .24], [0, -.24, .97]])); M.box((0, -2.55, .93), (.49, .07, .007), "paint", O_, np.array([[1, 0, 0], [0, .75, .66], [0, -.66, .75]]))
-    M.box((0, -2.3, .43), (.49, .08, .008), "carbon", BLK); M.box((0, -2.52, .35), (.05, .02, .08), "light", (1, .02, .02))
-    # Halo
-    arc = [(-.31, -.62, .80), (-.335, -.35, .865), (-.33, 0, .90), (-.28, .32, .905), (-.16, .54, .90), (0, .62, .895)]; arc = arc + [(-x, y, z) for x, y, z in arc[-2::-1]]
-    P = np.array(arc); t = np.linspace(0, len(P) - 1, 41); P = np.c_[[np.interp(t, np.arange(len(P)), P[:, q]) for q in range(3)]].T
-    for _ in range(3): P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4
-    M.tube(P, .03, "carbon", BLK, 10, .75); M.tube([(0, .60, .885), (0, .74, .80), (0, .91, .61)], .017, "carbon", BLK, 8, 1.6)
-    # Schriften
-    def decal(c, u, v, w, h, uv):
-        c, u, v = map(np.asarray, (c, u, v)); M.add([c - u * w / 2 - v * h / 2, c + u * w / 2 - v * h / 2, c + u * w / 2 + v * h / 2, c - u * w / 2 + v * h / 2], [[0, 1, 2, 3]], "decal", (1, 1, 1), [(uv[0], uv[1]), (uv[2], uv[1]), (uv[2], uv[3]), (uv[0], uv[3])])
-    for s in (-1, 1):
-        decal((s * .512, -2.42, .66), (0, s, 0), (0, 0, 1), .44, .11, (0, .25, .5, .375)); decal((s * .012, -1.62, .85), (0, s, 0), (0, 0, 1), .34, .17, (.5, .25, .75, .375)); decal((s * .837, -.02, .40), (0, s, 0), (0, 0, 1), .62, .155, (0, .125, .5, .25))
-    decal((0, -2.632, .93), (1, 0, 0), (0, 0, 1), .5, .125, (.5, .125, 1, .25))
-    M.obj("body")
-    # Lenkrad (eigener Knoten, dreht um seine Achse)
-    W = Mesh(); W.box((0, 0, 0), (.095, .012, .055), "carbon", BLK); W.box((0, -.0135, .018), (.055, .002, .03), "screen", (0, 0, 0))
-    for s in (-1, 1):
-        W.tube([(s * .085, 0, .062), (s * .125, -.004, .06), (s * .142, -.006, .02), (s * .14, -.006, -.03), (s * .118, -.004, -.068), (s * .08, 0, -.052)], .0155, "carbon", (.02, .02, .022), 10)
-        for q, (x, z, c) in enumerate(((.075, .035, (.8, .05, .04)), (.075, .008, (.05, .5, .1)), (.075, -.02, (.9, .6, .03)), (.035, -.034, (.05, .2, .8)))): W.tube([(s * x, -.011, z), (s * x, -.019, z)], .0075, "paint", c if s > 0 else c[::-1], 10)
-        W.box((s * .105, .025, .01), (.03, .003, .03), "carbon", GREY)
-    for q in range(9): W.box(((q - 4) * .0125, -.0135, .0525), (.0045, .002, .0035), "led", ((.05, 1, .1), (1, .05, .03), (.2, .3, 1))[q // 3], None, (q / 9 + .05, 0))
-    W.box((0, .1, 0), (.02, .09, .02), "carbon", BLK); o = W.obj("steer"); o.location = (0, .50, .56); o.rotation_euler = (math.radians(-18), 0, 0)
-    # Räder
-    for name, x, y, w, r in (("wheel_fl", -.82, 1.75, .305, .36), ("wheel_fr", .82, 1.75, .305, .36), ("wheel_rl", -.78, -1.75, .405, .36), ("wheel_rr", .78, -1.75, .405, .36)):
-        T = Mesh(); k = 40; s = 1 if x > 0 else -1; Y = lin((.95, .75, .05)); prof = [(-.5, .22, BLK), (-.5, .235, BLK), (-.52, .29, BLK), (-.47, .345, BLK), (-.38, .36, BLK), (0, .362, BLK), (.38, .36, BLK), (.47, .345, BLK), (.51, .325, Y), (.52, .305, Y), (.52, .285, BLK), (.5, .235, BLK), (.5, .222, BLK)]; an = np.arange(k) * 2 * math.pi / k
-        T.rings([np.c_[np.full(k, s * a * w), np.cos(an) * b, np.sin(an) * b] for a, b, _ in prof], "tyre", [c for *_, c in prof], (False, False))
-        T.rings([np.c_[np.full(k, s * a * w), np.cos(an) * b, np.sin(an) * b] for a, b in ((.5, .224), (.44, .21), (.40, .1), (.46, .05), (.46, .001))], "paint", [O_, BLK, BLK, GREY, GREY], (False, True))
-        T.rings([np.c_[np.full(k, s * a * w), np.cos(an) * b, np.sin(an) * b] for a, b in ((-.5, .224), (-.4, .19), (-.4, .001))], "tyre", BLK, (False, True))
-        for q in range(10): a = q * 2 * math.pi / 10; T.tube([(s * .455 * w, math.cos(a) * .05, math.sin(a) * .05), (s * .47 * w, math.cos(a + .18) * .212, math.sin(a + .18) * .212)], .012, "paint", GREY, 5)
-        T.obj(name).location = (x, y, .36)
-    occlude(); export("car.glb"); print("AUTO Dreiecke", sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == 'MESH')); clear()
-
-
-def occlude():
-    """Umgebungsverdeckung in die Vertexfarben des Autos rechnen."""
-    from mathutils.bvhtree import BVHTree
-    from mathutils import Vector
-    bpy.context.view_layer.update(); V, F_ = [], []; g = np.random.default_rng(2).normal(size=(40, 3)); g /= np.linalg.norm(g, axis=1)[:, None]
-    for o in bpy.data.objects: k = len(V); V += [o.matrix_world @ v.co for v in o.data.vertices]; F_ += [[a + k for a in p.vertices] for p in o.data.polygons]
-    bvh = BVHTree.FromPolygons(V, F_)
-    for o in bpy.data.objects:
-        me = o.data; a = me.color_attributes["Col"]; n = [Vector((0, 0, 0)) for _ in me.vertices]
-        for p in me.polygons:
-            for q in p.vertices: n[q] += p.normal
-        for v, nr in zip(me.vertices, n):
-            nr = (o.matrix_world.to_3x3() @ nr).normalized(); p = o.matrix_world @ v.co + nr * .012; hit = 0
-            for r in g: d = (Vector(r) + nr * 1.02).normalized(); h = bvh.ray_cast(p, d, .7)[3]; hit += 1 if h is None else h / .7
-            c = a.data[v.index].color; f = .12 + .88 * (hit / len(g)) ** 1.2; a.data[v.index].color = (*(1.055 * max(q * f, .0031) ** (1 / 2.4) - .055 for q in c[:3]), 1)      # sRGB, siehe vertex_color_is_srgb in main.gd
-
-
 def sound():
     """Nahtlose Motorschleife, 1 s, Grundton 80 Hz (V6, 6. Ordnung = Zündfolge)."""
     sr = 44100; t = np.arange(sr) / sr; g = np.random.default_rng(4); a = np.zeros(sr)
@@ -315,4 +223,4 @@ def sound():
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True); os.makedirs(OUT, exist_ok=True)
-textures(); atlas(); trees(); car(); sound(); print("FERTIG")
+textures(); atlas(); trees(); sound(); print("FERTIG")
