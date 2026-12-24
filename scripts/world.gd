@@ -9,17 +9,22 @@ var track: Track
 var quest: bool
 var night: bool
 var sun := DirectionalLight3D.new()
+var sunny := false ## echte Sonne statt Lampen
+var L := {} ## Lichtstimmung aus data/licht.json
+static var car_light := {} ## gleiche Stimmung für den Autolack
 var _mats := {}
 var _light_img: Image
 
 
 func setup(t: Track, is_quest: bool, is_night: bool) -> void:
-	track = t; quest = is_quest; night = is_night
+	track = t; quest = is_quest; night = is_night; L = Prefs.data("licht")[track.info.licht]; sunny = night and not L.is_empty() and L.staerke > 0.0; car_light = {}
+	if night and L: car_light = {"sunlit": float(sunny), "dusk": float(not sunny), "sky_top": _v(L.oben), "sky_hor": _v(L.horizont)}
 	if night: _night_environment()
 	else: _environment()
 	_track_meshes()
-	if night: _palms(); _floodlights(); _post_quad()
-	else:
+	if night: _palms(); _post_quad()
+	if night and not sunny: _floodlights()
+	if not night or track.info.wald.zahl > 0.0 and track.info.kulisse != "wueste":
 		_trees()
 		if not quest: _tufts()
 
@@ -27,8 +32,17 @@ func setup(t: Track, is_quest: bool, is_night: bool) -> void:
 var env := Environment.new()
 
 
+static func _v(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
+static func _c(a: Array) -> Color: return Color(a[0], a[1], a[2]).linear_to_srgb()
+
+
 func _night_environment() -> void:
-	var sky := Sky.new(); var m := ShaderMaterial.new(); m.shader = load("res://shaders/sky_night.gdshader"); m.set_shader_parameter("pano", load(TEXTURES + "night_sky.hdr"))
+	var sky := Sky.new(); var m := ShaderMaterial.new()
+	if L.is_empty(): m.shader = load("res://shaders/sky_night.gdshader"); m.set_shader_parameter("pano", load(TEXTURES + "night_sky.hdr"))
+	else:
+		m.shader = load("res://shaders/sky.gdshader")
+		for q: Array in [["top", "oben"], ["horizon", "horizont"], ["glow", "schein"], ["cloud_lit", "wolke_hell"], ["cloud_dark", "wolke_dunkel"], ["ground", "boden"]]: m.set_shader_parameter(q[0], _v(L[q[1]]))
+		m.set_shader_parameter("cover", L.wolken); m.set_shader_parameter("disc", L.scheibe); m.set_shader_parameter("sun", _v(track.d.sun))
 	sky.sky_material = m; sky.radiance_size = Sky.RADIANCE_SIZE_128; sky.process_mode = Sky.PROCESS_MODE_QUALITY; env.background_mode = Environment.BG_SKY; env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = 2.0
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = 1.0; env.tonemap_white = 7.0
@@ -38,10 +52,16 @@ func _night_environment() -> void:
 	env.volumetric_fog_enabled = true; env.volumetric_fog_density = 0.0010; env.volumetric_fog_albedo = Color(0.86, 0.90, 1.0); env.volumetric_fog_length = 180.0; env.volumetric_fog_anisotropy = 0.45; env.volumetric_fog_ambient_inject = 0.0; env.volumetric_fog_sky_affect = 0.3
 	env.fog_enabled = true; env.fog_light_color = Color(0.22, 0.21, 0.22); env.fog_light_energy = 0.10; env.fog_density = 0.0007; env.fog_sky_affect = 0.0
 	env.adjustment_enabled = true; env.adjustment_contrast = 1.08; env.adjustment_saturation = 1.08
+	if L:
+		env.ambient_light_energy = L.umgebung; env.tonemap_exposure = L.belichtung; env.fog_light_color = _c(L.nebel); env.fog_light_energy = 1.0; env.fog_density = L.nebeldichte; env.fog_aerial_perspective = 0.35
+		env.volumetric_fog_density = L.dunst; env.volumetric_fog_ambient_inject = 0.25; env.adjustment_contrast = 1.05
+	if sunny:
+		sun.light_color = _c(L.sonne); sun.light_energy = L.staerke; sun.look_at_from_position(_v(track.d.sun), Vector3.ZERO); sun.light_angular_distance = 0.6; sun.shadow_enabled = true; sun.light_volumetric_fog_energy = 1.0; sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 260.0; sun.directional_shadow_split_1 = 0.035; sun.directional_shadow_split_2 = 0.12; sun.directional_shadow_split_3 = 0.38; sun.directional_shadow_blend_splits = true; sun.shadow_bias = 0.05; sun.shadow_normal_bias = 1.4; add_child(sun)
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 
 
-const LAMP := Vector4(12.5, 140.0, 0.5, 0.5) ## Energie, Reichweite, Abnahme mit Entfernung und Winkel
+var LAMP := Vector4(12.5, 140.0, 0.5, 0.5) ## Energie, Reichweite, Abnahme mit Entfernung und Winkel
 const CARS := 2 ## Ebenen für Licht: 1 Bauten, 2 Autos, 4 Boden
 const GROUND := 4
 var _lamps := []
@@ -50,6 +70,7 @@ var _fill := DirectionalLight3D.new()
 
 
 func _floodlights() -> void:
+	if track.info.masten.has("staerke"): LAMP.x = track.info.masten.staerke; LAMP.y = track.info.masten.reichweite
 	for i in 3:
 		var k := DirectionalLight3D.new(); k.light_cull_mask = CARS | GROUND; k.shadow_enabled = true; k.shadow_caster_mask = CARS; k.light_volumetric_fog_energy = 0.0; k.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; k.light_angular_distance = 1.2
 		k.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; k.directional_shadow_max_distance = 55.0; k.directional_shadow_split_1 = 0.14; k.directional_shadow_blend_splits = true; k.shadow_bias = 0.045; k.shadow_normal_bias = 1.3; k.shadow_blur = 0.9; add_child(k); _keys.append(k)
@@ -98,7 +119,7 @@ var _prev := Projection.IDENTITY
 ## Grafikstufe für den Bildschirm, Ultra = alles an. Die Quest hat ihr eigenes festes Profil.
 func quality(level: String, vp: Viewport) -> void:
 	if quest: return
-	env.ssr_enabled = night and level == "ultra"; env.volumetric_fog_enabled = night and level != "mittel"; env.ssao_enabled = night and level != "mittel"
+	env.ssr_enabled = night and level == "ultra" and track.info.kulisse != "wald"; env.volumetric_fog_enabled = night and level != "mittel"; env.ssao_enabled = night and level != "mittel"
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if level == "ultra" else Viewport.SCALING_3D_MODE_FSR; vp.scaling_3d_scale = {"ultra": 1.0, "hoch": 0.85, "mittel": 0.7}[level]
 
 
@@ -135,7 +156,7 @@ func _environment() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = 260.0
 	sun.directional_shadow_split_1 = 0.035; sun.directional_shadow_split_2 = 0.12; sun.directional_shadow_split_3 = 0.38; sun.directional_shadow_blend_splits = true
 	add_child(sun)
-	if quest: _light_img = (load(GEN + "groundlight.webp") as Texture2D).get_image(); _light_img.decompress(); _light_img.resize(1024, 1024 * _light_img.get_height() / _light_img.get_width())
+	if quest: _light_img = (load(track.dir + "groundlight.webp") as Texture2D).get_image(); _light_img.decompress(); _light_img.resize(1024, 1024 * _light_img.get_height() / _light_img.get_width())
 
 
 const SKY_YAW := 0.6283 ## Sonne im Panorama bei u = 0,600
@@ -150,19 +171,22 @@ func shade_car(p: Vector3, delta: float) -> void:
 
 
 func shader(name_: String, tex := "", nor := "") -> ShaderMaterial:
-	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % name_); var c := SUN.srgb_to_linear() * 2.6
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % name_); var c := SUN.srgb_to_linear() * 2.6 if not sunny else Color(L.sonne[0], L.sonne[1], L.sonne[2]) * float(L.staerke); var soil: int = ["wueste", "wald", "hafen", "pass"].find(track.info.kulisse)
 	var set_ := func(k: String, v: Variant) -> void: m.set_shader_parameter(k, v)
 	set_.call("sun_dir", Vector3(track.d.sun[0], track.d.sun[1], track.d.sun[2])); set_.call("sun_col", Vector3(c.r, c.g, c.b))
 	set_.call("sky_col", Vector3(0.40, 0.50, 0.66)); set_.call("bounce_col", Vector3(0.20, 0.17, 0.13)); set_.call("horizon_col", Vector3(0.95, 0.78, 0.60))
 	if tex: set_.call("tex", load(tex))
 	if nor and not quest: set_.call("nor", load(nor))
+	if night and L:
+		var a := _v(L.oben).lerp(_v(L.horizont), 0.4) * float(L.umgebung); set_.call("sky_col", a); set_.call("bounce_col", _v(L.boden) * float(L.umgebung)); if not sunny: set_.call("sun_col", Vector3.ZERO)
+	set_.call("sunlit", float(sunny)); set_.call("soil", soil); set_.call("hw", track.half); set_.call("dust_col", [Vector3(0.20, 0.155, 0.105), Vector3(0.085, 0.068, 0.045), Vector3(0.13, 0.128, 0.122), Vector3(0.16, 0.145, 0.125)][soil])
 	set_.call("night", float(night)); set_.call("detail", load(GEN + "detail.png")); set_.call("sand", load(TEXTURES + "sandy_gravel_diff.jpg")); set_.call("concrete", load(TEXTURES + "concrete_floor_02_diff.jpg")); set_.call("concrete_n", load(TEXTURES + "concrete_floor_02_nor_gl.jpg"))
 	return m
 
 
 func ground(name_: String, tex: String) -> ShaderMaterial:
 	var m := shader(name_, TEXTURES + tex + "_diff.jpg", TEXTURES + tex + "_nor_gl.jpg"); var r: PackedFloat32Array = track.d.light_rect
-	m.set_shader_parameter("light_map", load(GEN + "groundlight.webp")); m.set_shader_parameter("light_rect", Vector4(r[0], r[1], r[2], r[3]))
+	m.set_shader_parameter("light_map", load(track.dir + "groundlight.webp")); m.set_shader_parameter("light_rect", Vector4(r[0], r[1], r[2], r[3]))
 	var i: PackedFloat32Array = track.d.island; m.set_shader_parameter("pit", Vector4(i[0] - 170.0, i[1] - i[0] + 340.0, track.start - 190.0, 400.0)); m.set_shader_parameter("track_len", track.length)
 	return m
 
@@ -173,20 +197,20 @@ static func std(col: Color, metal: float, rough: float) -> StandardMaterial3D:
 
 func _track_meshes() -> void:
 	_mats = {
-		"asphalt": ground("asphalt", "asphalt_track"), "grass": ground("grass", "sandy_gravel" if night else "leafy_grass"), "gravel": ground("gravel", "gravel_floor_02"),
+		"asphalt": ground("asphalt", "asphalt_track"), "grass": ground("grass", "sandy_gravel" if night and track.info.kulisse == "wueste" else "leafy_grass"), "gravel": ground("gravel", "gravel_floor_02"),
 		"kerb": ground("kerb", "asphalt_track"), "paint": ground("paint", "asphalt_track"), "prop": shader("prop"),
 		"ads": shader("ads", GEN + "atlas.png"), "crowd": shader("crowd", GEN + "crowd.png"), "fence": shader("fence", GEN + "fence.png"),
 		"glass": std(Color(0.10, 0.12, 0.14), 0.9, 0.07),
 	}
 	var glow := StandardMaterial3D.new(); glow.vertex_color_use_as_albedo = true; glow.vertex_color_is_srgb = true; glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	if not quest: glow.albedo_color = Color(1.5, 1.5, 1.5)
-	if night: glow.albedo_color = Color(5, 5, 5)
-	_mats.glow = glow; _mats.city = shader("city"); _mats.lamp = shader("lamp"); (_mats.lamp as ShaderMaterial).set_shader_parameter("power", 26.0 if night else 1.2)
+	if night and not sunny: glow.albedo_color = Color(5, 5, 5)
+	_mats.glow = glow; _mats.city = shader("city"); _mats.city.set_shader_parameter("town", track.info.kulisse == "hafen"); _mats.water = shader("water"); _mats.lamp = shader("lamp"); (_mats.lamp as ShaderMaterial).set_shader_parameter("power", 26.0 if night and not sunny else 1.2)
 	var ranges := {"fence": 420.0, "kerb": 800.0, "paint": 420.0, "crowd": 900.0, "ads": 1100.0}
-	var root: Node3D = load(GEN + "track.glb").instantiate(); add_child(root)
+	var root: Node3D = load(track.dir + "track.glb").instantiate(); add_child(root)
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		var kind := m.name.get_slice("_", 0)
-		if (m.name == "prop_sky") if night else (kind == "city" or m.name.ends_with("crane")): m.queue_free(); continue
+		if (m.name == "prop_sky") if night else (kind == "city" and track.info.kulisse == "wueste" or m.name.ends_with("crane")): m.queue_free(); continue
 		m.material_override = _mats[kind]
 		if night and kind in ["asphalt", "grass", "gravel", "kerb", "paint"]: m.layers = GROUND
 		if ranges.has(kind): m.visibility_range_end = ranges[kind] + m.get_aabb().size.length() * 0.5
@@ -232,7 +256,7 @@ func _tufts() -> void:
 	while s < track.length:
 		var xf: Array[Transform3D] = []; var cols: Array[Color] = []
 		for i in 1500:
-			var q := s + rng.randf() * step; var side := -1.0 if rng.randf() < 0.5 else 1.0; var x := side * (7.4 + 24.0 * rng.randf() ** 1.6)
+			var q := s + rng.randf() * step; var side := -1.0 if rng.randf() < 0.5 else 1.0; var x := side * (track.half + 0.4 + 24.0 * rng.randf() ** 1.6)
 			if track.surface(q, x) != Track.GRASS or absf(x) > track.at(track.d["wall_r" if side > 0.0 else "wall_l"], q) + 0.4: continue
 			var h := rng.randf_range(0.22, 0.5); xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(0.6, h, 0.6)), track.point(q, x) - Vector3(0, 0.02, 0)))
 			var g := rng.randf_range(0.55, 0.95); cols.append(Color(g * 0.5, g * 0.62, g * 0.36))

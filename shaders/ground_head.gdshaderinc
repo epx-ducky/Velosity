@@ -11,7 +11,11 @@ uniform vec4 pit = vec4(0.0); // Boxengasse: Anfang, Länge; Garagen: Anfang, L�
 uniform float track_len = 1.0;
 uniform sampler2D detail : repeat_enable, filter_linear_mipmap_anisotropic; // R Risse, G Flicken, B Flecken, A Kratzer
 uniform sampler2D sand : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
-uniform float night = 0.0;
+uniform float night = 0.0; // 1 = feine Oberflächen (Bildschirm)
+uniform float sunlit = 0.0; // 1 = echte Sonne statt Flutlicht
+uniform float hw = 7.0; // halbe Fahrbahnbreite
+uniform int soil = 0; // 0 Wüste, 1 Wald, 2 Stadt, 3 Alpen
+uniform vec3 dust_col = vec3(0.20, 0.155, 0.105);
 varying vec3 wp;
 varying vec3 wn;
 varying float sun_vis;

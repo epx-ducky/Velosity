@@ -12,6 +12,10 @@ uniform float has_rear = 0.0;
 uniform vec3 base = vec3(0.004, 0.016, 0.075);
 uniform vec3 accent = vec3(0.80, 0.045, 0.012);
 uniform float night = 0.0;
+uniform float sunlit = 0.0;
+uniform float dusk = 0.0; // 1 = heller Dämmerungshimmel
+uniform vec3 sky_top = vec3(0.35, 0.48, 0.7);
+uniform vec3 sky_hor = vec3(1.0, 0.8, 0.6);
 uniform float plain = 0.0; // Gegner: ohne die 07 der Lackierung, sie tragen eigene Startnummern
 uniform vec3 band = vec3(0.75, 0.42, 0.01); // Farbe der Reifensorte
 uniform float blur = 0.0; // Drehunschärfe der Räder
@@ -37,9 +41,10 @@ uniform mat3 frame = mat3(1.0); // Welt -> (rechts, hoch, vorn) der Strecke
 vec3 surround(vec3 r, float soft) {
 	vec3 q = frame * r;
 	if (night < 0.5) return mix(vec3(0.10, 0.09, 0.08), mix(vec3(1.0, 0.8, 0.6), vec3(0.35, 0.48, 0.7), clamp(q.y * 2.0, 0.0, 1.0)), smoothstep(-0.05, 0.05, q.y)) * 0.6;
+	if (sunlit > 0.5) return mix(vec3(0.075, 0.074, 0.072) * (0.5 + length(sky_hor)), mix(sky_hor, sky_top, 1.0 - exp(-max(q.y, 0.0) * 3.0)), smoothstep(-0.04 - soft, 0.04 + soft, q.y));
 	float up = smoothstep(-0.03 - soft, 0.03 + soft, q.y);
 	vec3 low = vec3(0.060, 0.058, 0.055) * (0.35 + 0.65 * smoothstep(0.0, -0.5, q.y));
-	vec3 high = vec3(0.006, 0.008, 0.013) + vec3(0.16, 0.115, 0.07) * exp(-abs(q.y) * 13.0) + vec3(0.05, 0.05, 0.055) * exp(-pow((q.y - 0.16) * 11.0, 2.0)) * smoothstep(0.25, 0.7, abs(q.x));
+	vec3 high = sky_top * dusk + vec3(0.006, 0.008, 0.013) + vec3(0.16, 0.115, 0.07) * exp(-abs(q.y) * 13.0) + vec3(0.05, 0.05, 0.055) * exp(-pow((q.y - 0.16) * 11.0, 2.0)) * smoothstep(0.25, 0.7, abs(q.x));
 	vec3 c = mix(low, high, up);
 	if (q.y > 0.04) {
 		float t = along.w / q.y; float x = q.x * t + along.y; float s = q.z * t + along.x;

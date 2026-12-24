@@ -5,6 +5,7 @@ class_name Menu extends CanvasLayer
 signal begin(kind: String) ## "rennen" oder "frei"
 signal leave ## zurück ins Hauptmenü
 signal restart
+signal other_track ## gewählte Strecke laden
 signal level_changed
 signal keys_changed
 signal look_changed ## Grafik oder Lautstärke geändert
@@ -166,11 +167,17 @@ func _card(d: Dictionary) -> TrackCard: var c := TrackCard.new(); c.info = d; c.
 
 
 func tracks() -> void:
-	shot = "weit"; _open("Strecke", "Vier Kurse, einer ist schon fahrbar", race); var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 18); _list.add_child(row)
+	shot = "weit"; _open("Strecke", "%d Kurse, davon fahrbar: %d" % [TrackInfo.all().size(), TrackInfo.all().filter(func(t: Dictionary) -> bool: return t.fertig).size()], race); var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 18); _list.add_child(row)
 	for d in TrackInfo.all():
 		var c := _card(d); c.disabled = not d.fertig; row.add_child(c)
-		if d.fertig: c.pressed.connect(func() -> void: _play("ok"); Prefs.put("strecke", d.id); race()); if c.chosen: c.grab_focus()
-	_hint.text = "Enter übernimmt die Strecke. Die anderen Kurse sind entworfen und werden noch gebaut."
+		if d.fertig: c.pressed.connect(func() -> void: _play("ok"); Prefs.put("strecke", d.id); if d.id != car.track.info.id: _switch(d) else: race()); if c.chosen: c.grab_focus()
+	_hint.text = "Enter übernimmt die Strecke." + ("" if TrackInfo.all().all(func(t: Dictionary) -> bool: return t.fertig) else " Die anderen Kurse sind entworfen und werden noch gebaut.")
+
+
+func _switch(d: Dictionary) -> void:
+	_open("%s wird geladen" % d.name, d.beschreibung, Callable())
+	for i in 3: await get_tree().process_frame
+	other_track.emit()
 
 
 func starters() -> void:

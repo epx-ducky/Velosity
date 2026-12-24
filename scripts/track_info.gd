@@ -18,6 +18,13 @@ static func find(id: String) -> Dictionary:
 	return all()[0]
 
 
+## Gewählte Strecke; --strecke=<id> lädt zum Prüfen auch unfertige
+static func chosen() -> Dictionary:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--strecke="): for d in all(): if d.id == a.get_slice("=", 1): return d
+	return find(Prefs.get_("strecke"))
+
+
 ## Eckpunkte mit Radius zu einem Linienzug, y zeigt im Bild nach unten (Norden oben)
 static func outline(k: Array) -> PackedVector2Array:
 	var out := PackedVector2Array(); var n := k.size()

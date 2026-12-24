@@ -14,7 +14,7 @@ var tint: Array[Color] = [] ## Grundfarbe und Akzent, für abgerissene Teile
 func _init(root: Node, night: bool, base: Color, accent: Color) -> void:
 	tint = [base, accent]; var made := {}; var sh: Shader = load("res://shaders/car.gdshader")
 	for k: String in KINDS:
-		var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("kind", KINDS[k]); m.set_shader_parameter("night", float(night))
+		var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("kind", KINDS[k]); m.set_shader_parameter("night", float(night)); for q: String in World.car_light: m.set_shader_parameter(q, World.car_light[q])
 		m.set_shader_parameter("base", Vector3(base.r, base.g, base.b)); m.set_shader_parameter("accent", Vector3(accent.r, accent.g, accent.b))
 		for t: String in ["livery", "livery_n", "detail"]: m.set_shader_parameter(t, load(GEN + t + ".png"))
 		m.set_shader_parameter("tyre_tex", load(GEN + "tyre.png")); made[k] = m; mats.append(m)
@@ -31,19 +31,9 @@ func _init(root: Node, night: bool, base: Color, accent: Color) -> void:
 ## Lage auf der Strecke, damit sich die Lampenreihen im Lack mitbewegen.
 func update(t: Track, s: float, x: float, speed: float) -> void:
 	var i := int(s / t.length * t.n) % t.n; var r := Vector3(t.right[i].x, 0, t.right[i].y); var f := Vector3(r.z, 0, -r.x)
-	var fr := Basis(r, Vector3.UP, f).transposed(); var gap: float = t.length / roundf(t.length / 54.0) * 2.0
-	for m in mats: m.set_shader_parameter("frame", fr); m.set_shader_parameter("along", Vector4(fposmod(s, gap), x, gap, 21.5))
+	var fr := Basis(r, Vector3.UP, f).transposed(); var gap: float = maxf(t.d.lamp_gap, 1.0); var high: float = t.info.masten.hoehe - 0.5 if t.info.masten else 21.5
+	for m in mats: m.set_shader_parameter("frame", fr); m.set_shader_parameter("along", Vector4(fposmod(s, gap), x, gap, high))
 	tyre.set_shader_parameter("blur", clampf(speed / 40.0, 0.0, 1.0))
-
-
-var _rest: Array[Vector3] = []
-
-
-## Radwechsel: k von 0 bis 1, alte Räder nach außen, neue hinein
-func change(wheels: Array[Node3D], k: float) -> void:
-	if _rest.is_empty(): for w in wheels: _rest.append(w.position)
-	var out := smoothstep(0.12, 0.45, k) * (1.0 - smoothstep(0.58, 0.9, k))
-	for i in 4: wheels[i].position = _rest[i] + Vector3(-1.0 if i % 2 == 0 else 1.0, 0.0, 0.0) * out * 0.75; wheels[i].visible = out < 0.98
 
 
 func compound(kind: String) -> void: var c: Array = Pit.D.sorten[kind].farbe; tyre.set_shader_parameter("band", Vector3(c[0], c[1], c[2]))

@@ -1,5 +1,5 @@
 class_name Track extends RefCounted
-## Streckendaten aus track.json: Position, Höhe, Wände und Untergrund ohne Physik-Engine.
+## Streckendaten aus assets/generated/<id>/track.json: Position, Höhe, Wände und Untergrund ohne Physik-Engine.
 
 enum { ROAD, KERB, GRASS, GRAVEL, TARMAC }
 
@@ -10,11 +10,13 @@ var start: float
 var pos: PackedVector3Array
 var right: PackedVector2Array
 var d: Dictionary
+var info: Dictionary ## Steckbrief aus data/tracks
+var dir: String
 var speed: PackedFloat32Array ## Zieltempo des Autopiloten je Querschnitt
 
 
-func _init() -> void:
-	d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/generated/track.json"))
+func _init(which: Dictionary) -> void:
+	info = which; dir = "res://assets/generated/%s/" % info.id; d = JSON.parse_string(FileAccess.get_file_as_string(dir + "track.json"))
 	n = int(d.n); length = d.length; half = d.half; start = d.start
 	for i in n:
 		pos.append(Vector3(d.pos[i * 3], d.pos[i * 3 + 1], d.pos[i * 3 + 2]))
@@ -35,7 +37,8 @@ func line_point(i: int) -> Vector2:
 
 
 ## Spur, die `off` Meter neben der Ideallinie liegt und auf der Fahrbahn bleibt
-func lane(at_s: float, off: float) -> float: return clampf(at(d.line, at_s) + off, -half + 1.35, half - 1.35) if off else at(d.line, at_s)
+## wide: so weit darf es neben die weiße Linie gehen
+func lane(at_s: float, off: float, wide := 0.0) -> float: return clampf(at(d.line, at_s) + off, -half + 1.35 - wide, half - 1.35 + wide) if off else at(d.line, at_s)
 
 
 ## Tempoplan einer Spur. corner und brake: Können des Fahrers, 1 = Autopilot
@@ -89,9 +92,9 @@ func surface(s: float, x: float) -> int:
 	if absf(x) <= half: return ROAD
 	var k := "r" if x > 0.0 else "l"; var a := absf(x); var i := int(fposmod(s, length) / length * n) % n
 	if a < half + 1.45 * d["kerb_" + k][i]: return KERB
-	var t := int(d["type_" + k][i])
+	var t := int(d["type_" + k][i]); if info.kulisse == "hafen": return TARMAC # Pflaster statt Gras
 	if a < d["band_" + k][i] and t == 2: return TARMAC
-	return GRAVEL if t == 1 and a > 8.6 and a < d["band_" + k][i] else GRASS
+	return GRAVEL if t == 1 and a > half + 1.6 and a < d["band_" + k][i] else GRASS
 
 
 func in_island(s: float) -> bool:

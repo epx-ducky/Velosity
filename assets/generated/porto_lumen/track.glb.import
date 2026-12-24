@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://0xjmgbb5tcdw"
-path="res://.godot/imported/track.glb-93b8372fe7acd3468cfecc073fbbe50e.scn"
+uid="uid://bmxyisuqrn3ll"
+path="res://.godot/imported/track.glb-6ae8365a28ce9f1f6f660d0778a20ecc.scn"
 
 [deps]
 
-source_file="res://assets/generated/track.glb"
-dest_files=["res://.godot/imported/track.glb-93b8372fe7acd3468cfecc073fbbe50e.scn"]
+source_file="res://assets/generated/porto_lumen/track.glb"
+dest_files=["res://.godot/imported/track.glb-6ae8365a28ce9f1f6f660d0778a20ecc.scn"]
 
 [params]
 

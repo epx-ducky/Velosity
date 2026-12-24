@@ -18,13 +18,14 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ALBEDO = max(c, vec3(0.0)); ROUGHNESS = clamp(r, 0.05, 1.0); SPECULAR = 0.5 * gl; gloss = gl; AO = lm.g;
 	sun_vis = lm.r;
+	if (soil == 2) { vec2 g = abs(fract(wp.xz / vec2(62.0, 74.0) + 0.5) - 0.5); float st = exp(-min(g.x, g.y) * 16.0); vec2 k = fract(wp.xz / 24.0) - 0.5; EMISSION = max(c, vec3(0.02)) * vec3(1.0, 0.62, 0.32) * (0.12 + st * (0.30 + 0.9 * exp(-dot(k, k) * 22.0))) * smoothstep(12.0, 60.0, length(wp - CAMERA_POSITION_WORLD)); } // Schein der Straßen in der Ferne
 #endif
 }
 
 #ifndef BAKED
 void light() {
 	// Nachts tragen die Richtungslichter nur die Schatten der Autos: Sie ziehen das Licht ihres Mastes wieder ab.
-	float a = !LIGHT_IS_DIRECTIONAL ? ATTENUATION : night > 0.5 ? ATTENUATION - 1.0 : min(ATTENUATION, sun_vis);
+	float a = !LIGHT_IS_DIRECTIONAL ? ATTENUATION : night > 0.5 && sunlit < 0.5 ? ATTENUATION - 1.0 : min(ATTENUATION, sun_vis);
 	float nl = max(dot(NORMAL, LIGHT), 0.0);
 	DIFFUSE_LIGHT += LIGHT_COLOR / PI * nl * a;
 	vec3 h = normalize(LIGHT + VIEW);

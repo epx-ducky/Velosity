@@ -16,7 +16,7 @@ void surface(vec3 lm, vec2 uv, vec2 uv2, vec4 col, out vec3 c, out float r, out 
 		na = tan_ * vis * 0.85 * (smoothstep(0.72, 0.8, f) * smoothstep(1.0, 0.92, f) - smoothstep(0.0, 0.06, f) * smoothstep(0.25, 0.16, f));
 		c = mix(vec3(0.27, 0.010, 0.008), vec3(0.36, 0.355, 0.34), st) * (0.72 + 0.35 * fine); c *= mix(1.0, 0.45 + 0.6 * rib, vis);
 		float chip = smoothstep(0.60, 0.72, dt.b * 0.6 + fine * 0.35); c = mix(c, vec3(0.13, 0.125, 0.115) * (0.5 + fine), chip * 0.8);
-		c = mix(c, vec3(0.016), smoothstep(0.34, 0.72, sm.b) * 0.62); c = mix(c, vec3(0.22, 0.17, 0.11), smoothstep(0.5, 0.8, texture(detail, wp.zx / 11.0).b) * 0.4 * (1.2 - rib * 0.6));
+		c = mix(c, vec3(0.016), smoothstep(0.34, 0.72, sm.b) * 0.62); c = mix(c, dust_col, smoothstep(0.5, 0.8, texture(detail, wp.zx / 11.0).b) * 0.4 * (1.2 - rib * 0.6));
 		r = 0.48 + 0.3 * chip; m = 0.5; gl = 1.0;
 	}
 }

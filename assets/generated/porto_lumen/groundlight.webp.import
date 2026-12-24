@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://g28jqnlawxre"
-path="res://.godot/imported/groundlight.webp-a0d85c329e929547dbc8a132fafbd436.ctex"
+uid="uid://cnlpspr2k4uk8"
+path="res://.godot/imported/groundlight.webp-8a248cb6e6f578c35267d4859471aa8f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/generated/groundlight.webp"
-dest_files=["res://.godot/imported/groundlight.webp-a0d85c329e929547dbc8a132fafbd436.ctex"]
+source_file="res://assets/generated/porto_lumen/groundlight.webp"
+dest_files=["res://.godot/imported/groundlight.webp-8a248cb6e6f578c35267d4859471aa8f.ctex"]
 
 [params]
 

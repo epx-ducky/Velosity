@@ -1,5 +1,6 @@
 {
  "name": "Porto Lumen",
+ "fertig": true,
  "beschreibung": "Enger Stadtkurs am Hafen, Mauern direkt neben der Fahrbahn",
  "licht": "blaue_stunde",
  "wetter": "trocken",
@@ -13,6 +14,24 @@
  "breite": 12,
  "wand": 9.5,
  "start": [-60, 300],
+ "sonne": [-60, 24],
+ "mauer": true,
+ "masten": {"abstand": 44, "hoehe": 10.5, "art": "laterne", "staerke": 6.5, "reichweite": 85},
+ "tunnel": {"nach": "Altstadt", "ab": 34, "laenge": 105},
+ "tribuenen": [
+  {"von": -190, "bis": -70, "seite": -1, "reihen": 16, "dach": true, "farbe": "blau"},
+  {"von": -58, "bis": 58, "seite": -1, "reihen": 18, "dach": true, "farbe": "rot"},
+  {"von": 70, "bis": 180, "seite": -1, "reihen": 16, "dach": true, "farbe": "blau"},
+  {"kurve": "Molo", "von": "a-70", "bis": "a-6", "reihen": 12, "dach": false, "farbe": "akzent"},
+  {"kurve": "Mole Süd", "von": "a-60", "bis": "a-6", "reihen": 12, "dach": false, "farbe": "rot"},
+  {"kurve": "Promenade", "von": "a-40", "bis": "b+0", "reihen": 10, "dach": false, "farbe": "blau"}
+ ],
+ "puffer": ["Molo", "Zollhaus", "Mole Süd", "Altstadt", "Tunnel", "Promenade"],
+ "bremstafeln": ["Molo", "Mole Süd", "Altstadt", "Promenade"],
+ "bruecken": [{"kurve": "Leuchtturm", "nach": 60, "tafeln": [2, 3]}, {"kurve": "Kontor", "nach": 50, "tafeln": [4, 7, 5]}],
+ "gelaende": {"x": [-960, 1080], "y": [-680, 580], "huegel": 1, "berge": 0, "fern": 0},
+ "wald": {"zahl": 0},
+ "kulisse": "hafen",
  "kurven": [
   {"name": "Molo", "x": 540, "y": 300, "z": 4, "radius": 22, "auslauf": 16, "typ": "asphalt"},
   {"name": "Zollhaus", "x": 500, "y": 130, "z": 5, "radius": 24, "auslauf": 14, "typ": "asphalt"},

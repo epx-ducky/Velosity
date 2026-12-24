@@ -39,7 +39,9 @@ func _through(c: Car, f: Field, pit: Pit, stop: bool, limit: bool, broken := tru
 	while c.gone < 700.0 and sec < 120.0:
 		var r := pit._rel(c.s); c.autopilot = not stop
 		if not c.pilot.is_valid():
-			if not stop or r > pit._out + 130.0: c._drive()
+			if not stop or r > pit._out + 230.0: c._drive()
+			elif r > pit._out + 110.0: # allmählich auf die Ideallinie einfädeln
+				var v := c.vel.length(); var to := c.s + 4.0 + v * 0.3; c.gears.auto = true; c.limiter = false; c.steer_to(4.0 + v * 0.3, lerpf(pit.D.aus[2], t.at(t.d.line, to), smoothstep(pit._out + 110.0, pit._out + 230.0, pit._rel(to))), t.speed[int(fposmod(c.s, t.length) / t.length * t.n)])
 			else: # wie ein Spieler: rechts in die Gasse, bremsen, Begrenzer an
 				var v := c.vel.length(); p.phase = "ein" if r < 0.0 else "raus"; var side := pit._path(r + 4.0 + v * 0.16, p) if r > pit._in - 240.0 else c.x; p.phase = ""; var want := 90.0 if r > pit.D.zone[1] else sqrt(22.0 ** 2 + 30.0 * maxf(pit.D.zone[0] - r, 0.0)) if limit else 34.0
 				c.gears.auto = true; c.steer_to(4.0 + v * 0.16, side, minf(want, t.speed[int(c.s / t.length * t.n)])); c.limiter = limit and r > pit._in and r < pit.D.zone[1]
@@ -97,11 +99,14 @@ func _photos(c: Car, f: Field, pit: Pit, t: Track) -> void:
 	await look.call(g * Vector3(-3.0, 1.3, 5.6), g * Vector3(0, 0.6, 1.2), 42.0); await _shot("heck_links"); await look.call(g * Vector3(3.0, 1.3, 5.6), g * Vector3(0, 0.6, 1.2), 42.0); await _shot("heck_rechts")
 	await look.call(g * Vector3(-3.6, 1.0, -4.0), g * Vector3(0, 0.4, -0.6), 42.0); await _shot("raeder_stehen")
 	pit.begin(f.cars, c, 5, 1); c.next_tyre = "weich"; c.wing[0] = 0.7; c.skin.wounds(c, c._wheels); var p: Dictionary = pit.plans[c]; c.place(t.start + pit.box(7) - 90.0, pit.lane, 20.0); c.gone = -20.0; c.limiter = true; var seen := 0
-	for i in 60 * 14:
+	var at := [-1.0, 0.3, 0.75, 1.1, 1.6, 2.2, 6.45]
+	for i in 60 * 18:
 		if not c.pilot.is_valid(): c.steer_to(8.0, pit.lane, 21.0)
 		for r: Rival in main.rivals: r.held = true
 		f.advance(1.0 / 60.0); pit.advance(1.0 / 60.0); c._pose(1.0 / 60.0); c._feedback(1.0 / 60.0)
-		if i == 40 or p.phase == "stopp" and p.t > 1.1 and seen < 3:
-			seen += 1 if i == 40 else 2; c.show_helmet(false); main._layer.visible = true; main._camera(0.016); main.view = 0; main.world.follow(c.position); main.world.post(cam, c, main.rivals, 0.016); main._process(0.0); await _shot("box_cockpit_%d" % seen); main._layer.visible = false; c.show_helmet(true)
-			if seen >= 2: var q := c.global_transform; await look.call(q * Vector3(-4.2, 1.7, -4.6), q * Vector3(0, 0.3, 0.0), 50.0); await _shot("box_wechsel"); break
+		var t_now: float = -1.0 if p.phase == "" and i < 120 else p.t
+		if i > 40 and seen < at.size() and t_now >= at[seen]:
+			seen += 1; c.show_helmet(false); main._layer.visible = true; main._camera(0.016); main.view = 0; main.world.follow(c.position); main.world.post(cam, c, main.rivals, 0.016); main._process(0.0); await _shot("box_cockpit_%d" % seen); main._layer.visible = false; c.show_helmet(true)
+			if seen > 1: var q := c.global_transform; await look.call(q * Vector3(-4.6, 1.75, -4.4), q * Vector3(-0.3, 0.5, -0.2), 50.0); await _shot("box_%d" % seen)
+			if seen == 3: var q := c.global_transform; await look.call(q * Vector3(-3.1, 1.3, -3.2), q * Vector3(-1.6, 0.6, -1.7), 45.0); await _shot("box_nah"); await look.call(q * Vector3(1.6, 1.5, -6.6), q * Vector3(0, 0.9, -4.2), 40.0); await _shot("box_heber")
 	pit.stop()

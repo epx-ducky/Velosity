@@ -1,38 +1,31 @@
-"""Erzeugt Strecke, Gelände, Bauten, Baumplätze und Ground-Lightmap aus CORNERS.
+"""Erzeugt Strecke, Gelände, Bauten, Baumplätze und Ground-Lightmap aus data/tracks/<name>.json.
 
-Aufruf (Projektordner):  blender -b --factory-startup --python tools/build_track.py [-- --nobake]
-Ergebnis: assets/generated/{track.glb,track.json,groundlight.webp}
+Aufruf (Projektordner):  blender -b --factory-startup --python tools/build_track.py -- --strecke=<name> [--nobake] [--ziel=<ordner>]
+Ergebnis: assets/generated/<name>/{track.glb,track.json,groundlight.webp}
 Koordinaten hier: x Ost, y Nord, z oben. d = Querabstand zur Mittellinie, rechts positiv.
 """
 import bpy, json, math, os, sys
 import numpy as np
+from types import SimpleNamespace
 from mathutils.bvhtree import BVHTree
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kulissen
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "assets/generated")
 rng = np.random.default_rng(7)
 
 # --------------------------------------------------------------- Streckenplan
+TID = next((a.split("=")[1] for a in sys.argv if a.startswith("--strecke=")), "monte_velora")
+INFO = json.load(open(os.path.join(ROOT, f"data/tracks/{TID}.json"))); OUT = os.path.join(ROOT, "assets/generated", TID)
+OUT = next((a.split("=")[1] for a in sys.argv if a.startswith("--ziel=")), OUT)
 # x, y, Höhe, Radius, Name, Auslauf außen (Breite, Typ: 1 Kies, 2 Asphalt)
-CORNERS = [
-    (560, 380, 15, 40, "Volta", 38, 2),
-    (520, 180, 25, 45, "Senke", 24, 1),
-    (760, 60, 41, 110, "Gipfel", 27, 1),
-    (745, -400, 13, 19, "Haken", 34, 1),
-    (380, -60, 33, 130, "Adlerbogen", 30, 1),
-    (150, -380, 14, 85, "Weingarten", 28, 1),
-    (-150, -330, 7, 110, "Allee", 24, 1),
-    (-430, -335, 4, 34, "Schikane 1", 24, 2),
-    (-475, -290, 4, 34, "Schikane 2", 24, 2),
-    (-830, -280, 3, 62, "Uferkehre", 32, 1),
-    (-790, 0, 13, 120, "Esse 1", 22, 1),
-    (-600, 130, 21, 80, "Esse 2", 26, 1),
-    (-690, 380, 13, 48, "Zielkurve", 30, 2),
-]
-HALF = 7.0            # halbe Fahrbahnbreite
-WALL = 13.0           # Standardabstand der Leitplanke
+CORNERS = [(k["x"], k["y"], k["z"], k["radius"], k["name"], k["auslauf"], {"kies": 1, "asphalt": 2}[k["typ"]]) for k in INFO["kurven"]]
+NAMES = [c[4] for c in CORNERS]
+HALF = INFO["breite"] / 2  # halbe Fahrbahnbreite
+WALL = INFO["wand"]        # Standardabstand der Leitplanke
+BAND = HALF + 1.6          # ab hier Auslauf
 DS = 2.0              # Abstand der Querschnitte
-SUN_AZ, SUN_EL = math.radians(-28), math.radians(15)
+SUN_AZ, SUN_EL = math.radians(INFO["sonne"][0]), math.radians(INFO["sonne"][1])
 SUN = np.array([math.cos(SUN_EL) * math.cos(SUN_AZ), math.cos(SUN_EL) * math.sin(SUN_AZ), math.sin(SUN_EL)])
 
 
@@ -91,9 +84,9 @@ for c, a in zip(CORNERS, APEX):
     while KAPPA[hi % N] * sg > lim: hi += 1
     ARC.append((lo, hi, int(sg)))
 
-# Boxenbereich (rechts der Geraden), Startlinie bei x = 20
-S_START = near_s(20, 380); PIT0, PIT1 = S_START - 330, S_START + 330
-GAR0, GAR1 = S_START - 150, S_START + 170; PIT_ISLAND = (10.6, 11.4); PIT_WALL = 27.0
+# Boxenbereich (rechts der Geraden)
+S_START = near_s(*INFO["start"]); PIT0, PIT1 = S_START - 330, S_START + 330
+GAR0, GAR1 = S_START - 150, S_START + 170; PIT_ISLAND = (HALF + 3.6, HALF + 4.4); PIT_WALL = HALF + 20.0
 
 
 def window(s0, s1, ramp):
@@ -102,13 +95,13 @@ def window(s0, s1, ramp):
 
 
 W = {1: np.full(N, WALL), -1: np.full(N, WALL)}
-BA = {1: np.full(N, 8.6), -1: np.full(N, 8.6)}; BB = {k: BA[k].copy() for k in BA}; BT = {1: np.zeros(N, int), -1: np.zeros(N, int)}
+BA = {1: np.full(N, BAND), -1: np.full(N, BAND)}; BB = {k: BA[k].copy() for k in BA}; BT = {1: np.zeros(N, int), -1: np.zeros(N, int)}
 KERB = {1: np.zeros(N), -1: np.zeros(N)}
 for c, (lo, hi, sg) in zip(CORNERS, ARC):
     o = -sg; w = window(lo * DS - 5, hi * DS + 35, 55)
     W[o] = np.maximum(W[o], WALL + (c[5] - WALL) * w)
     g = window(lo * DS + 5, hi * DS + 30, 45); on = g > 0.02
-    BT[o][on] = c[6]; BB[o] = np.where(on, np.maximum(BB[o], 8.6 + (c[5] - 11.5) * g), BB[o])
+    BT[o][on] = c[6]; BB[o] = np.where(on, np.maximum(BB[o], BAND + (c[5] - (WALL - 1.5)) * g), BB[o])
     KERB[sg] = np.maximum(KERB[sg], window(lo * DS - 2, hi * DS + 2, 7))
     KERB[o] = np.maximum(KERB[o], np.maximum(window(hi * DS - 6, hi * DS + 42, 7), window(lo * DS - 34, lo * DS - 8, 7)))
 pit = window(PIT0, PIT1, 110)
@@ -117,7 +110,7 @@ on = pit > 0.0; BT[1][on] = 2; BB[1] = np.where(on, np.maximum(BB[1], np.where(p
 KERB[1] *= pit < 0.02
 for k in W:   # innen nie über den Kurvenmittelpunkt hinaus
     rad = 1 / np.maximum(smooth(np.maximum(KAPPA * k, 0), 4), 1e-4)
-    W[k] = smooth(np.minimum(W[k], np.maximum(0.72 * rad, 9.6)), 5); BB[k] = np.clip(BB[k], BA[k], W[k])
+    W[k] = smooth(np.minimum(W[k], np.maximum(0.72 * rad, min(HALF + 2.6, WALL))), 5); BB[k] = np.clip(BB[k], BA[k], W[k])
     KERB[k][KERB[k] < .05] = 0
 E = {k: W[k].copy() for k in W}       # ebene Fläche hinter der Wand (Tribünen, Fahrerlager)
 
@@ -255,7 +248,7 @@ def corridor():
 
 # ---------------------------------------------------------------- Bauten
 STEEL, WHITE, DARK, RED, BLUE, SAND, CONC = (.55, .57, .6), (.85, .85, .83), (.06, .065, .075), (.75, .05, .04), (.03, .16, .5), (.5, .42, .32), (.42, .42, .41)
-ACC = (.95, .24, .05)
+ACC = (.95, .24, .05); WOOD = (.36, .22, .11)
 EXCL = []            # (x, y, r): hier keine Bäume
 STANDS = []
 MASTS = []           # Lampenmitte x, y, z, Streckenmeter, Querabstand
@@ -302,12 +295,11 @@ def corner_s(k, off=0): lo, hi, sg = ARC[k]; return lo * DS + off, hi * DS + off
 
 
 def plan_stands():
-    L = [(S_START - 210, S_START - 78, -1, 20, True, BLUE), (S_START - 66, S_START + 66, -1, 24, True, RED), (S_START + 78, S_START + 210, -1, 20, True, BLUE)]
-    a, b, o = corner_s(0); L.append((a - 95, a - 5, o, 16, True, ACC)); L.append((a + 8, b + 28, o, 14, False, BLUE))
-    a, b, o = corner_s(3); L.append((a - 80, a - 12, o, 14, True, RED)); L.append((a, b, o, 14, False, BLUE))
-    a, b, o = corner_s(7); L.append((a - 30, b + 10, o, 12, False, ACC))
-    a, b, o = corner_s(12); L.append((a - 15, b - 10, o, 14, False, RED))
-    a, b, o = corner_s(5); L.append((a + 20, b - 10, o, 10, False, BLUE))
+    L = []; COL = {"blau": BLUE, "rot": RED, "akzent": ACC, "holz": WOOD}
+    for t in INFO["tribuenen"]:
+        if "kurve" in t: a, b, o = corner_s(NAMES.index(t["kurve"])); at = lambda q: {"a": a, "b": b}[q[0]] + float(q[1:])
+        else: o = t["seite"]; at = lambda q: S_START + q
+        L.append((at(t["von"]), at(t["bis"]), o, t["reihen"], t["dach"], COL[t["farbe"]]))
     return L
 
 
@@ -340,6 +332,7 @@ def city():
 
 
 def palms():
+    if INFO["kulisse"] not in ("wueste", "hafen"): return np.zeros((0, 6))
     r = np.random.default_rng(8); out = []
     for _ in range(5200):
         q = r.integers(N); k = r.choice([-1, 1]); d = E[k][q] + r.uniform(5, 46) ** 1.0; x, y = C[q] + R[q] * d * k; i, dd, _b = nearest(np.array([x]), np.array([y]))
@@ -357,12 +350,14 @@ def props():
     for k in (1, -1):
         for a in range(0, n - 1, 2):
             if k == 1 and gar(a * DS): continue
+            if INFO.get("mauer"): extrude("prop", a * DS, a * DS + 4, [(.45, -.4), (.40, .95), (.02, .95), (-.06, -.4)], [CONC, WHITE, RED if (a // 6) % 2 else WHITE] if a % 60 < 24 else CONC, k, 2, dfun=lambda i, k=k: W[k][i]); continue
             extrude("prop", a * DS, a * DS + 4, arm, STEEL, k, 2, dfun=lambda i, k=k: W[k][i])
     # Fangzaun hinter der Wand: Geraden-Tribünen und Kurvenaußenseiten
     fen = {1: np.zeros(n, bool), -1: np.zeros(n, bool)}
     fen[-1] |= window(S_START - 420, S_START + 420, 1) > .5
     for lo, hi, sg in ARC: fen[-sg] |= window(lo * DS - 40, hi * DS + 70, 1) > .5
     for s0, s1, sd, *_ in PLAN: fen[sd] |= window(s0 - 20, s1 + 20, 1) > .5
+    if INFO.get("mauer"): fen[-1][:] = True; fen[1] |= ~np.array([gar(q) for q in S]); tun = np.array([kulissen.covered(SimpleNamespace(**globals()), q) for q in S]); fen[1][tun] = False; fen[-1][tun] = False
     for k in (1, -1):
         for a in range(0, n, 2):
             if not fen[k][a]: continue
@@ -386,26 +381,26 @@ def props():
             # links steht der Fahrer rechts davon: Text läuft in Fahrtrichtung
             quad(B("ads", i), P, uv=u if k < 0 else u, face=np.r_[-k * R[i], 0])
     # Tecpro-Blöcke an den harten Bremszonen
-    for q in (0, 3, 7, 8, 9, 12):
+    for q in map(NAMES.index, INFO["puffer"]):
         lo, hi, sg = ARC[q]; o = -sg; cnt = 0
         for a in range(lo - 4, hi + 14):
             i = a % n; ax = axes(i); c = pos(i, o * (W[o][i] - .75), .55)
             box(B("prop", i), c, ax, (.5, DS / 2 * (1 + abs(KAPPA[i]) * W[o][i]) * .97, .6), (RED, WHITE, BLUE)[(cnt // 3) % 3]); cnt += 1
     # Bremstafeln
-    for q in (0, 3, 7, 9, 12):
+    for q in map(NAMES.index, INFO["bremstafeln"]):
         lo = ARC[q][0]
         for m, dist in enumerate((150, 100, 50)):
             i = int(lo - dist / DS) % n
             for k in (1, -1):
-                d = k * min(W[k][i] - 1.4, 10.2)
-                if k == 1 and pit[i] > .02: d = 9.4
+                d = k * min(W[k][i] - 1.4, HALF + 3.2)
+                if k == 1 and pit[i] > .02: d = HALF + 2.4
                 board(i, d, 1.0, 1.6, .8, num_uv(m), k, True)
                 beam(B("prop", i), pos(i, d, 0) + np.r_[T[i] * .08, 0], pos(i, d, 1.1) + np.r_[T[i] * .08, 0], .08, STEEL)
     # Boxenmauer, Boxengebäude, Rennleitung
     extrude("prop", PIT0 + 60, PIT1 - 60, [(PIT_ISLAND[0], -.2), (PIT_ISLAND[1], -.2), (PIT_ISLAND[1], 1.15), (PIT_ISLAND[0], 1.15)], [WHITE, WHITE, ACC, WHITE], 1, 4, True)
     for q in range(int(GAR0 / DS), int(GAR1 / DS), 10):     # Kommandostände
-        i = q % n; ax = axes(i); box(B("prop", i), pos(i, 12.1, 2.35), ax, (.75, 2.6, .06), DARK)
-        beam(B("prop", i), pos(i, 11.6, 1.1), pos(i, 11.6, 2.35), .1, STEEL)
+        i = q % n; ax = axes(i); box(B("prop", i), pos(i, PIT_ISLAND[1] + .7, 2.35), ax, (.75, 2.6, .06), DARK)
+        beam(B("prop", i), pos(i, PIT_ISLAND[1] + .2, 1.1), pos(i, PIT_ISLAND[1] + .2, 2.35), .1, STEEL)
     F = W[1][sidx(S_START)] + .6
     # Garagenzeile: Front besteht aus Pfeilern und Sturz, dahinter die Halle
     P0, P1 = GAR0, GAR1; H1, H2 = 4.6, 9.4
@@ -457,7 +452,7 @@ def props():
                 box(B("prop", i), p, ax, (.36, .12, .8), DARK)
                 for z in (-.35, .35): box(B("glow", i), p - ax[1] * .13 + ax[2] * z, ax, (.24, .02, .24), (1, .03, .02))
     gantry(S_START + 8, 6.6, [7, 0, 7, 1, 7], True)
-    gantry(ARC[1][1] * DS + 70, 6.2, [2, 3]); gantry(ARC[6][1] * DS + 90, 6.2, [4, 7, 5])
+    for g in INFO["bruecken"]: gantry(ARC[NAMES.index(g["kurve"])][1] * DS + g["nach"], 6.2, g["tafeln"])
     # Streckenposten
     for q, (lo, hi, sg) in enumerate(ARC):
         i = (lo - 12) % n; o = -sg; ax = axes(i); d = o * (W[o][i] + 3.2)
@@ -465,13 +460,18 @@ def props():
         box(B("prop", i), pos(i, d, 1.4), ax, (1.1, 1.4, 1.9), ACC); box(B("prop", i), pos(i, d, 3.4), ax, (1.5, 1.8, .1), WHITE)
         box(B("glow", i), pos(i, o * (W[o][i] + .3), 2.4) - ax[1] * .1, ax, (.5, .06, .35), (.05, 1, .15))
     # Flutlichtmasten rund um die Strecke, abwechselnd links und rechts
-    cnt = round(LENGTH / 54)
+    M = INFO["masten"]; lat = bool(M) and M.get("art") == "laterne"; cnt = round(LENGTH / M["abstand"]) if M else 0
     for q in range(cnt):
         i = sidx(q * LENGTH / cnt); k = 1 if q % 2 else -1
-        d = W[k][i] + (17.5 if k == 1 and gar(S[i]) else 2.4); hh = 22.0 + min(max(d - 20, 0) * .25, 5); ax = axes(i); p = pos(i, k * d, -5)
+        d = W[k][i] + (17.5 if k == 1 and gar(S[i]) else 2.4); hh = (22.0 if lat and abs((S[i] - S_START + LENGTH / 2) % LENGTH - LENGTH / 2) < 330 else M["hoehe"]) + min(max(d - 20, 0) * .25, 5); ax = axes(i); p = pos(i, k * d, -5)
         near = np.abs(nearest(p[:1], p[1:2])[1][0]); j = nearest(p[:1], p[1:2])[0][0]
         if near < W[1 if nearest(p[:1], p[1:2])[1][0] > 0 else -1][j] + 1.5: continue      # stünde auf einem anderen Streckenteil
         t = pos(i, k * d, hh); inw = -k * ax[0]; b = B("prop", i)
+        box_near = abs((S[i] - S_START + LENGTH / 2) % LENGTH - LENGTH / 2) < 330      # Start und Ziel: hohe Masten über Tribüne und Box
+        if lat and not box_near:     # Straßenlaterne: schlanker Mast mit Ausleger, Leuchte über der Mauer
+            if kulissen.covered(SimpleNamespace(**globals()), S[i]): continue
+            beam(b, pos(i, k * d, -1), t, .20, DARK); c = t + inw * 2.2 + ax[2] * .5; beam(b, t, c, .13, DARK); box(b, c, ax, (.62, .30, .10), DARK); dn = np.array([inw[0] * .25, inw[1] * .25, -.97])
+            quad(B("lamp", i), [c - ax[2] * .11 + ax[0] * u * .52 + ax[1] * v * .22 for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))], uv=((0, 0), (1, 0), (1, 1), (0, 1)), face=(0, 0, -1)); MASTS.append((*(c - ax[2] * .15), S[i], k * d)); continue
         for u in (-1, 1):
             for v in (-1, 1): beam(b, p + ax[0] * u * .55 + ax[1] * v * .55, t + ax[0] * u * .22 + ax[1] * v * .22, .11, STEEL)
         for z in np.arange(1, hh, 1.9):
@@ -495,6 +495,7 @@ def props():
         paint(i, d - 1.25, d + 1.25, 0, .16); paint(i, d - 1.25, d - 1.1, -1.4, 0); paint(i, d + 1.1, d + 1.25, -1.4, 0)
     for g in range(int(GAR0 / DS) + 4, int(GAR1 / DS) - 3, 8):
         i = g % n; paint(i, F - 7.0, F - 6.85, -5.5, 5.5, (.9, .7, .05)); paint(i, F - 7, F - 1.2, -5.5, -5.35, (.9, .7, .05)); paint(i, F - 7, F - 1.2, 5.35, 5.5, (.9, .7, .05))
+    if INFO["kulisse"] != "wueste": kulissen.build(SimpleNamespace(**globals()), INFO["kulisse"]); return
     city()
     # Heißluftballons (nur Tag) und Riesenrad
     def balloon(c, r, cols):
@@ -545,17 +546,18 @@ def nearest(x, y):
 
 def height(x, y):
     sh = np.shape(x); i, d, base = nearest(x, y); x, y = np.ravel(x), np.ravel(y); e = np.where(d > 0, E[1][i], E[-1][i]); a = np.abs(d) - e
-    hills = (fbm(x, y, 1 / 210, 4, 1) - .5) * 9 * sstep(15, 170, a) + np.maximum(fbm(x, y, 1 / 620, 5, 2) - .32, 0) * 70 * sstep(120, 900, a)
-    far = np.maximum(fbm(x, y, 1 / 1500, 6, 3) - .3, 0) * 520 * sstep(1300, 4200, a)
+    GL = INFO["gelaende"]; hills = (fbm(x, y, 1 / 210, 4, 1) - .5) * GL["huegel"] * sstep(15, 170, a) + np.maximum(fbm(x, y, 1 / 620, 5, 2) - .32, 0) * GL["berge"] * sstep(120, 900, a)
+    far = np.maximum(fbm(x, y, 1 / 1500, 6, 3) - .3, 0) * GL["fern"] * sstep(1300, 4200, a)
     t = sstep(2, 62, a)
-    return ((Z[i] - BANK[i] * np.clip(d, -12, 12) - 1.7) * (1 - t) + (base + hills + far - .6) * t).reshape(sh)
+    z = (Z[i] - BANK[i] * np.clip(d, -12, 12) - 1.7) * (1 - t) + (base + hills + far - .6) * t
+    return kulissen.relief(SimpleNamespace(**globals()), INFO["kulisse"], x, y, z, a, Z[i], base).reshape(sh)
 
 
 def terrain():
     def axis(a, b, st):
         core = np.arange(a, b + st, st); g = np.cumsum(st * 1.17 ** np.arange(1, 28)); g = g[g < 7000]
         return np.r_[core[0] - g[::-1], core, core[-1] + g]
-    X, Y = axis(-1080, 1000, 11.0), axis(-660, 640, 11.0); gx, gy = np.meshgrid(X, Y, indexing='ij'); z = height(gx, gy)
+    X, Y = axis(*INFO["gelaende"]["x"], 11.0), axis(*INFO["gelaende"]["y"], 11.0); gx, gy = np.meshgrid(X, Y, indexing='ij'); z = height(gx, gy)
     nx = -np.gradient(z, X, axis=0); ny = -np.gradient(z, Y, axis=1); nr = np.dstack([nx, ny, np.ones_like(z)]); nr /= np.linalg.norm(nr, axis=2)[..., None]
     st = 34
     for a in range(0, len(X) - 1, st):
@@ -566,17 +568,21 @@ def terrain():
 
 
 def trees():
-    x = rng.uniform(-1400, 1300, 60000); y = rng.uniform(-950, 950, 60000); i, d, _ = nearest(x, y)
+    WD = INFO["wald"]; m = WD["zahl"]
+    if not m: return np.zeros((0, 7))
+    x = rng.uniform(*WD["x"], m); y = rng.uniform(*WD["y"], m); i, d, _ = nearest(x, y)
     a = np.abs(d) - np.where(d > 0, E[1][i], E[-1][i]); wood = fbm(x, y, 1 / 150, 3, 5)
-    p = np.where(wood > .54, .62, .035) * sstep(1500, 500, a) + np.where((a < 45) & (wood > .42), .3, 0)
-    keep = (a > 13) & (rng.random(len(x)) < p)
+    p = np.where(wood > .54, .62, .035) * sstep(1500, 500, a) + np.where((a < 45) & (wood > .42), .3, 0); GAP = WD.get("abstand", 6.5)
+    if "dichte" in WD: p = np.where(wood > WD.get("lichtung", .36), WD["dichte"], .02) * sstep(1600, 700, a)
+    if "grenze" in WD: p = p * sstep(WD["grenze"] + 25, WD["grenze"] - 25, height(x, y))
+    keep = (a > WD.get("rand", 13)) & (rng.random(len(x)) < p)
     for ex, ey, r in EXCL: keep &= np.hypot(x - ex, y - ey) > r
     x, y, wood = x[keep], y[keep], wood[keep]; cell = {}; sel = []
     for k in range(len(x)):          # Mindestabstand 6,5 m
-        c = (int(x[k] // 6.5), int(y[k] // 6.5))
-        if any(math.hypot(x[k] - x[j], y[k] - y[j]) < 6.5 for u in (-1, 0, 1) for w in (-1, 0, 1) for j in cell.get((c[0] + u, c[1] + w), ())): continue
+        c = (int(x[k] // GAP), int(y[k] // GAP))
+        if any(math.hypot(x[k] - x[j], y[k] - y[j]) < GAP for u in (-1, 0, 1) for w in (-1, 0, 1) for j in cell.get((c[0] + u, c[1] + w), ())): continue
         cell.setdefault(c, []).append(k); sel.append(k)
-    x, y = x[sel], y[sel]; z = height(x, y); kind = (fbm(x, y, 1 / 260, 2, 9) + rng.normal(0, .07, len(x)) > .52).astype(int)
+    x, y = x[sel], y[sel]; z = height(x, y); kind = (fbm(x, y, 1 / 260, 2, 9) + rng.normal(0, .07, len(x)) > WD.get("laub", .52)).astype(int)
     return np.c_[x, y, z - .15, rng.uniform(0, 6.283, len(x)), rng.uniform(.75, 1.35, len(x)), kind, rng.random(len(x))]
 
 
@@ -595,7 +601,7 @@ def make_objects():
     # Umgebungsverdeckung und Sonnenschatten je Eckpunkt für die Bauten
     V, F_ = [], []; k = 0
     for (mat, key), (o, v, nn, faces, c) in objs.items():
-        if mat in ("fence", "crowd", "paint", "ads", "lamp", "city"): continue
+        if mat in ("fence", "crowd", "paint", "ads", "lamp", "city", "water"): continue
         V += v.tolist(); F_ += [[a + k for a in f] for f in faces]; k += len(v)
     bvh = BVHTree.FromPolygons(V, F_); g = rng.normal(size=(14, 3)); g /= np.linalg.norm(g, axis=1)[:, None]
     for (mat, key), (o, v, nn, faces, c) in objs.items():
@@ -628,7 +634,7 @@ def bake(objs, TREES, rect, wpx):
     ground = ("asphalt", "grass", "gravel", "kerb"); saved = {}
     for (mat, key), (o, *_) in objs.items():
         saved[o] = o.data.materials[0]; o.data.materials[0] = m
-        if mat in ("paint", "fence", "crowd", "glow", "lamp", "city"): o.hide_render = True
+        if mat in ("paint", "fence", "crowd", "glow", "lamp", "city", "water"): o.hide_render = True
         elif mat not in ground: o.visible_camera = False
     # Baumattrappe: Stamm plus aufgelockerte Krone
     def blob(kind):
@@ -683,13 +689,15 @@ def main():
     bpy.ops.object.select_all(action='DESELECT')
     for (o, *_) in objs.values(): o.hide_render = False; o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "track.glb"), use_selection=True, export_yup=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_animations=False)
+    MA = np.array(MASTS).reshape(-1, 5)
     r = lambda a, k=3: np.round(a, k).tolist(); g = lambda p: np.c_[p[:, 0], p[:, 2], -p[:, 1]]
     json.dump({"length": LENGTH, "n": N, "half": HALF, "pos": r(g(np.c_[C, Z]).ravel()), "right": r(np.c_[R[:, 0], -R[:, 1]].ravel(), 5), "bank": r(BANK, 5),
                "line": r(LINE), "wall_r": r(W[1]), "wall_l": r(W[-1]), "band_r": r(BB[1]), "band_l": r(BB[-1]), "type_r": BT[1].tolist(), "type_l": BT[-1].tolist(),
                "kerb_r": r(KERB[1], 2), "kerb_l": r(KERB[-1], 2), "start": S_START, "island": [PIT0 + 60, PIT1 - 60, *PIT_ISLAND],
                "corners": [{"name": c[4], "s": float(S[a % N])} for c, a in zip(CORNERS, APEX)],
                "sun": [SUN[0], SUN[2], -SUN[1]], "light_rect": [rect[0], -(rect[1] + rect[3]), rect[2], rect[3]],
-               "masts": r(np.c_[np.array(MASTS)[:, 0], np.array(MASTS)[:, 2], -np.array(MASTS)[:, 1], np.array(MASTS)[:, 3:]].ravel(), 2),
+               "masts": r(np.c_[MA[:, 0], MA[:, 2], -MA[:, 1], MA[:, 3:]].ravel(), 2),
+               "lamp_gap": 2 * LENGTH / max(1, round(LENGTH / INFO["masten"]["abstand"])) if INFO["masten"] else 0, "gantry": [8, 5.55, 1.47],
                "palms": r(np.c_[PALMS[:, 0], PALMS[:, 2], -PALMS[:, 1], PALMS[:, 3:]].ravel(), 2), "trees": r(np.c_[TREES[:, 0], TREES[:, 2], -TREES[:, 1], TREES[:, 3:]].ravel(), 2)}, open(os.path.join(OUT, "track.json"), "w"))
     print("FERTIG")
 

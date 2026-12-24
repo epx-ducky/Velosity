@@ -13,6 +13,22 @@
  "breite": 14,
  "wand": 13,
  "start": [50, 450],
+ "sonne": [38, 33],
+ "masten": null,
+ "tribuenen": [
+  {"von": -200, "bis": -80, "seite": -1, "reihen": 12, "dach": true, "farbe": "holz"},
+  {"von": -60, "bis": 60, "seite": -1, "reihen": 16, "dach": true, "farbe": "holz"},
+  {"von": 80, "bis": 200, "seite": -1, "reihen": 12, "dach": true, "farbe": "holz"},
+  {"kurve": "Köhlerkehre", "von": "a-70", "bis": "a-6", "reihen": 10, "dach": false, "farbe": "holz"},
+  {"kurve": "Eiche", "von": "a+0", "bis": "b+10", "reihen": 8, "dach": false, "farbe": "holz"},
+  {"kurve": "Waldtor", "von": "a-60", "bis": "a-5", "reihen": 10, "dach": true, "farbe": "holz"}
+ ],
+ "puffer": ["Köhlerkehre", "Eiche", "Waldtor"],
+ "bremstafeln": ["Köhlerkehre", "Karussell", "Eiche", "Quelle", "Waldtor"],
+ "bruecken": [{"kurve": "Hohlweg", "nach": 80, "tafeln": [2, 3]}, {"kurve": "Lichtung", "nach": 70, "tafeln": [4, 7, 5]}],
+ "gelaende": {"x": [-1300, 1330], "y": [-1200, 720], "huegel": 14, "berge": 60, "fern": 300},
+ "wald": {"x": [-1700, 1750], "y": [-1550, 1100], "zahl": 120000, "dichte": 0.8, "lichtung": 0.37, "rand": 5, "abstand": 6.8, "laub": 0.36},
+ "kulisse": "wald",
  "kurven": [
   {"name": "Forsthaus", "x": 720, "y": 450, "z": 40, "radius": 150, "auslauf": 40, "typ": "kies"},
   {"name": "Kuppe", "x": 930, "y": 130, "z": 58, "radius": 190, "auslauf": 34, "typ": "kies"},

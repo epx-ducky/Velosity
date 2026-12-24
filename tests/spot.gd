@@ -1,5 +1,5 @@
 extends Node
-## Einzelbilder an wählbaren Stellen in voller Größe: -- --novr --test=spot [--at=520,900] [--cam=helm,nah]
+## Einzelbilder an wählbaren Stellen in voller Größe: -- --novr --test=spot [--at=520,900] [--cam=helm,nah,luft,weit]
 var main: Node3D
 
 func _arg(k: String, def: String) -> String:
@@ -23,6 +23,8 @@ func _ready() -> void:
 				if c == "finne": var h: Transform3D = main.rivals[2].global_transform; cam.global_position = h * Vector3(3.4, 1.3, 2.4); cam.look_at(h * Vector3(0, 0.6, 0.8)); cam.fov = 45.0
 				if c == "nah": cam.global_position = g * Vector3(3.0, 1.35, -4.3); cam.look_at(g * Vector3(0, 0.45, -0.3)); cam.fov = 50.0
 				if c == "seite": cam.global_position = g * Vector3(4.2, 0.9, 0.3); cam.look_at(g * Vector3(0, 0.5, 0.0)); cam.fov = 60.0
+				if c == "luft": cam.global_position = g * Vector3(-34, 30, 62); cam.look_at(g * Vector3(6, 0, -70)); cam.fov = 62.0
+				if c == "weit": cam.global_position = g * Vector3(-150, 170, 260); cam.look_at(g * Vector3(20, 0, -160)); cam.fov = 62.0
 				if c == "heck": cam.global_position = g * Vector3(-2.4, 1.3, 4.9); cam.look_at(g * Vector3(0, 0.5, 0.0)); cam.fov = 52.0
 				main.world.follow(car.position); main.world.post(cam, car, main.rivals, 1.0 / 60.0); main.world.shade_car(car.position, 9.0); await get_tree().process_frame
 			await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("res://build/spot/%s_%s_%s.png" % [pre, at, c])

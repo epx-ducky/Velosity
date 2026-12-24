@@ -19,6 +19,7 @@ var _shut := false ## auf dieser Geraden schon die Spur gewechselt
 var _slip_t := 0.0 ## Restzeit eines Fahrfehlers
 var _armed := false
 var _guard := 0.0
+var _shoulder := 0.0 ## bei einem Hindernis darf es so weit über die weiße Linie gehen
 var _wide := 0.0
 var go := false ## vor dem Start stehen die Gegner
 var skin: CarSkin
@@ -53,7 +54,7 @@ func drive_as(driver: Dictionary, strength: float, seed_: int) -> void:
 
 
 ## Querlage der eigenen Linie
-func lane(at_s: float) -> float: return track.lane(at_s, offset)
+func lane(at_s: float) -> float: return track.lane(at_s, offset, _shoulder)
 
 
 ## geplantes Tempo auf einer Spur
@@ -63,7 +64,7 @@ func planned(at_s: float, off: float) -> float:
 	var q := clampf((off - LANES[0]) / 3.0, 0.0, LANES.size() - 1.001); var k := int(q); return lerpf(_plans[k][i], _plans[k + 1][i], q - k)
 
 
-func place(at_s: float, at_x := 0.0, v := 0.0) -> void: super(at_s, at_x, v); _dir = 1.0; _turn = -9.0; _stuck = 0.0; aim = who.linie; offset = aim; _seen.clear(); _side.clear(); _limit = INF; _slip_t = 0.0; _held = 0.0; show_pose(1.0)
+func place(at_s: float, at_x := 0.0, v := 0.0) -> void: super(at_s, at_x, v); _dir = 1.0; _turn = -9.0; _stuck = 0.0; aim = who.linie; offset = aim; _seen.clear(); _side.clear(); _limit = INF; _slip_t = 0.0; _held = 0.0; _shoulder = 0.0; show_pose(1.0)
 
 
 func mend() -> void: super(); skin.wounds(self, _wheels)
@@ -97,17 +98,19 @@ func _think(dt: float) -> void:
 
 ## Umschauen, Spur wählen, Tempo begrenzen
 func _look() -> void:
-	var v := vel.length(); var me := x - track.at(track.d.line, s); var free := planned(s + v * 0.5, who.linie); var pushed := false; var others: Array = []; _limit = INF
+	var v := vel.length(); var me := x - track.at(track.d.line, s); var free := planned(s + v * 0.5, who.linie); var pushed := false; var others: Array = []; _limit = INF; var block := false
 	for c in field.cars if field else []:
 		if c == self: continue
 		var gap := wrapf(c.s - s, -track.length * 0.5, track.length * 0.5)
 		if gap < -45.0 or gap > 230.0: _seen.erase(c); _side.erase(c); continue
 		var real: float = c.vel.dot(Vector2.from_angle(track.heading(c.s))); var cv: float = lerpf(_seen.get(c, real), real, 1.0 - exp(-TICK / who.reaktion)); _seen[c] = cv
 		var turned: bool = c.loose or absf(angle_difference(c.yaw, track.heading(c.s))) > 0.5
+		block = block or gap > -15.0 and (turned or cv < 12.0)
 		var d: float = c.x - track.at(track.d.line, c.s); var drift := clampf((d - float(_side.get(c, d))) / TICK * 0.8, -4.0, 4.0); _side[c] = d
-		others.append([gap, cv, d, c.reach() + (0.9 if turned or cv < 12.0 else 0.0), turned, d + drift])
+		var extra := clampf(track.half - 1.35 + _shoulder + absf(c.x) - c.reach() - 1.85 + 0.4 * who.aggressiv, -0.3, 0.9) # Vorsicht vor Stehenden, aber nie mehr als die Straße hergibt
+		others.append([gap, cv, d, c.reach() + (extra if turned or cv < 12.0 else 0.0), turned, d + drift])
 		if gap < -5.0 and gap > -4.0 - v * 0.6 and absf(c.x - x) < 5.0: pushed = true
-	_err(v, pushed); _defend(v, others)
+	_shoulder = 1.4 if block and track.half < 7.0 else move_toward(_shoulder, 0.0, TICK * 1.5); _err(v, pushed); _defend(v, others)
 	var best := aim; var least := INF; var room: float = 0.75 - 0.4 * who.aggressiv
 	for k in 13:
 		var o: float = clampf(-9.0 + 1.5 * k, -9.0, 9.0) if k < 12 else who.linie
@@ -122,7 +125,7 @@ func _look() -> void:
 
 ## Seitlicher Abstand zweier Spuren an einer Stelle, auch wenn der andere weiter zur Seite zieht
 func _apart(at_s: float, o: float, q: Array) -> float:
-	var a := track.lane(at_s, o); var from := track.lane(at_s, q[2]); var to := track.lane(at_s, q[5]); return maxf(maxf(minf(from, to) - a, a - maxf(from, to)), 0.0)
+	var a := track.lane(at_s, o, _shoulder); var from := track.lane(at_s, q[2], _shoulder); var to := track.lane(at_s, q[5], _shoulder); return maxf(maxf(minf(from, to) - a, a - maxf(from, to)), 0.0)
 
 
 ## Kosten einer Spur gegenüber einem anderen Auto

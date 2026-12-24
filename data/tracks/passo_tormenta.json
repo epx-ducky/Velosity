@@ -13,6 +13,21 @@
  "breite": 12.5,
  "wand": 11,
  "start": [10, 400],
+ "sonne": [168, 13],
+ "masten": null,
+ "tribuenen": [
+  {"von": -150, "bis": -60, "seite": -1, "reihen": 10, "dach": true, "farbe": "holz"},
+  {"von": -48, "bis": 48, "seite": -1, "reihen": 14, "dach": true, "farbe": "rot"},
+  {"von": 60, "bis": 150, "seite": -1, "reihen": 10, "dach": true, "farbe": "holz"},
+  {"kurve": "Kehre 1", "von": "a+0", "bis": "b+0", "reihen": 7, "dach": false, "farbe": "holz"},
+  {"kurve": "Talkehre", "von": "a-50", "bis": "a-5", "reihen": 8, "dach": false, "farbe": "blau"}
+ ],
+ "puffer": ["Dorfplatz", "Kehre 1", "Kehre 2", "Kehre 3", "Abgrund", "Talkehre"],
+ "bremstafeln": ["Dorfplatz", "Kehre 1", "Kehre 2", "Kehre 3", "Abgrund", "Talkehre"],
+ "bruecken": [{"kurve": "Dorfplatz", "nach": 40, "tafeln": [2, 3]}, {"kurve": "Steinschlag", "nach": 60, "tafeln": [4, 7, 5]}],
+ "gelaende": {"x": [-1050, 950], "y": [-640, 700], "huegel": 10, "berge": 60, "fern": 700},
+ "wald": {"x": [-1300, 1200], "y": [-900, 950], "zahl": 60000, "dichte": 0.42, "lichtung": 0.45, "rand": 7, "abstand": 6.5, "laub": 0.36, "grenze": 175},
+ "kulisse": "pass",
  "kurven": [
   {"name": "Dorfplatz", "x": 500, "y": 400, "z": 40, "radius": 45, "auslauf": 26, "typ": "asphalt"},
   {"name": "Kehre 1", "x": 650, "y": 170, "z": 58, "radius": 18, "auslauf": 22, "typ": "asphalt"},

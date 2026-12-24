@@ -5,7 +5,8 @@ extends Node3D
 const EYE := Vector3(0, 0.80, 0.14)
 const HELMET := Vector3(0, 1.36, 0.92)
 
-var track := Track.new()
+static var back := false ## nach einem Streckenwechsel gleich zurück auf die Rennseite
+var track := Track.new(TrackInfo.chosen())
 var world := World.new()
 var car := Car.new()
 var quest := OS.has_feature("android")
@@ -78,9 +79,9 @@ func _ready() -> void:
 	_note.add_theme_font_size_override("font_size", 40); _note.add_theme_constant_override("outline_size", 10); _note.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	if not vr and not quest and not "--test" in " ".join(_args) and Engine.get_write_movie_path() == "": Prefs.screen(get_window())
 	world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels()
-	menu.car = car; menu.stage = _showcase; menu.hud = null if vr else _layer; add_child(menu); menu.begin.connect(begin); menu.leave.connect(_to_menu); menu.look_changed.connect(func() -> void: world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels())
+	menu.car = car; menu.stage = _showcase; menu.hud = null if vr else _layer; add_child(menu); menu.begin.connect(begin); menu.leave.connect(_to_menu); menu.other_track.connect(func() -> void: back = true; get_tree().reload_current_scene()); menu.look_changed.connect(func() -> void: world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels())
 	menu.restart.connect(restart); menu.level_changed.connect(_strength); menu.keys_changed.connect(_show_help); Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
-	if not vr and not quest and not "--autopilot" in _args and not "--test" in " ".join(_args): _to_menu(); menu.home()
+	if not vr and not quest and not "--autopilot" in _args and not "--test" in " ".join(_args): _to_menu(); (menu.race if back else menu.home).call(); back = false
 	for a in _args:
 		if a.begins_with("--test="): var t: Node = load("res://tests/%s.gd" % a.get_slice("=", 1)).new(); t.set("main", self); add_child(t)
 
@@ -227,7 +228,7 @@ func _losses() -> void:
 ## Beste selbst gefahrene Runde je Strecke merken
 func _keep_best(t: float) -> void:
 	if car.autopilot or car.lap_bad: return
-	var id: String = TrackInfo.find(Prefs.get_("strecke")).id; var b: Dictionary = (Prefs.get_("bestzeiten") as Dictionary).duplicate()
+	var id: String = track.info.id; var b: Dictionary = (Prefs.get_("bestzeiten") as Dictionary).duplicate()
 	if t < b.get(id, INF): b[id] = t; Prefs.put("bestzeiten", b)
 
 

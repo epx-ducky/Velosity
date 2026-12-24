@@ -17,6 +17,26 @@
   19,
   380
  ],
+ "sonne": [-28, 15],
+ "masten": {"abstand": 54, "hoehe": 22},
+ "tribuenen": [
+  {"von": -210, "bis": -78, "seite": -1, "reihen": 20, "dach": true, "farbe": "blau"},
+  {"von": -66, "bis": 66, "seite": -1, "reihen": 24, "dach": true, "farbe": "rot"},
+  {"von": 78, "bis": 210, "seite": -1, "reihen": 20, "dach": true, "farbe": "blau"},
+  {"kurve": "Volta", "von": "a-95", "bis": "a-5", "reihen": 16, "dach": true, "farbe": "akzent"},
+  {"kurve": "Volta", "von": "a+8", "bis": "b+28", "reihen": 14, "dach": false, "farbe": "blau"},
+  {"kurve": "Haken", "von": "a-80", "bis": "a-12", "reihen": 14, "dach": true, "farbe": "rot"},
+  {"kurve": "Haken", "von": "a+0", "bis": "b+0", "reihen": 14, "dach": false, "farbe": "blau"},
+  {"kurve": "Schikane 1", "von": "a-30", "bis": "b+10", "reihen": 12, "dach": false, "farbe": "akzent"},
+  {"kurve": "Zielkurve", "von": "a-15", "bis": "b-10", "reihen": 14, "dach": false, "farbe": "rot"},
+  {"kurve": "Weingarten", "von": "a+20", "bis": "b-10", "reihen": 10, "dach": false, "farbe": "blau"}
+ ],
+ "puffer": ["Volta", "Haken", "Schikane 1", "Schikane 2", "Uferkehre", "Zielkurve"],
+ "bremstafeln": ["Volta", "Haken", "Schikane 1", "Uferkehre", "Zielkurve"],
+ "bruecken": [{"kurve": "Volta", "nach": 70, "tafeln": [2, 3]}, {"kurve": "Allee", "nach": 90, "tafeln": [4, 7, 5]}],
+ "gelaende": {"x": [-1080, 1000], "y": [-660, 640], "huegel": 9, "berge": 70, "fern": 520},
+ "wald": {"x": [-1400, 1300], "y": [-950, 950], "zahl": 60000},
+ "kulisse": "wueste",
  "kurven": [
   {"name": "Volta", "x": 560, "y": 380, "z": 15, "radius": 40, "auslauf": 38, "typ": "asphalt"},
   {"name": "Senke", "x": 520, "y": 180, "z": 25, "radius": 45, "auslauf": 24, "typ": "kies"},

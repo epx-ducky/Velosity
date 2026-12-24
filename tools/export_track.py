@@ -5,8 +5,8 @@ Zahlen in den CSV: Unreal-Achsen in cm (X = Osten, Y = Süden, Z = oben), Gier i
 import bpy, bmesh, csv, json, math, os, re, sys
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); GEN = os.path.join(ROOT, "assets/generated"); OUT = os.path.join(ROOT, "export/unreal/track"); os.makedirs(OUT, exist_ok=True)
-d = json.load(open(os.path.join(GEN, "track.json"))); n = d["n"]; DS = d["length"] / n; S = np.arange(n) * DS
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); GEN = os.path.join(ROOT, "assets/generated"); TRACK = os.path.join(GEN, "monte_velora"); OUT = os.path.join(ROOT, "export/unreal/track"); os.makedirs(OUT, exist_ok=True)
+d = json.load(open(os.path.join(TRACK, "track.json"))); n = d["n"]; DS = d["length"] / n; S = np.arange(n) * DS
 g = np.array(d["pos"]).reshape(-1, 3); P = g[:, [0, 2, 1]]; R = np.array(d["right"]).reshape(-1, 2); BK = np.array(d["bank"]); WALL_H = 4.0      # P, R schon in Unreal-Achsen, Meter
 
 
@@ -75,7 +75,7 @@ def data():
 
 
 def meshes():
-    bpy.ops.import_scene.gltf(filepath=os.path.join(GEN, "track.glb")); G = {}
+    bpy.ops.import_scene.gltf(filepath=os.path.join(TRACK, "track.glb")); G = {}
     for o in list(bpy.data.objects):
         mat, key = o.name.split("_", 1); f = f"SM_Track_{key}" if key.isdigit() else "SM_City" if mat == "city" else "SM_Terrain" if key[0] == "t" else "SM_Landmarks"
         o.name = f"SM_{mat.capitalize()}_{key}".replace("-", "m"); o.data.name = o.name; G.setdefault(f, []).append(o)

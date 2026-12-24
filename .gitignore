@@ -10,3 +10,4 @@ export_credentials.cfg
 .DS_Store
 addons/godotopenxrvendors/
 private_audio/
+__pycache__/

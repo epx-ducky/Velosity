@@ -1,0 +1,7 @@
+{
+ "hinweis": "Licht je Strecke. Farben linear 0 bis 1 und darüber. sonne: Farbe und Stärke der echten Sonne, 0 = Flutlicht oder Laternen. umgebung: Stärke des Himmelslichts.",
+ "nacht": {},
+ "blaue_stunde": {"oben": [0.022, 0.055, 0.165], "horizont": [0.16, 0.17, 0.24], "schein": [0.55, 0.20, 0.08], "wolke_hell": [0.20, 0.16, 0.20], "wolke_dunkel": [0.030, 0.045, 0.095], "boden": [0.03, 0.035, 0.05], "wolken": 0.50, "scheibe": 0, "sonne": [1, 1, 1], "staerke": 0, "umgebung": 1.55, "nebel": [0.10, 0.13, 0.22], "nebeldichte": 0.0009, "dunst": 0.0012, "belichtung": 1.0},
+ "tag": {"oben": [0.10, 0.24, 0.58], "horizont": [0.62, 0.74, 0.86], "schein": [0.95, 0.80, 0.55], "wolke_hell": [1.25, 1.22, 1.15], "wolke_dunkel": [0.48, 0.54, 0.62], "boden": [0.16, 0.18, 0.12], "wolken": 0.50, "scheibe": 40, "sonne": [1.0, 0.90, 0.74], "staerke": 4.2, "umgebung": 1.05, "nebel": [0.62, 0.70, 0.74], "nebeldichte": 0.0011, "dunst": 0.0026, "belichtung": 0.72},
+ "sonnenuntergang": {"oben": [0.10, 0.17, 0.40], "horizont": [0.62, 0.42, 0.34], "schein": [1.60, 0.62, 0.18], "wolke_hell": [1.35, 0.66, 0.36], "wolke_dunkel": [0.26, 0.22, 0.32], "boden": [0.14, 0.11, 0.09], "wolken": 0.56, "scheibe": 60, "sonne": [1.0, 0.62, 0.34], "staerke": 4.6, "umgebung": 1.05, "nebel": [0.55, 0.38, 0.32], "nebeldichte": 0.00055, "dunst": 0.0010, "belichtung": 0.80}
+}

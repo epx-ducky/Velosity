@@ -1,10 +1,18 @@
 # Velosity
 
-VR-Rennspiel für die Meta Quest 2 und PC, gebaut mit Godot 4.8. Stand: eine Formel-Strecke bei Nacht, sieben Gegner mit eigenem Fahrstil, feste Kollisionen, Minikarte, Rundenzeit.
+VR-Rennspiel für die Meta Quest 2 und PC, gebaut mit Godot 4.8. Stand: zwei Formel-Strecken, sieben Gegner mit eigenem Fahrstil, feste Kollisionen, Minikarte, Rundenzeit.
 
 ![Nachtrennen, Helmkamera](docs/screenshots/ultra_540_helm.jpg)
 
-**Monte Velora Ring** (fiktiv): 4,56 km, 13 Kurven, 35 m Höhenunterschied, bis 6,5 % Steigung.
+**Monte Velora** (fiktiv): Hügelkurs bei Nacht, 4,56 km, 13 Kurven, 35 m Höhenunterschied, bis 6,5 % Steigung.
+
+**Porto Lumen** (fiktiv): enger Stadtkurs am Hafen in der blauen Stunde, 4,1 km, 15 Kurven, Mauern direkt neben der Fahrbahn, ein Tunnel.
+
+![Porto Lumen, Tunnel](docs/screenshots/porto_lumen_tunnel.jpg)
+
+![Porto Lumen, Altstadt](docs/screenshots/porto_lumen_stadt.jpg)
+
+Gewählt wird die Strecke im Menü unter Rennen, Strecke.
 
 ## Starten am Mac (Apple Silicon)
 
@@ -22,6 +30,7 @@ Im Terminal geht es mit Optionen:
 |---|---|
 | `--autopilot` | Auto fährt selbst |
 | `--solo` | ohne Gegner |
+| `--strecke=porto_lumen` | Strecke direkt wählen |
 | `--day` | Abendstimmung statt Nacht (älterer, einfacherer Look) |
 
 Quest-Profil am Mac ansehen:
@@ -101,13 +110,13 @@ Die App liegt in der Bibliothek unter „Unbekannte Quellen“.
 
 ## Strecke ändern
 
-`CORNERS` in `tools/build_track.py` enthält je Kurve Ort, Höhe, Radius und Auslaufzone. Neu bauen (Blender 4.5):
+`data/tracks/<name>.json` enthält je Kurve Ort, Höhe, Radius und Auslaufzone, dazu Tribünen, Lampen, Gelände, Wald und Kulisse. Das Licht steht in `data/licht.json`, die Kulissen (Hafen, Wald, Pass) baut `tools/kulissen.py`. Neu bauen (Blender 4.5), das Ergebnis landet in `assets/generated/<name>/`:
 
 ```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/build_track.py
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/build_track.py -- --strecke=porto_lumen
 ```
 
-Mit `-- --nobake` geht es in Sekunden, dann bleiben die alten Bodenschatten. `tools/build_car.py` erzeugt das Auto (`-- --mesh` oder `-- --paint` nur einen Teil), `tools/build_detail.py` Risse, Reifen und Palmen, `tools/build_assets.py` Bäume, Zuschauer und Werbung.
+Mit `--nobake` geht es in Sekunden, dann bleiben die alten Bodenschatten. `tools/build_crew.py` baut die Mechaniker, `tools/build_car.py` erzeugt das Auto (`-- --mesh` oder `-- --paint` nur einen Teil), `tools/build_detail.py` Risse, Reifen und Palmen, `tools/build_assets.py` Bäume, Zuschauer und Werbung.
 
 ## Prüfen
 
