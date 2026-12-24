@@ -1,0 +1,33 @@
+{
+ "name": "Porto Lumen",
+ "beschreibung": "Enger Stadtkurs am Hafen, Mauern direkt neben der Fahrbahn",
+ "licht": "blaue_stunde",
+ "wetter": "trocken",
+ "umgebung": [
+  "Hafen",
+  "Hochhäuser",
+  "Promenade",
+  "Neonlicht"
+ ],
+ "farbe": "#ff4d6d",
+ "breite": 12,
+ "wand": 9.5,
+ "start": [-60, 300],
+ "kurven": [
+  {"name": "Molo", "x": 540, "y": 300, "z": 4, "radius": 22, "auslauf": 16, "typ": "asphalt"},
+  {"name": "Zollhaus", "x": 500, "y": 130, "z": 5, "radius": 24, "auslauf": 14, "typ": "asphalt"},
+  {"name": "Fischmarkt", "x": 690, "y": 90, "z": 4, "radius": 38, "auslauf": 14, "typ": "asphalt"},
+  {"name": "Leuchtturm", "x": 800, "y": -90, "z": 3, "radius": 80, "auslauf": 14, "typ": "asphalt"},
+  {"name": "Mole Süd", "x": 690, "y": -290, "z": 3, "radius": 17, "auslauf": 18, "typ": "asphalt"},
+  {"name": "Kathedrale", "x": 470, "y": -150, "z": 9, "radius": 45, "auslauf": 12, "typ": "asphalt"},
+  {"name": "Oper", "x": 290, "y": -190, "z": 11, "radius": 30, "auslauf": 12, "typ": "asphalt"},
+  {"name": "Rampe", "x": 250, "y": -370, "z": 8, "radius": 32, "auslauf": 14, "typ": "asphalt"},
+  {"name": "Hafenschikane 1", "x": 0, "y": -400, "z": 5, "radius": 45, "auslauf": 12, "typ": "asphalt"},
+  {"name": "Hafenschikane 2", "x": -80, "y": -330, "z": 5, "radius": 45, "auslauf": 12, "typ": "asphalt"},
+  {"name": "Kontor", "x": -330, "y": -370, "z": 4, "radius": 85, "auslauf": 14, "typ": "asphalt"},
+  {"name": "Altstadt", "x": -500, "y": -190, "z": 12, "radius": 28, "auslauf": 12, "typ": "asphalt"},
+  {"name": "Tunnel", "x": -350, "y": -20, "z": 14, "radius": 20, "auslauf": 14, "typ": "asphalt"},
+  {"name": "Treppe", "x": -560, "y": 60, "z": 10, "radius": 34, "auslauf": 12, "typ": "asphalt"},
+  {"name": "Promenade", "x": -690, "y": 300, "z": 4, "radius": 26, "auslauf": 18, "typ": "asphalt"}
+ ]
+}

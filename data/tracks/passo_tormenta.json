@@ -1,0 +1,33 @@
+{
+ "name": "Passo Tormenta",
+ "beschreibung": "Bergstrecke mit Kehren und großen Höhenunterschieden, Abendsonne oder Regen",
+ "licht": "sonnenuntergang",
+ "wetter": "trocken",
+ "umgebung": [
+  "Felswände",
+  "Serpentinen",
+  "Bergdorf",
+  "Schneegipfel"
+ ],
+ "farbe": "#ffb03b",
+ "breite": 12.5,
+ "wand": 11,
+ "start": [10, 400],
+ "kurven": [
+  {"name": "Dorfplatz", "x": 500, "y": 400, "z": 40, "radius": 45, "auslauf": 26, "typ": "asphalt"},
+  {"name": "Kehre 1", "x": 650, "y": 170, "z": 58, "radius": 18, "auslauf": 22, "typ": "asphalt"},
+  {"name": "Biegung", "x": 400, "y": 170, "z": 71, "radius": 110, "auslauf": 14, "typ": "kies"},
+  {"name": "Kehre 2", "x": 130, "y": 50, "z": 86, "radius": 18, "auslauf": 22, "typ": "asphalt"},
+  {"name": "Brücke", "x": 420, "y": 20, "z": 101, "radius": 120, "auslauf": 14, "typ": "kies"},
+  {"name": "Kehre 3", "x": 680, "y": -110, "z": 116, "radius": 20, "auslauf": 22, "typ": "asphalt"},
+  {"name": "Adlernest", "x": 400, "y": -140, "z": 127, "radius": 110, "auslauf": 16, "typ": "kies"},
+  {"name": "Gipfelkreuz", "x": 180, "y": -300, "z": 134, "radius": 60, "auslauf": 18, "typ": "kies"},
+  {"name": "Grat", "x": -60, "y": -170, "z": 130, "radius": 80, "auslauf": 18, "typ": "kies"},
+  {"name": "Steinschlag", "x": -300, "y": -340, "z": 114, "radius": 85, "auslauf": 22, "typ": "kies"},
+  {"name": "Abgrund", "x": -640, "y": -290, "z": 92, "radius": 26, "auslauf": 26, "typ": "kies"},
+  {"name": "Felsentor", "x": -490, "y": -90, "z": 78, "radius": 60, "auslauf": 18, "typ": "kies"},
+  {"name": "Wasserfall", "x": -700, "y": 90, "z": 60, "radius": 60, "auslauf": 20, "typ": "kies"},
+  {"name": "Schlucht", "x": -540, "y": 230, "z": 50, "radius": 45, "auslauf": 18, "typ": "kies"},
+  {"name": "Talkehre", "x": -760, "y": 400, "z": 42, "radius": 26, "auslauf": 26, "typ": "asphalt"}
+ ]
+}

@@ -1,0 +1,33 @@
+{
+ "name": "Nordwald",
+ "beschreibung": "Schnelle Waldstrecke bei Tag, lange Kurven und Kuppen",
+ "licht": "tag",
+ "wetter": "trocken",
+ "umgebung": [
+  "Nadelwald",
+  "Lichtungen",
+  "Holztribünen",
+  "Morgennebel"
+ ],
+ "farbe": "#7ddc5a",
+ "breite": 14,
+ "wand": 13,
+ "start": [50, 450],
+ "kurven": [
+  {"name": "Forsthaus", "x": 720, "y": 450, "z": 40, "radius": 150, "auslauf": 40, "typ": "kies"},
+  {"name": "Kuppe", "x": 930, "y": 130, "z": 58, "radius": 190, "auslauf": 34, "typ": "kies"},
+  {"name": "Hohlweg", "x": 740, "y": -120, "z": 44, "radius": 130, "auslauf": 34, "typ": "kies"},
+  {"name": "Tannenhang", "x": 1010, "y": -330, "z": 30, "radius": 110, "auslauf": 36, "typ": "kies"},
+  {"name": "Köhlerkehre", "x": 1060, "y": -690, "z": 18, "radius": 30, "auslauf": 40, "typ": "kies"},
+  {"name": "Moorbogen", "x": 700, "y": -560, "z": 14, "radius": 120, "auslauf": 28, "typ": "kies"},
+  {"name": "Schlucht", "x": 490, "y": -760, "z": 16, "radius": 115, "auslauf": 28, "typ": "kies"},
+  {"name": "Fuchsbau", "x": 230, "y": -610, "z": 22, "radius": 120, "auslauf": 34, "typ": "kies"},
+  {"name": "Lichtung", "x": -60, "y": -880, "z": 36, "radius": 170, "auslauf": 34, "typ": "kies"},
+  {"name": "Wurzelpass", "x": -420, "y": -640, "z": 56, "radius": 150, "auslauf": 30, "typ": "kies"},
+  {"name": "Karussell", "x": -560, "y": -330, "z": 60, "radius": 70, "auslauf": 28, "typ": "kies"},
+  {"name": "Eiche", "x": -960, "y": -420, "z": 66, "radius": 42, "auslauf": 40, "typ": "kies"},
+  {"name": "Hochsitz", "x": -1010, "y": -60, "z": 72, "radius": 170, "auslauf": 32, "typ": "kies"},
+  {"name": "Quelle", "x": -690, "y": 160, "z": 54, "radius": 75, "auslauf": 30, "typ": "kies"},
+  {"name": "Waldtor", "x": -930, "y": 450, "z": 42, "radius": 28, "auslauf": 40, "typ": "asphalt"}
+ ]
+}
