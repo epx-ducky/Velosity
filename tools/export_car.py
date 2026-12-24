@@ -8,8 +8,8 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); GEN = os.path.join(ROOT, "assets/generated"); OUT = os.path.join(ROOT, "export/unreal/car"); os.makedirs(OUT, exist_ok=True)
-ATLAS = {"Body": (["body"], 4096), "Cockpit": (["steer", "helmet", "arm_l", "arm_r"], 2048), "Wheels": (["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"], 4096)}
-NAMES = {"body": "Body", "steer": "SteeringWheel", "helmet": "Helmet", "arm_l": "Arm_L", "arm_r": "Arm_R", "wheel_fl": "Wheel_FL", "wheel_fr": "Wheel_FR", "wheel_rl": "Wheel_RL", "wheel_rr": "Wheel_RR"}
+ATLAS = {"Body": (["body"], 4096), "Cockpit": (["steer", "paddle_l", "paddle_r", "helmet", "arm_l", "arm_r"], 2048), "Wheels": (["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"], 4096)}
+NAMES = {"body": "Body", "steer": "SteeringWheel", "paddle_l": "Paddle_L", "paddle_r": "Paddle_R", "helmet": "Helmet", "arm_l": "Arm_L", "arm_r": "Arm_R", "wheel_fl": "Wheel_FL", "wheel_fr": "Wheel_FR", "wheel_rl": "Wheel_RL", "wheel_rr": "Wheel_RR"}
 KEEP = {"mirror": "M_Mirror", "screen": "M_Screen", "led": "M_LED", "tail": "M_TailLight", "glass": "M_Glass", "visor": "M_Visor"}      # eigene Materialplätze
 KIND = ["paint", "carbon", "rubber", "foam", "suit", "metal", "tyre", "helmet", "hub", "halo", "plastic"] + list(KEEP)
 RIVALS = [((.10, .006, .004), (.75, .75, .72)), ((.42, .43, .45), (.02, .33, .30)), ((.006, .06, .035), (.80, .50, .02))]; BLEND = os.path.join(ROOT, ".tools/car_bake.blend")
@@ -43,7 +43,7 @@ def shade(kind, p, n, col, ao, T, BASE=BASE, ACC=ACC):
         gap = ss(.1, .9, q[:, 3]); d = q[:, 2] * (1 - ss(.1, .75, y)) * .55 + .05 * q[:, 2]; metal = .9 * (1 - white) * (1 - red * .55); coat = 1 - gap * .9 - d * .5; c = c * (1 - .75 * gap)[:, None]
         c = mix(c, np.array((.05, .046, .042)), np.clip(d, 0, 1) * .5); rough = .30 + .5 * d * .6; metal *= 1 - d; ao = ao * (1 - gap * .6)
     elif kind == "carbon":
-        d = det(uv * .6)[:, 2]; c = mix(np.full((m, 3), .016), np.array((.035, .032, .029)), ss(.35, 1, d) * (1 - ss(0, .5, y)) * .45); rough = .30 + .25 * d; metal[:] = .35; coat = .55 * (1 - d * .5)
+        d = det(uv * .6)[:, 2]; sil = (col[:, 0] > .2) & (col[:, 2] > col[:, 0] + .05); w = np.floor(uv * 420); tw = (w.sum(1) % 4 < 2); c = mix(np.where(sil[:, None], (.116 + .112 * tw)[:, None], .016) * np.ones(3), np.array((.035, .032, .029)), ss(.35, 1, d) * (1 - ss(0, .5, y)) * .45); rough = .30 + .25 * d; metal[:] = .35; coat = .55 * (1 - d * .5)
     elif kind == "tyre":
         r = np.hypot(y, z); an = np.arctan2(z, y) / (2 * np.pi); wall = a[:, 0] > .55; dt = det(np.c_[an * 3, x * 1.4]); k = samp(T["tyre"], -an * np.sign(x) * 2, 1 - (r - .245) / .082, True) * ((r > .245) & (r < .327))[:, None]
         cw = np.full((m, 3), .02) * (.8 + dt[:, 2:3] * .6); cw = mix(cw, np.full(3, .62), k[:, 0]); cw = mix(cw, np.array((.75, .42, .01)), k[:, 1]); gr = det(np.c_[x * 9, an * 6])[:, 3] * .5 + det(np.c_[x * 11, an * 1.5])[:, 2]; ed = ss(.55, 1, np.abs(x) / .19)
@@ -137,15 +137,17 @@ ZONES = [("Frontflügel", lambda x, y, z: (y > 2.05) & (z < .42)), ("Nase", lamb
 def fbx(path, objs):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs: o.select_set(True)
-    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, path + ".fbx"), use_selection=True, object_types={'MESH'}, use_mesh_modifiers=True, mesh_smooth_type='FACE', use_tspace=True, add_leaf_bones=False, bake_anim=False, axis_forward='-Z', axis_up='Y', apply_scale_options='FBX_SCALE_NONE')
+    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, path + ".fbx"), use_selection=True, object_types={'MESH'}, use_mesh_modifiers=True, mesh_smooth_type='FACE', use_tspace=True, add_leaf_bones=False, bake_anim=False, axis_forward='-Z', axis_up='Y', colors_type='LINEAR', apply_scale_options='FBX_SCALE_NONE')
 
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=os.path.join(GEN, "car.glb")); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 1; sc.cycles.device = 'CPU'; T = {k: tex(k) for k in ("livery", "livery_n", "detail", "tyre")}
     info = {"einheit": "cm, Unreal-Achsen (X vorn, Y rechts, Z oben), Ursprung am Boden in der Mitte des Radstands", "teile": {}, "kollision": {}}
+    world = {g: bpy.data.objects[g].matrix_world.copy() for g in NAMES}; local = {g: bpy.data.objects[g].location.copy() for g in NAMES}
     for i, g in enumerate(NAMES):
-        o = bpy.data.objects[g]; o.parent = None; l = o.location.copy(); o.rotation_mode = 'XYZ'; e = o.rotation_euler.copy()
+        o = bpy.data.objects[g]; o.parent = None; l = world[g].translation; o.rotation_mode = 'XYZ'; e = world[g].to_euler()
         info["teile"]["SM_Car_" + NAMES[g]] = {"ort": [round(l.y * 100, 2), round(l.x * 100, 2), round(l.z * 100, 2)], "pitch_grad": round(math.degrees(e.x), 2)}; o.rotation_euler = (0, 0, 0); o.location = (0, 0, 0)
+        if g.startswith("paddle"): q = local[g]; info["teile"]["SM_Car_" + NAMES[g]].update(eltern="SM_Car_SteeringWheel", ort_im_lenkrad=[round(q.y * 100, 2), round(q.x * 100, 2), round(q.z * 100, 2)])
         o.data = o.data.copy(); o["g"] = g
         for s in o.material_slots:
             kn = s.material.name.split(".")[0]; kn = "hub" if kn == "paint" and g.startswith("wheel") else kn; nm = kn if kn in KIND else "plastic"; m = bpy.data.materials.get("bk_" + nm) or bpy.data.materials.new("bk_" + nm); m["kind"] = nm; s.link = 'DATA'; s.material = m
@@ -171,7 +173,7 @@ def meshes():
             me.polygons.foreach_set("material_index", np.array([uniq.index(w) for w in want])[mi]); V = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", V); V = V.reshape(-1, 3); sm = "SM_Car_" + NAMES[g]; hs = []; o.name = sm
             if g == "body":
                 for zn, f in ZONES: h = hull(f"UCX_{sm}_{len(hs):02d}", V[f(*V.T)]); hs.append(h); info["kollision"][h.name] = zn
-            elif not g.startswith("arm"): hs.append(hull(f"UCX_{sm}_00", V, 60)); info["kollision"][hs[0].name] = NAMES[g]
+            elif not g.startswith(("arm", "paddle")): hs.append(hull(f"UCX_{sm}_00", V, 60)); info["kollision"][hs[0].name] = NAMES[g]
             if g == "helmet":        # Drehpunkt am Hals statt am Boden
                 neck = Vector((0, -.15, .66)); [m.transform(Matrix.Translation(-neck)) for m in (me, *(h.data for h in hs))]; info["teile"][sm]["ort"] = [-15.0, 0.0, 66.0]
             me.transform(TURN)

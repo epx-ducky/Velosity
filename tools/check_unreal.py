@@ -29,7 +29,7 @@ def car():
             if ref is None: ref = d
             ok(np.abs(d - ref).max() < .03, f"LOD weicht ab {np.abs(d - ref).max():.3f}: " + sm + q); ok(len(o.data.uv_layers) == 1, "UV: " + sm + q); b = bmesh.new(); b.from_mesh(o.data); u = b.loops.layers.uv[0]; uv = np.array([l[u].uv[:] for f in b.faces for l in f.loops]); ok(uv.min() >= -.001 and uv.max() <= 1.001, "UV außerhalb: " + sm + q); b.free()
             if not q:
-                ucx(L); ok(any(o.name.startswith("UCX_") for o in L) or "Arm" in sm, "keine Kollision: " + sm); p = np.array(info[sm]["ort"]) / 100 * (1, -1, 1); a = math.radians(info[sm]["pitch_grad"]); lo, hi = np.minimum(lo, V.min(0) + p), np.maximum(hi, V.max(0) + p)
+                ucx(L); ok(any(o.name.startswith("UCX_") for o in L) or "Arm" in sm or "Paddle" in sm, "keine Kollision: " + sm); p = np.array(info[sm]["ort"]) / 100 * (1, -1, 1); a = math.radians(info[sm]["pitch_grad"]); lo, hi = np.minimum(lo, V.min(0) + p), np.maximum(hi, V.max(0) + p)
                 if "Wheel_" in sm: ok(abs((ref[3] + ref[0])) < .01 and abs(ref[5] + ref[2]) < .01 and abs(ref[5] - .36) < .01, "Rad nicht um die Nabe: " + sm)
             print(sm + q, len(o.data.polygons), "Maße m", (d[3:] - d[:3]).round(3), [x.name for x in o.data.materials], len(L) - 1, "UCX", flush=True)
     print("Auto gesamt L/B/H m", (hi - lo).round(3), "Boden", lo[2].round(3)); ok(4.5 < hi[0] - lo[0] < 6.2 and 1.7 < hi[1] - lo[1] < 2.1 and abs(lo[2]) < .03, "Gesamtmaße")

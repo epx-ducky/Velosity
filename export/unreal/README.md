@@ -8,7 +8,8 @@ Erzeugt aus den Quellen in `tools/`, geprüft durch Rückimport in Blender. **In
 - Kontrolle: Das Rad ist 72 cm hoch, die Fahrbahn 14 m breit.
 
 ## Auto (`car/`)
-- Neun Teile `SM_Car_*`: Karosserie, vier Räder, Lenkrad, Helm, zwei Arme. Jedes hat den Drehpunkt im eigenen Ursprung (Rad: Nabe, Lenkrad: Lenkachse, Helm: Hals). Lage im Auto: `car_parts.json`. Räder drehen um Y, das Lenkrad um seine eigene X-Achse.
+- Elf Teile `SM_Car_*`: Karosserie, vier Räder, Lenkrad, zwei Schaltwippen, Helm, zwei Arme. Jedes hat den Drehpunkt im eigenen Ursprung (Rad: Nabe, Lenkrad: Lenkachse, Helm: Hals). Lage im Auto: `car_parts.json`. Räder drehen um Y, das Lenkrad um seine eigene X-Achse. Die Schaltwippen hängen am Lenkrad (`ort_im_lenkrad`) und drehen beim Ziehen etwa 12 Grad um ihre Z-Achse.
+- Leuchten am Lenkrad: eigener Platz `M_LED`. Der Index steht im Vertex-Farbkanal Rot (Rot × 32, gerundet): 0 bis 14 Schaltpunkte von links, 15 bis 17 links, 18 bis 20 rechts. Farben und Schaltregel: `tuning/drivetrain.json`. Die Anzeige ist die Fläche `M_Screen` (11,7 × 6,3 cm), Inhalt per Widget.
 - `SM_Car_X.fbx` ist LOD0 mit Kollision, `_LOD1` und `_LOD2` im Static Mesh Editor als LOD 1 und 2 laden.
 - Kollision: Körper heißen `UCX_<Netz>_NN`, Unreal übernimmt sie beim Import. **Auto Generate Collision** aus. Die Karosserie hat acht Körper (Liste in `car_parts.json`).
 - Texturen je Gruppe `Body`, `Cockpit`, `Wheels`: `BaseColor` (sRGB), `Normal` (DirectX, Kompression Normalmap), `ORM` (sRGB aus, Masks): R Verdeckung, G Rauheit, B Metall, **Alpha Klarlack**.

@@ -42,7 +42,8 @@ var _steer: Node3D
 var _steer_rest: Basis
 var _wheels: Array[Node3D] = []
 var sound := CarSound.new()
-var _dots := MultiMesh.new()
+var _paddles: Array[Node3D] = []
+var _pull := [0.0, 0.0] ## gezogene Schaltwippe links, rechts
 
 
 func _ready() -> void:
@@ -51,18 +52,15 @@ func _ready() -> void:
 	_steer = _body.find_child("steer"); _steer_rest = _steer.basis
 	for w: String in ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]: _wheels.append(_body.find_child(w))
 	_dash(); add_child(sound); bump.connect(sound.hit)
-	gears.shifted.connect(sound.shift); gears.denied.connect(sound.deny)
+	gears.shifted.connect(sound.shift); gears.denied.connect(sound.deny); gears.shifted.connect(func(up: bool) -> void: _pull[int(up)] = 1.0)
+	_paddles = [_body.find_child("paddle_l"), _body.find_child("paddle_r")]
 
 
 ## Anzeige und Schaltleuchten im Lenkrad
 func _dash() -> void:
 	var vp := SubViewport.new(); vp.size = Vector2i(Dash.SIZE); vp.disable_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp); var d := Dash.new(); d.car = self; d.size = Dash.SIZE; vp.add_child(d)
-	var q := QuadMesh.new(); q.size = Vector2(0.108, 0.072); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_texture = vp.get_texture(); m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	var s_ := MeshInstance3D.new(); s_.mesh = q; s_.material_override = m; s_.position = Vector3(0, 0.012, 0.0185); _steer.add_child(s_)
-	var ball := SphereMesh.new(); ball.radius = 0.0031; ball.height = 0.0036; ball.radial_segments = 16; ball.rings = 8
-	_dots.transform_format = MultiMesh.TRANSFORM_3D; _dots.use_colors = true; _dots.mesh = ball; _dots.instance_count = 21
-	for i in 21: _dots.set_instance_transform(i, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3((i - 7) * 0.0095, 0.0565, 0.0175) if i < 15 else Vector3(-0.062 if i < 18 else 0.062, 0.032 - (i % 3) * 0.013, 0.0175)))
-	var mm := MultiMeshInstance3D.new(); mm.multimesh = _dots; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/dot.gdshader"); mm.material_override = sm; _steer.add_child(mm)
+	var q := QuadMesh.new(); q.size = Vector2(0.1168, 0.0634); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_texture = vp.get_texture(); m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var s_ := MeshInstance3D.new(); s_.mesh = q; s_.material_override = m; s_.position = Vector3(0, 0.05445, 0.0149); _steer.add_child(s_)
 
 
 func place(at_s: float, at_x: float) -> void:
@@ -186,8 +184,12 @@ func _feedback(delta: float) -> void:
 	var skid := maxf(absf(yaw_rate) / max_yaw(v) - 0.85, 0.0) * 5.0 if v > 12.0 else 0.0
 	sound.update(delta, gears, throttle, v, ground, clampf(maxf(skid, (brake - 0.9) * 6.0 if v > 12.0 else 0.0), 0.0, 1.0) * float(ground == Track.ROAD))
 	skin.tail.emission_energy_multiplier = 26.0 if brake > 0.1 else 7.0
-	for q in 15: _dots.set_instance_color(q, Dash.dot_color(q, lit, blink))
-	for q in 3: _dots.set_instance_color(15 + q, Color(0.05, 0.25, 1.0) if slip else off); _dots.set_instance_color(18 + q, Dash.YELLOW if lap_bad or _shake > 0.05 else off)
+	var lamps := PackedVector4Array()
+	for q in 21:
+		var c := Dash.dot_color(q, lit, blink) if q < 15 else (Color(0.05, 0.25, 1.0) if slip else off) if q < 18 else (Dash.YELLOW if lap_bad or _shake > 0.05 else off)
+		lamps.append(Vector4(c.r, c.g, c.b, c.a))
+	skin.leds.set_shader_parameter("lights", lamps)
+	for q in 2: _pull[q] = move_toward(_pull[q], 0.0, delta * 6.0); _paddles[q].rotation.y = (1 if q else -1) * -0.22 * smoothstep(0.0, 0.6, _pull[q]) # Wippe zum Fahrer ziehen
 
 
 static func clock(t: float) -> String: return "%d:%06.3f" % [int(t / 60.0), fmod(t, 60.0)]

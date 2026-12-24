@@ -13,7 +13,7 @@ var _wheels: Array[Node3D] = []
 
 
 func setup(t: Track, night: bool, detail: String, base: Color, accent: Color) -> void:
-	track = t; var body: Node3D = load("res://assets/generated/%s.glb" % detail).instantiate(); add_child(body); skin = CarSkin.new(body, night, base, accent); CarSkin.arms(body, body.find_child("steer")); skin.leds.set_shader_parameter("rev", 0.8)
+	track = t; var body: Node3D = load("res://assets/generated/%s.glb" % detail).instantiate(); add_child(body); skin = CarSkin.new(body, night, base, accent); CarSkin.arms(body, body.find_child("steer"))
 	for w: String in ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]: _wheels.append(body.find_child(w))
 
 

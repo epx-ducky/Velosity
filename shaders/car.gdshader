@@ -67,7 +67,8 @@ void fragment() {
 	} else if (kind == CARBON) {
 		vec2 w = uv * 420.0; vec2 id = floor(w); float tw = mod(id.x + id.y, 4.0) < 2.0 ? 1.0 : 0.0; float f = clamp(1.0 - px * 480.0, 0.0, 1.0);
 		vec2 fr = fract(w) - 0.5; vec3 g = a.y > max(a.x, a.z) ? (tw > 0.5 ? vec3(fr.x, 0.0, 0.0) : vec3(0.0, 0.0, fr.y)) : (a.x > a.z ? (tw > 0.5 ? vec3(0.0, 0.0, fr.x) : vec3(0.0, fr.y, 0.0)) : (tw > 0.5 ? vec3(fr.x, 0.0, 0.0) : vec3(0.0, fr.y, 0.0)));
-		n = bump(n, g * 0.35 * f); c = mix(vec3(0.014), mix(vec3(0.008), vec3(0.024), tw), f); float d = texture(detail, uv * 0.6).b; rough = 0.30 + 0.25 * d; metal = 0.35; coat = 0.55 * (1.0 - d * 0.5); c = mix(c, vec3(0.035, 0.032, 0.029), smoothstep(0.35, 1.0, d) * smoothstep(0.5, 0.0, lp.y) * 0.45);
+		n = bump(n, g * 0.35 * f); c = mix(vec3(0.014), mix(vec3(0.008), vec3(0.024), tw), f); if (COLOR.r > 0.2 && COLOR.b > COLOR.r + 0.05) c = c * 7.0 + 0.06; // silbergraues Carbon am Lenkrad
+		float d = texture(detail, uv * 0.6).b; rough = 0.30 + 0.25 * d; metal = 0.35; coat = 0.55 * (1.0 - d * 0.5); c = mix(c, vec3(0.035, 0.032, 0.029), smoothstep(0.35, 1.0, d) * smoothstep(0.5, 0.0, lp.y) * 0.45);
 	} else if (kind == TYRE) {
 		float r = length(lp.yz); float an = atan(lp.z, lp.y) / TAU; float sg = sign(lp.x); vec4 dt = texture(detail, vec2(an * 3.0, lp.x * 1.4));
 		if (a.x > 0.55) {
@@ -91,12 +92,12 @@ void fragment() {
 		rough = 0.30; coat = 1.0;
 	} else if (kind == VISOR) { c = vec3(0.012); rough = 0.05; metal = 0.0; coat = 1.0; emi = vec3(0.0);
 	} else if (kind == FABRIC) {
-		vec2 w = uv * 900.0; float f = clamp(1.0 - px * 900.0, 0.0, 1.0); c *= mix(1.0, 0.7 + 0.6 * abs(sin(w.x) * sin(w.y)), f); float fold = texture(detail, uv * 1.7).b - 0.5; n = bump(n, vec3(fold, fold * 0.7, -fold) * 0.8); c *= 0.9 + fold * 0.25; rough = 0.92; spec = 0.25; c = max(c, vec3(0.012));
+		vec2 w = uv * 900.0; float f = clamp(1.0 - px * 900.0, 0.0, 1.0); c *= mix(1.0, 0.7 + 0.6 * abs(sin(w.x) * sin(w.y)), f); float fold = texture(detail, uv * 1.7).b - 0.5; n = bump(n, (vec3(fold, fold * 0.7, -fold) + vec3(sin(w.x), sin(w.y), sin(w.x + w.y)) * 0.25 * f) * 0.4); c *= 0.95 + fold * 0.1; rough = 0.92; spec = 0.25; c = max(c, vec3(0.012));
 	} else if (kind == METAL) { float d = texture(detail, uv * 1.3).a; rough = 0.28 + d * 0.25; metal = 1.0; c = max(c, vec3(0.16)) * 1.4;
 	} else if (kind == MIRROR) { c = vec3(0.7); metal = 1.0; rough = 0.04;
 	} else if (kind == HUB) { c = mix(base, vec3(0.02), 0.5); metal = 0.7; rough = 0.35; coat = 0.8; float r = length(lp.yz); c = mix(c, accent, smoothstep(0.002, 0.0, abs(r - 0.19) - 0.006));
 	} else if (kind == RUBBER) { rough = 0.75; spec = 0.35; n = bump(n, vec3(h21(floor(uv * 1500.0)) - 0.5) * 0.2 * clamp(1.0 - px * 900.0, 0.0, 1.0));
-	} else { rough = 0.34; coat = 0.5; c = max(c, vec3(0.014)); n = normalize(n + (vec3(h31(floor(lp * 700.0)), h31(floor(lp * 700.0) + 3.0), h31(floor(lp * 700.0) + 9.0)) - 0.5) * 0.03 * clamp(1.0 - px * 500.0, 0.0, 1.0)); }
+	} else { rough = 0.34; coat = 0.5; c = max(c, vec3(0.014)); emi = c * 0.05 * smoothstep(0.25, 0.5, max(c.r, max(c.g, c.b))); /* Knöpfe leuchten schwach */ n = normalize(n + (vec3(h31(floor(lp * 700.0)), h31(floor(lp * 700.0) + 3.0), h31(floor(lp * 700.0) + 9.0)) - 0.5) * 0.03 * clamp(1.0 - px * 500.0, 0.0, 1.0)); }
 	vec3 nw = normalize(mat3(MODEL_MATRIX) * n); vec3 v = normalize(CAMERA_POSITION_WORLD - wpos); 
 	vec3 smooth_n = normalize(mix(nw, normalize(wn), kind == PAINT || kind == HELMET ? 0.93 : 0.4)); if (!FRONT_FACING) { nw = -nw; smooth_n = -smooth_n; }
 	float occ = clamp(ao * 1.6, 0.0, 1.0); float nv = clamp(dot(smooth_n, v), 0.0, 1.0); float fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0);

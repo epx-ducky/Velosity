@@ -8,20 +8,54 @@
     0.0
    ],
    "pitch_grad": 0.0,
-   "dreiecke_lod0": 131542,
-   "dreiecke_lod1": 36831,
-   "dreiecke_lod2": 9207
+   "dreiecke_lod0": 134710,
+   "dreiecke_lod1": 37718,
+   "dreiecke_lod2": 9428
   },
   "SM_Car_SteeringWheel": {
    "ort": [
-    47.0,
+    41.0,
     0.0,
-    55.5
+    60.0
    ],
    "pitch_grad": -20.0,
-   "dreiecke_lod0": 14558,
-   "dreiecke_lod1": 4076,
-   "dreiecke_lod2": 1019
+   "dreiecke_lod0": 55044,
+   "dreiecke_lod1": 15411,
+   "dreiecke_lod2": 3853
+  },
+  "SM_Car_Paddle_L": {
+   "ort": [
+    44.26,
+    -6.6,
+    62.54
+   ],
+   "pitch_grad": -20.0,
+   "eltern": "SM_Car_SteeringWheel",
+   "ort_im_lenkrad": [
+    2.2,
+    -6.6,
+    3.5
+   ],
+   "dreiecke_lod0": 1276,
+   "dreiecke_lod1": 356,
+   "dreiecke_lod2": 88
+  },
+  "SM_Car_Paddle_R": {
+   "ort": [
+    44.26,
+    6.6,
+    62.54
+   ],
+   "pitch_grad": -20.0,
+   "eltern": "SM_Car_SteeringWheel",
+   "ort_im_lenkrad": [
+    2.2,
+    6.6,
+    3.5
+   ],
+   "dreiecke_lod0": 1276,
+   "dreiecke_lod1": 356,
+   "dreiecke_lod2": 88
   },
   "SM_Car_Helmet": {
    "ort": [
@@ -32,7 +66,7 @@
    "pitch_grad": 0.0,
    "dreiecke_lod0": 13372,
    "dreiecke_lod1": 3744,
-   "dreiecke_lod2": 936
+   "dreiecke_lod2": 935
   },
   "SM_Car_Arm_L": {
    "ort": [
@@ -41,9 +75,9 @@
     43.0
    ],
    "pitch_grad": 0.0,
-   "dreiecke_lod0": 1148,
-   "dreiecke_lod1": 320,
-   "dreiecke_lod2": 80
+   "dreiecke_lod0": 7170,
+   "dreiecke_lod1": 2006,
+   "dreiecke_lod2": 501
   },
   "SM_Car_Arm_R": {
    "ort": [
@@ -52,9 +86,9 @@
     43.0
    ],
    "pitch_grad": 0.0,
-   "dreiecke_lod0": 1148,
-   "dreiecke_lod1": 320,
-   "dreiecke_lod2": 80
+   "dreiecke_lod0": 7170,
+   "dreiecke_lod1": 2006,
+   "dreiecke_lod2": 501
   },
   "SM_Car_Wheel_FL": {
    "ort": [
