@@ -93,3 +93,6 @@ sh tools/run.sh --headless --xr-mode off -- --novr --autopilot --test=lap
 Tastet die ganze Strecke auf Löcher, Stufen und Hindernisse ab, fährt zwei Runden und testet 60 Aufpralle. Weitere Tests: `--test=input` prüft die Tastatur. Ohne `--headless`: `--test=fps` misst die Bildrate, `--test=spot --at=480,540 --cam=helm,nah,cockpit` speichert Bilder nach `build/spot`.
 
 Quellen und Lizenzen: [CREDITS.md](CREDITS.md)
+
+## Unreal
+Auto, Strecke und Ton für den Umstieg auf Unreal liegen in [export/unreal](export/unreal/README.md).

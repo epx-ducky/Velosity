@@ -1,0 +1,77 @@
+{
+ "einheit": "cm, Unreal-Achsen",
+ "laenge_cm": 455933.4,
+ "start_s_cm": 406740.6,
+ "start": [
+  1923.2,
+  -38000.0,
+  1413.2
+ ],
+ "boxenmauer": {
+  "s0_cm": 379740.6,
+  "s1_cm": 433740.6,
+  "abstand_cm": [
+   1060.0,
+   1140.0
+  ]
+ },
+ "belag": {
+  "0": "Gras (ggf. mit Kerb)",
+  "1": "Kies",
+  "2": "Asphalt"
+ },
+ "kurven": [
+  {
+   "name": "Volta",
+   "s_cm": 3399.5
+  },
+  {
+   "name": "Senke",
+   "s_cm": 21796.8
+  },
+  {
+   "name": "Gipfel",
+   "s_cm": 47393.1
+  },
+  {
+   "name": "Haken",
+   "s_cm": 90386.8
+  },
+  {
+   "name": "Adlerbogen",
+   "s_cm": 134380.4
+  },
+  {
+   "name": "Weingarten",
+   "s_cm": 169375.3
+  },
+  {
+   "name": "Allee",
+   "s_cm": 199170.9
+  },
+  {
+   "name": "Schikane 1",
+   "s_cm": 227166.8
+  },
+  {
+   "name": "Schikane 2",
+   "s_cm": 233165.9
+  },
+  {
+   "name": "Uferkehre",
+   "s_cm": 266961.0
+  },
+  {
+   "name": "Esse 1",
+   "s_cm": 293157.2
+  },
+  {
+   "name": "Esse 2",
+   "s_cm": 314754.0
+  },
+  {
+   "name": "Zielkurve",
+   "s_cm": 338150.6
+  }
+ ]
+}

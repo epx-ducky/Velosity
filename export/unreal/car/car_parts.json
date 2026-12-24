@@ -1,0 +1,120 @@
+{
+ "einheit": "cm, Unreal-Achsen (X vorn, Y rechts, Z oben), Ursprung am Boden in der Mitte des Radstands",
+ "teile": {
+  "SM_Car_Body": {
+   "ort": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pitch_grad": 0.0,
+   "dreiecke_lod0": 131542,
+   "dreiecke_lod1": 36831,
+   "dreiecke_lod2": 9207
+  },
+  "SM_Car_SteeringWheel": {
+   "ort": [
+    47.0,
+    0.0,
+    55.5
+   ],
+   "pitch_grad": -20.0,
+   "dreiecke_lod0": 14558,
+   "dreiecke_lod1": 4076,
+   "dreiecke_lod2": 1019
+  },
+  "SM_Car_Helmet": {
+   "ort": [
+    -15.0,
+    0.0,
+    66.0
+   ],
+   "pitch_grad": 0.0,
+   "dreiecke_lod0": 13372,
+   "dreiecke_lod1": 3744,
+   "dreiecke_lod2": 936
+  },
+  "SM_Car_Arm_L": {
+   "ort": [
+    6.0,
+    -20.5,
+    43.0
+   ],
+   "pitch_grad": 0.0,
+   "dreiecke_lod0": 1148,
+   "dreiecke_lod1": 320,
+   "dreiecke_lod2": 80
+  },
+  "SM_Car_Arm_R": {
+   "ort": [
+    6.0,
+    20.5,
+    43.0
+   ],
+   "pitch_grad": 0.0,
+   "dreiecke_lod0": 1148,
+   "dreiecke_lod1": 320,
+   "dreiecke_lod2": 80
+  },
+  "SM_Car_Wheel_FL": {
+   "ort": [
+    175.0,
+    -80.0,
+    36.0
+   ],
+   "pitch_grad": 0.0,
+   "dreiecke_lod0": 6824,
+   "dreiecke_lod1": 1910,
+   "dreiecke_lod2": 477
+  },
+  "SM_Car_Wheel_FR": {
+   "ort": [
+    175.0,
+    80.0,
+    36.0
+   ],
+   "pitch_grad": 0.0,
+   "dreiecke_lod0": 6824,
+   "dreiecke_lod1": 1910,
+   "dreiecke_lod2": 476
+  },
+  "SM_Car_Wheel_RL": {
+   "ort": [
+    -175.0,
+    -75.5,
+    36.0
+   ],
+   "pitch_grad": 0.0,
+   "dreiecke_lod0": 6824,
+   "dreiecke_lod1": 1909,
+   "dreiecke_lod2": 476
+  },
+  "SM_Car_Wheel_RR": {
+   "ort": [
+    -175.0,
+    75.5,
+    36.0
+   ],
+   "pitch_grad": 0.0,
+   "dreiecke_lod0": 6824,
+   "dreiecke_lod1": 1910,
+   "dreiecke_lod2": 476
+  }
+ },
+ "kollision": {
+  "UCX_SM_Car_Body_00": "Frontflügel",
+  "UCX_SM_Car_Body_01": "Nase",
+  "UCX_SM_Car_Body_02": "Rumpf",
+  "UCX_SM_Car_Body_03": "Seitenkasten links",
+  "UCX_SM_Car_Body_04": "Seitenkasten rechts",
+  "UCX_SM_Car_Body_05": "Überrollbügel",
+  "UCX_SM_Car_Body_06": "Heck",
+  "UCX_SM_Car_Body_07": "Heckflügel",
+  "UCX_SM_Car_SteeringWheel_00": "SteeringWheel",
+  "UCX_SM_Car_Helmet_00": "Helmet",
+  "UCX_SM_Car_Wheel_FL_00": "Wheel_FL",
+  "UCX_SM_Car_Wheel_FR_00": "Wheel_FR",
+  "UCX_SM_Car_Wheel_RL_00": "Wheel_RL",
+  "UCX_SM_Car_Wheel_RR_00": "Wheel_RR"
+ }
+}
