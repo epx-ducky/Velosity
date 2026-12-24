@@ -89,7 +89,7 @@ class Bank:
                     s0, s1 = np.searchsorted(ph, [k, k + (CYC + 1) * PER]); rpm = (CYC + 1) * PER / ((s1 - s0) / SR) * HZ
                     if np.diff(ph[s0:s1]).min() > 0 and abs(rpm / HZ / np.interp((s0 + s1) / 2 / SR, t, f) - 1) < .03:
                         self.grains[kind].append(dict(x=x, ph=ph, k=k, rpm=rpm, id=int(a * 1000) + k))
-                    k += 2
+                    k += 6  # dichter bringt nur fast gleiche Körner
             self._align(self.grains[kind])
             self.grains[kind] = [g for g in self.grains[kind] if g["k"] - PER >= g["ph"][0] and g["k"] + (CYC + 2) * PER < g["ph"][-1]]
             r = [g["rpm"] for g in self.grains[kind]]; print(f"  {cfg['file']} {kind}: {len(r)} Körner, {min(r):.0f} bis {max(r):.0f} U/min")
