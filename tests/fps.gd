@@ -8,6 +8,8 @@ var _last := 0
 func _ready() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); 
 	if get_window().mode == Window.MODE_WINDOWED: get_window().borderless = true; get_window().size = Vector2i(1920, 1080)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--grafik="): main.world.quality(a.get_slice("=", 1), get_viewport())
 	get_window().grab_focus()
 
 func _process(delta: float) -> void:

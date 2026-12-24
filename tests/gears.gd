@@ -39,7 +39,7 @@ func _ready() -> void:
 	# Belegung
 	var real := FileAccess.get_file_as_string(Keys.FILE); Keys.map = Keys.defaults(); var m: Menu = main.menu; m.bind(); _check("Belegung hält das Spiel an", get_tree().paused and m.binding == 0)
 	var key := func(k: Key) -> void: var e := InputEventKey.new(); e.physical_keycode = k; e.pressed = true; m._input(e)
-	key.call(KEY_I); key.call(KEY_I); _check("doppelte Taste abgelehnt: " + m._msg.text, m.binding == 1 and "schon" in m._msg.text); key.call(KEY_ESCAPE); _check("Esc reserviert: " + m._msg.text, m.binding == 1 and "fest" in m._msg.text)
+	key.call(KEY_I); key.call(KEY_I); _check("doppelte Taste abgelehnt: " + m._hint.text, m.binding == 1 and "schon" in m._hint.text); key.call(KEY_F1); _check("F1 reserviert: " + m._hint.text, m.binding == 1 and "fest" in m._hint.text)
 	for k: Key in [KEY_K, KEY_J, KEY_L]: key.call(k)
 	var pad := InputEventJoypadButton.new(); pad.button_index = JOY_BUTTON_RIGHT_SHOULDER; pad.pressed = true; m._input(pad)
 	for k: Key in [KEY_SHIFT, KEY_C, KEY_R]: key.call(k)

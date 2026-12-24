@@ -95,6 +95,13 @@ var _post: ShaderMaterial
 var _prev := Projection.IDENTITY
 
 
+## Grafikstufe für den Bildschirm, Ultra = alles an. Die Quest hat ihr eigenes festes Profil.
+func quality(level: String, vp: Viewport) -> void:
+	if quest: return
+	env.ssr_enabled = night and level == "ultra"; env.volumetric_fog_enabled = night and level != "mittel"; env.ssao_enabled = night and level != "mittel"
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if level == "ultra" else Viewport.SCALING_3D_MODE_FSR; vp.scaling_3d_scale = {"ultra": 1.0, "hoch": 0.85, "mittel": 0.7}[level]
+
+
 func _post_quad() -> void:
 	var q := MeshInstance3D.new(); var m := QuadMesh.new(); m.size = Vector2(1, 1); q.mesh = m; _post = ShaderMaterial.new(); _post.shader = load("res://shaders/post.gdshader"); _post.render_priority = 127
 	q.material_override = _post; q.extra_cull_margin = 16384.0; q.custom_aabb = AABB(Vector3.ONE * -9e3, Vector3.ONE * 18e3); q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(q)

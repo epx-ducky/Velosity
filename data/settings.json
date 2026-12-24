@@ -4,5 +4,12 @@
  "vollbild": true,
  "gegner_staerke": "mittel",
  "minikarte": true,
- "motorsound": "B2"
+ "motorsound": "B2",
+ "grafik": "ultra",
+ "laut_gesamt": 100,
+ "laut_motor": 100,
+ "laut_effekte": 100,
+ "runden": 3,
+ "strecke": "monte_velora",
+ "bestzeiten": {}
 }

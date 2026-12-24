@@ -1,0 +1,45 @@
+extends Node
+## Menü mit Tastatur, Gamepad und Maus durchspielen, mit --bilder jeden Schirm als Bild: -- --novr --test=menu [--bilder]
+var main: Node3D
+var _bad := 0
+
+func _check(n: String, ok: bool) -> void: print("%s %s" % ["OK    " if ok else "FEHLER", n]); _bad += int(not ok)
+func _wait(t: float) -> void: await get_tree().create_timer(t).timeout
+func _send(e: InputEvent) -> void: Input.parse_input_event(e); await get_tree().process_frame; await get_tree().process_frame
+func _tap(k: Key) -> void:
+	for d: bool in [true, false]: var e := InputEventKey.new(); e.physical_keycode = k; e.keycode = k; e.pressed = d; await _send(e)
+func _pad(b: JoyButton) -> void:
+	for d: bool in [true, false]: var e := InputEventJoypadButton.new(); e.button_index = b; e.pressed = d; await _send(e)
+func _click(c: Control, at: Vector2) -> void:
+	var p := get_viewport().get_final_transform() * c.get_global_transform_with_canvas() * at; var m := InputEventMouseMotion.new(); m.position = p; m.global_position = p; await _send(m)
+	for d: bool in [true, false]: var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.position = p; e.global_position = p; e.pressed = d; await _send(e)
+func _row(t: String) -> MenuRow:
+	for r in main.menu._list.get_children(): if r is MenuRow and r.title == t: return r
+	return null
+func _on() -> String: var f := get_viewport().gui_get_focus_owner(); return f.title if f is MenuRow else str(f)
+
+func _shot(n: String) -> void:
+	if "--bilder" not in OS.get_cmdline_user_args(): return
+	await _wait(2.2); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("res://build/menu/%s.png" % n)
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS; DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/menu")); get_window().borderless = true; get_window().size = Vector2i(1920, 1080); await _wait(0.3)
+	var m: Menu = main.menu; main._to_menu(); m.home(); await _wait(0.5); _check("Hauptmenü hält das Spiel an", m.visible and get_tree().paused and _on() == "Rennen"); await _shot("1_hauptmenue")
+	await _tap(KEY_DOWN); _check("Pfeil runter: " + _on(), _on() == "Freies Fahren"); await _tap(KEY_DOWN); await _tap(KEY_ENTER); _check("Garage bleibt gesperrt", m._page.get_meta("titel") == "")
+	await _tap(KEY_UP); await _tap(KEY_UP); await _tap(KEY_ENTER); await _wait(0.4); _check("Rennen offen: " + _on(), _on() == "Runden"); await _shot("2_rennen")
+	await _tap(KEY_RIGHT); _check("Runden rechts: 5", Prefs.get_("runden") == 5.0); await _tap(KEY_LEFT); _check("Runden links: 3", Prefs.get_("runden") == 3.0)
+	await _pad(JOY_BUTTON_DPAD_DOWN); _check("Gamepad runter: " + _on(), _on() == "Gegnerstärke"); await _pad(JOY_BUTTON_A); _check("Gamepad A: schwer", Prefs.get_("gegner_staerke") == "schwer"); await _pad(JOY_BUTTON_DPAD_LEFT); _check("Gamepad links: mittel", Prefs.get_("gegner_staerke") == "mittel")
+	await _click(_row("Runden"), Vector2(600, 25)); _check("Maus rechter Pfeil: 5", Prefs.get_("runden") == 5.0); await _click(_row("Runden"), Vector2(360, 25)); _check("Maus linker Pfeil: 3", Prefs.get_("runden") == 3.0)
+	await _click(_row("Strecke"), Vector2(100, 25)); await _wait(0.4); _check("Streckenwahl", m._page.get_meta("titel") == "Strecke"); await _shot("3_strecken"); var cards := m._list.get_child(0).get_children(); await _click(cards[1], Vector2(100, 200)); _check("Entwurf nicht wählbar", m._page.get_meta("titel") == "Strecke" and Prefs.get_("strecke") == "monte_velora")
+	await _tap(KEY_ESCAPE); await _wait(0.3); _check("Esc zurück", m._page.get_meta("titel") == "Rennen"); await _click(_row("Starterliste"), Vector2(100, 25)); await _wait(0.4); _check("Starterliste: " + _on(), _on() == "Milo Kestrand"); await _shot("4_starter_1"); await _tap(KEY_DOWN); await _tap(KEY_DOWN); await _tap(KEY_DOWN); _check("Kamera beim vierten Fahrer", m.driver == 3); await _shot("4_starter_4")
+	await _pad(JOY_BUTTON_B); await _pad(JOY_BUTTON_B); await _wait(0.3); _check("Gamepad B zurück", m._page.get_meta("titel") == ""); m.settings(); await _shot("5_einstellungen")
+	var bus := AudioServer.get_bus_volume_db(0); _row("Lautstärke gesamt").step(-1); _check("Lautstärke wirkt", AudioServer.get_bus_volume_db(0) < bus - 0.5); _row("Lautstärke gesamt").step(1)
+	_row("Grafik").step(1); _check("Grafik wirkt", get_viewport().scaling_3d_scale < 0.9); _row("Grafik").step(-1); _check("Grafik zurück", get_viewport().scaling_3d_scale == 1.0)
+	m.bind(); await _shot("6_tasten"); await _tap(KEY_ESCAPE); await _wait(0.3); _check("Belegung abbrechen", m._page.get_meta("titel") == "Einstellungen" and m.binding == -1); m.home(); await _wait(0.2)
+	await _tap(KEY_DOWN); await _tap(KEY_ENTER); await _wait(1.0); _check("Freies Fahren läuft ohne Gegner", not m.visible and not get_tree().paused and main.field.cars.size() == 1 and not main.rivals[0].visible); await _tap(KEY_ESCAPE); await _wait(0.2); _check("Esc: Pause", m.visible and get_tree().paused); await _shot("7_pause")
+	_row("Hauptmenü").pressed.emit(); await _wait(1.0); _check("zurück im Hauptmenü mit Feld", m.at_home and main.field.cars.size() == 8 and main.rivals[0].visible)
+	m.race(); _row("Rennen starten").grab_focus(); await _tap(KEY_ENTER); await _wait(1.0); _check("Rennen läuft: 3 Runden, Platz 8", not m.visible and main.laps == 3 and main.field.rank(main.car) == 8)
+	main._clock = 251.3; for i in 7: main.rivals[i].gone = main.track.length * 3.0 - 20.0 - 31.0 * i
+	main.car.gone = main.track.length * 3.0; main.car.best_lap = 81.234; main._finish[main.rivals[2]] = 247.9; main._finish[main.rivals[0]] = 249.4; await _wait(0.2); _check("Ziel: %s" % m._page.get_meta("titel"), m._page.get_meta("titel") == "Platz 3" and get_tree().paused); await _shot("8_ergebnis")
+	_row("Noch einmal").pressed.emit(); await _wait(1.0); _check("noch einmal: 3 Runden", main.laps == 3 and not m.visible and main._finish.is_empty())
+	print("MENUE ", "FEHLER" if _bad else "OK"); get_tree().quit(_bad)

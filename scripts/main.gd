@@ -27,27 +27,38 @@ var _dash := Dash.new()
 var _args := OS.get_cmdline_user_args()
 var _tv := Vector3.INF
 var _fade: Tween
+var _layer := CanvasLayer.new()
+var mode := "rennen" ## "rennen" oder "frei"
+var laps := 0 ## Rennrunden, 0 = ohne Ziel
+var _timed := false ## Rennen aus dem Menü mit Ziel
+var _clock := 0.0 ## Rennzeit seit dem Losfahren
+var _finish := {} ## Auto -> Zeit im Ziel
+var _orbit := 0.0
+var _shot := [] ## geglättete Kameraeinstellung im Hauptmenü
+const SHOTS := { ## Winkel (0 = von vorn), Höhe, Abstand, Schwenk, Blick neben das Auto, Öffnung
+	"start": [0.66, 1.0, 6.9, 0.18, -1.15, 46.0], "heck": [2.72, 1.75, 7.9, 0.14, -1.15, 50.0], "seite": [1.35, 0.9, 6.6, 0.16, -1.9, 46.0], "weit": [2.95, 6.5, 17.0, 0.10, 0.0, 52.0], "gegner": [0.80, 1.15, 6.6, 0.12, -1.5, 46.0]}
 
 
 func _ready() -> void:
 	quest = quest or "--quest" in _args
 	night = not quest and "--day" not in _args # shortcut: Quest hat noch kein gebackenes Nachtlicht
-	var asked := Keys.read(); Keys.apply()
+	Keys.read(); Keys.apply()
 	add_child(world); world.setup(track, quest, night)
 	car.process_priority = -1 # erst das Auto bewegen, dann die Kamera setzen: sonst hängt sie bei Tempo einen Meter zurück
 	car.track = track; car.night = night; car.model = "car_quest" if quest else "car"; add_child(car); car.place(track.start - 10.5, -3.1); _blob(car)
 	if night: _mirrors()
 	if "--solo" not in _args: _rivals()
 	car.autopilot = "--autopilot" in _args
-	car.lap_done.connect(func(t: float, best: bool) -> void: print("RUNDE %s%s" % [Car.clock(t), " (Bestzeit)" if best else ""]))
+	car.lap_done.connect(func(t: float, best: bool) -> void: print("RUNDE %s%s" % [Car.clock(t), " (Bestzeit)" if best else ""]); _keep_best(t))
 	car.bump.connect(_rumble)
 	_start_vr()
 	if vr: view = 0
 	cam.near = 0.03; cam.far = 9000.0; cam.fov = 72.0; add_child(cam); cam.current = not vr
-	var layer := CanvasLayer.new(); add_child(layer); layer.add_child(_hud); layer.visible = not vr
-	_hud.position = Vector2(28, 20); _hud.add_theme_font_size_override("font_size", 24); _hud.add_theme_constant_override("outline_size", 6); _hud.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
+	var layer := _layer; add_child(layer); layer.add_child(_hud); layer.visible = not vr
+	for l: Label in [_hud, _help, _note]: l.add_theme_font_override("font", Look.strong)
+	_hud.position = Vector2(28, 16); _hud.add_theme_font_size_override("font_size", 30); _hud.add_theme_constant_override("outline_size", 6); _hud.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
 	var box := StyleBoxFlat.new(); box.bg_color = Color(0.01, 0.015, 0.03, 0.82); box.set_corner_radius_all(10); box.set_content_margin_all(18)
-	_help.tab_stops = PackedFloat32Array([200.0]); _help.add_theme_font_size_override("font_size", 20); _help.add_theme_stylebox_override("normal", box); layer.add_child(_help)
+	_help.tab_stops = PackedFloat32Array([200.0]); _help.add_theme_font_size_override("font_size", 23); _help.add_theme_stylebox_override("normal", box); layer.add_child(_help)
 	_help.position = Vector2(28, 80); _show_help()
 	_dash.car = car; _dash.dots = true; _dash.size = Dash.SIZE; _dash.scale = Vector2.ONE * 0.42; layer.add_child(_dash); _dash.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); _dash.position = get_viewport().get_visible_rect().size - Dash.SIZE * 0.42 - Vector2(24, 24)
 	map.track = track; map.car = car; map.rivals = rivals; map.field = field if rivals else null
@@ -56,8 +67,10 @@ func _ready() -> void:
 	layer.add_child(_note); _note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); _note.offset_left = -300; _note.offset_right = 300; _note.offset_top = 120; _note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_note.add_theme_font_size_override("font_size", 40); _note.add_theme_constant_override("outline_size", 10); _note.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	if not vr and not quest and not "--test" in " ".join(_args) and Engine.get_write_movie_path() == "": Prefs.screen(get_window())
-	menu.car = car; add_child(menu); menu.restart.connect(restart); menu.level_changed.connect(_strength); menu.keys_changed.connect(_show_help); Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
-	if not asked and not vr and not "--autopilot" in _args and not "--test" in " ".join(_args): menu.bind()
+	world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels()
+	menu.car = car; menu.stage = _showcase; menu.hud = null if vr else _layer; add_child(menu); menu.begin.connect(begin); menu.leave.connect(_to_menu); menu.look_changed.connect(func() -> void: world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels())
+	menu.restart.connect(restart); menu.level_changed.connect(_strength); menu.keys_changed.connect(_show_help); Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	if not vr and not quest and not "--autopilot" in _args and not "--test" in " ".join(_args): _to_menu(); menu.home()
 	for a in _args:
 		if a.begins_with("--test="): var t: Node = load("res://tests/%s.gd" % a.get_slice("=", 1)).new(); t.set("main", self); add_child(t)
 
@@ -126,7 +139,53 @@ func _grid() -> void:
 	_slot(car, rivals.size())
 
 
-func restart() -> void: _grid(); car.lap_on = false
+func restart() -> void: laps = int(Prefs.get_("runden")) if _timed else 0; _grid(); car.lap_on = false; _clock = 0.0; _finish.clear(); _strength(); car.autopilot = car.autopilot and mode != "rennen" or "--autopilot" in _args
+
+
+## Aus dem Menü losfahren
+func begin(kind: String) -> void:
+	mode = kind; _timed = kind == "rennen"; view = 0; car.last_lap = 0.0; car.best_lap = 0.0; car._best_marks = PackedFloat32Array()
+	_field(kind == "rennen"); restart(); _show_help(); cam.current = true
+
+
+## Gegner auf die Strecke stellen oder ganz wegnehmen
+func _field(on: bool) -> void:
+	if rivals.is_empty(): return
+	field.cars.assign([car]); if on: field.cars.append_array(rivals)
+	for r in rivals: r.visible = on
+
+
+## Zurück in die Startaufstellung, die Kamera führt dann das Menü
+func _to_menu() -> void: mode = "rennen"; _timed = false; _field(true); car.autopilot = false; restart(); car._pose(1.0); car._feedback(0.0); car.show_helmet(true); _shot = []
+
+
+## Langsame Fahrt um das eigene Auto oder den gewählten Gegner
+func _showcase(delta: float) -> void:
+	_orbit += delta; var to: Array = SHOTS[menu.shot].duplicate(); var who: Node3D = rivals[menu.driver] if menu.driver >= 0 and menu.driver < rivals.size() else car
+	var at := who.global_position; to.append_array([at.x, at.y, at.z]); if _shot.is_empty(): _shot = to
+	for i in to.size(): _shot[i] = lerpf(_shot[i], to[i], 1.0 - exp(-delta * 3.2))
+	var a: float = _shot[0] + sin(_orbit * 0.13) * _shot[3]; var p := Vector3(_shot[6], _shot[7], _shot[8]); var b := car.global_basis; var side: Vector3 = b * Vector3(sin(a), 0, -cos(a)) * _shot[2]
+	cam.global_position = p + side + Vector3(0, _shot[1] + sin(_orbit * 0.17) * 0.12, 0); var right: Vector3 = -side.cross(Vector3.UP).normalized(); cam.look_at(p + Vector3(0, 0.5, 0) + right * _shot[4]); cam.fov = _shot[5]
+	world.follow(p); world.post(cam, car, rivals, maxf(delta, 0.05)); aim_mirrors()
+
+
+## Rennzeit, Zieldurchfahrt und Ergebnis
+func _race(delta: float) -> void:
+	if _clock > 0.0 or car.vel.length() > 1.0: _clock += delta
+	for c in field.cars:
+		if not _finish.has(c) and c.gone >= laps * track.length: _finish[c] = _clock
+	if not _finish.has(car): return
+	var list := field.order(); list.sort_custom(func(a: Vehicle, b: Vehicle) -> bool: return _finish.get(a, INF) < _finish.get(b, INF) if _finish.has(a) or _finish.has(b) else a.gone > b.gone); var rows := []
+	for i in list.size():
+		var c := list[i]; var t: String = "+%d m" % maxi(1, int(car.gone - c.gone)) if not _finish.has(c) else Car.clock(_finish[c]) if i == 0 else "+%.1f s" % (_finish[c] - _finish[list[0]]); rows.append([i + 1, (c as Rival).who.name if c is Rival else "Du", t.replace(".", ",") if i else t, c == car, (c as Rival).colour if c is Rival else Look.ACCENT])
+	laps = 0; menu.result(rows, "%d Runden in %s, schnellste Runde %s" % [int(Prefs.get_("runden")), Car.clock(_finish[car]), _t(car.best_lap)])
+
+
+## Beste selbst gefahrene Runde je Strecke merken
+func _keep_best(t: float) -> void:
+	if car.autopilot or car.lap_bad: return
+	var id: String = TrackInfo.find(Prefs.get_("strecke")).id; var b: Dictionary = (Prefs.get_("bestzeiten") as Dictionary).duplicate()
+	if t < b.get(id, INF): b[id] = t; Prefs.put("bestzeiten", b)
 
 
 func recenter() -> void: XRServer.center_on_hmd(XRServer.RESET_BUT_KEEP_TILT, false)
@@ -175,10 +234,11 @@ func _process(delta: float) -> void:
 		r.show_pose(delta)
 	world.shade_car(car.position, delta); world.follow(car.position); car.show_helmet(view != 0)
 	if vr: aim_mirrors()
-	else: _camera(delta); world.post(cam, car, rivals, delta)
+	else: _camera(delta); world.post(cam, car, rivals if mode == "rennen" else ([] as Array[Rival]), delta)
 	map.visible = Prefs.get_("minikarte")
+	if laps: _race(delta)
 	_dash.visible = view != 0; _note.text = car.note; _note.modulate = Color(Dash.GREEN if car.note_good else Dash.YELLOW, clampf(car.note_t * 3.0, 0.0, 1.0))
-	_hud.text = ("Platz %d / %d   " % [field.rank(car), field.cars.size()] if rivals else "") + "Runde %s   Letzte %s   Beste %s" % [Car.clock(car.lap_time) if car.lap_on else "ab Startlinie", _t(car.last_lap), _t(car.best_lap)]
+	_hud.text = ("Platz %d / %d   " % [field.rank(car), field.cars.size()] if rivals and mode == "rennen" else "") + ("%d von %d   " % [clampi(int(car.gone / track.length) + 1, 1, laps), laps] if laps else "") + "Runde %s   Letzte %s   Beste %s" % [Car.clock(car.lap_time) if car.lap_on else "ab Startlinie", _t(car.last_lap), _t(car.best_lap)]
 
 
 func _t(v: float) -> String: return Car.clock(v) if v > 0.0 else "–"

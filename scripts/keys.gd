@@ -68,6 +68,8 @@ static func apply() -> void:
 		if c not in map.values() and not map[a[0]][0] in ["a", "b"]: InputMap.action_add_event(a[0], to_event(c))
 	for f: String in FIXED: _fresh(f); InputMap.action_add_event(f, to_event("k%d" % FIXED[f]))
 	InputMap.action_add_event("menu", to_event("b%d" % JOY_BUTTON_START))
+	for a: Array in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]: # im Menü, fehlt in den Vorgaben von Godot
+		if not InputMap.event_is_action(to_event("b%d" % a[1]), a[0]): InputMap.action_add_event(a[0], to_event("b%d" % a[1]))
 
 
 static func _fresh(a: String) -> void:

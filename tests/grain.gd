@@ -1,5 +1,5 @@
 extends Node
-## Körnermotor: -- --novr --solo --test=grain. Umschalten im Menü, Tonfluss, Nachstimmung, Wiederholung, Klicks, Rechenzeit.
+## Körnermotor: -- --novr --solo --test=grain. Umschalten im Menü, Tonfluss, Nachstimmung, Wiederholung, Klicks, Rechenzeit. Aussetzer zählen nur mit echtem Tontreiber (--audio-driver CoreAudio): der stumme von --headless holt größere Stücke, als vorgehalten werden.
 var main: Node3D
 
 
@@ -19,13 +19,15 @@ func _ready() -> void:
 		var us := (Time.get_ticks_usec() - t) / (6000 * 128 / 44100.0) / 1000.0; var good := worst < 0.06 and repeat == 0 and peak < 1.0 and peak > 0.1 and is_finite(peak) and quiet == 0 and us < 200.0; ok = ok and good
 		print("GRAIN %s: %d Körner gehört, größte Nachstimmung %.1f %%, Wiederholung %d, Spitze %.2f, größter Sprung %.2f, stille Stücke %d, %.0f ms Rechenzeit je Sekunde Ton (mit Prüfung) %s" % [k, n, worst * 100, repeat, peak, jump, quiet, us, "gut" if good else "FEHLER"]); e.queue_free()
 	for k: String in kinds.slice(1) + ["B2"]: # über den Menüknopf
-		main.menu.pause(); main.menu.sounds(); (main.menu._list.get_node(k) as Button).pressed.emit(); var loud := 0.0
+		main.menu.pause(); main.menu.settings(); var row: MenuRow = main.menu._list.get_node("motorsound")
+		while CarSound.choice != k or not is_instance_valid(main.menu._demo): row.step(1)
+		var loud := 0.0
 		for _i in 40: await get_tree().create_timer(0.05).timeout; loud = maxf(loud, db_to_linear(AudioServer.get_bus_peak_volume_left_db(0, 0)))
 		ok = ok and loud > 0.1; print("GRAIN Hörprobe %s: Spitze %.1f dB" % [k, linear_to_db(loud)]); main.menu.close(); await get_tree().create_timer(1.0).timeout
 		var s: CarSound = main.car.sound; var loops := 0; var skips := s._grain._pb.get_skips() if s._grain else 0 # Aussetzer beim Laden zählen nicht
 		await get_tree().create_timer(4.0).timeout; skips = (s._grain._pb.get_skips() if s._grain else 0) - skips
 		for b: Array in s._banks:
 			for p: AudioStreamPlayer in b[1]: loops += int(p.volume_db > -40.0)
-		var good := CarSound.choice == k and (loops > 0 and s._grain == null if k == "B2" else loops == 0 and s._grain.sounding and s._grain._lv > 0.1 and skips == 0); ok = ok and good
+		var good := CarSound.choice == k and (loops > 0 and s._grain == null if k == "B2" else loops == 0 and s._grain.sounding and s._grain._lv > 0.1 and (skips == 0 or AudioServer.get_driver_name() == "Dummy")); ok = ok and good
 		print("GRAIN Menü -> %s, Loops hörbar %d, Aussetzer %s %s" % [CarSound.choice, loops, skips, "gut" if good else "FEHLER"])
 	print("GRAIN ", "OK" if ok else "FEHLER"); get_tree().quit(0 if ok else 1)

@@ -1,0 +1,35 @@
+{
+ "name": "Monte Velora",
+ "beschreibung": "Hügelkurs bei Nacht unter Flutlicht, schnelle Bögen und eine enge Kehre",
+ "fertig": true,
+ "licht": "nacht",
+ "wetter": "trocken",
+ "umgebung": [
+  "Hügel",
+  "Palmen",
+  "Tribünen",
+  "Stadtlichter"
+ ],
+ "farbe": "#ff6a3d",
+ "breite": 14,
+ "wand": 13,
+ "start": [
+  19,
+  380
+ ],
+ "kurven": [
+  {"name": "Volta", "x": 560, "y": 380, "z": 15, "radius": 40, "auslauf": 38, "typ": "asphalt"},
+  {"name": "Senke", "x": 520, "y": 180, "z": 25, "radius": 45, "auslauf": 24, "typ": "kies"},
+  {"name": "Gipfel", "x": 760, "y": 60, "z": 41, "radius": 110, "auslauf": 27, "typ": "kies"},
+  {"name": "Haken", "x": 745, "y": -400, "z": 13, "radius": 19, "auslauf": 34, "typ": "kies"},
+  {"name": "Adlerbogen", "x": 380, "y": -60, "z": 33, "radius": 130, "auslauf": 30, "typ": "kies"},
+  {"name": "Weingarten", "x": 150, "y": -380, "z": 14, "radius": 85, "auslauf": 28, "typ": "kies"},
+  {"name": "Allee", "x": -150, "y": -330, "z": 7, "radius": 110, "auslauf": 24, "typ": "kies"},
+  {"name": "Schikane 1", "x": -430, "y": -335, "z": 4, "radius": 34, "auslauf": 24, "typ": "asphalt"},
+  {"name": "Schikane 2", "x": -475, "y": -290, "z": 4, "radius": 34, "auslauf": 24, "typ": "asphalt"},
+  {"name": "Uferkehre", "x": -830, "y": -280, "z": 3, "radius": 62, "auslauf": 32, "typ": "kies"},
+  {"name": "Esse 1", "x": -790, "y": 0, "z": 13, "radius": 120, "auslauf": 22, "typ": "kies"},
+  {"name": "Esse 2", "x": -600, "y": 130, "z": 21, "radius": 80, "auslauf": 26, "typ": "kies"},
+  {"name": "Zielkurve", "x": -690, "y": 380, "z": 13, "radius": 48, "auslauf": 30, "typ": "asphalt"}
+ ]
+}

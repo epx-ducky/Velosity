@@ -12,6 +12,7 @@ uniform float has_rear = 0.0;
 uniform vec3 base = vec3(0.004, 0.016, 0.075);
 uniform vec3 accent = vec3(0.80, 0.045, 0.012);
 uniform float night = 0.0;
+uniform float plain = 0.0; // Gegner: ohne die 07 der Lackierung, sie tragen eigene Startnummern
 uniform float blur = 0.0; // Drehunschärfe der Räder
 uniform vec4 along = vec4(0.0); // Streckenmeter, Querabstand, Mastabstand, Lampenhöhe
 varying vec3 lp;
@@ -56,7 +57,7 @@ void fragment() {
 		vec2 t = side ? vec2(f, 1.0 - ((lp.x > 0.0 ? 0.8 : 0.6) + lp.y / 6.2)) : vec2(f, 1.0 - (0.2 + (1.2 - lp.x) / 6.2));
 		vec3 l = to_lin(texture(livery, t).rgb); vec4 q = texture(livery_n, t);
 		float white = smoothstep(0.25, 0.6, min(l.r, min(l.g, l.b))); float red = smoothstep(0.12, 0.45, l.r - l.b); 
-		if (COLOR.r > 0.4) { red = 1.0; white = 0.0; }
+		if (COLOR.r > 0.4 || plain > 0.5 && side && abs(lp.z - 1.72) < 0.17 && abs(lp.y - 0.785) < 0.085) { red = 1.0; white = 0.0; }
 		c = mix(mix(base, accent, red), vec3(0.74), white);
 		vec2 g = (q.rg * 2.0 - 1.0) * 0.9; n = side ? bump(n, vec3(0.0, -g.y, g.x)) : bump(n, vec3(g.y, 0.0, g.x));
 		float gap = smoothstep(0.1, 0.9, q.a); float dirt = q.b * smoothstep(0.75, 0.1, lp.y) * 0.55 + 0.05 * q.b;

@@ -12,6 +12,10 @@ Alle fremden Grafiken stammen von [Poly Haven](https://polyhaven.com) und stehen
 | `leafy_grass_*` | https://polyhaven.com/a/leafy_grass (2K) |
 | `gravel_floor_02_*` | https://polyhaven.com/a/gravel_floor_02 (2K) |
 
+## Schrift
+
+[Barlow Condensed](https://github.com/jpt/barlow), Copyright 2017 The Barlow Project Authors, unter der [SIL Open Font License 1.1](https://openfontlicense.org), Lizenztext in `assets/fonts/OFL.txt`.
+
 ## Ton
 
 Abgerufen am 24.12.2026, bearbeitet mit `tools/build_audio.py` (geschnitten, auf feste Drehzahl gezogen, zu Loops geschlossen, gemischt).

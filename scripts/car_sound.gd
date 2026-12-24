@@ -5,7 +5,7 @@ class_name CarSound extends Node
 const DIR := "res://assets/audio/"
 const LOAD: Array[int] = [4580, 5130, 5350, 6040, 6270, 6900]
 const COAST: Array[int] = [4470, 5240, 5870, 6210, 6700]
-const NAMES := {"B2": "B2  V12 aus Loops", "E": "E  Rennmotor (Ocular Sounds)"}
+const NAMES := {"B2": "B2  V12", "E": "E  Rennmotor"}
 static var choice := "B2" ## Motorsound: B2 = Loops, sonst Körner echter Aufnahmen
 var _grain: GrainEngine
 var _gas := 0.0
@@ -27,7 +27,7 @@ func _init() -> void:
 		if arg.begins_with("--motor=") and arg.substr(8) in choices(): choice = arg.substr(8)
 	if AudioServer.get_bus_index("Motor") < 0: # etwas Raum um den Motor, Begrenzer gegen Übersteuern
 		AudioServer.add_bus(); AudioServer.set_bus_name(1, "Motor"); var rv := AudioEffectReverb.new(); rv.room_size = 0.35; rv.damping = 0.6; rv.wet = 0.14; rv.dry = 1.0; rv.predelay_msec = 20.0; AudioServer.add_bus_effect(1, rv)
-		var lim := AudioEffectHardLimiter.new(); lim.ceiling_db = -1.0; AudioServer.add_bus_effect(0, lim)
+		AudioServer.add_bus(); AudioServer.set_bus_name(2, "Effekte"); var lim := AudioEffectHardLimiter.new(); lim.ceiling_db = -1.0; AudioServer.add_bus_effect(0, lim)
 	for b: Array in [["last", LOAD], ["schub", COAST]]:
 		var list: Array[AudioStreamPlayer] = []
 		for r: int in b[1]: list.append(_player("engine_b_%s_%05d" % [b[0], r], true))
@@ -41,7 +41,7 @@ func _ready() -> void:
 
 func _player(file: String, loop: bool) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new(); var st: AudioStreamWAV = load(DIR + file + ".wav").duplicate(); p.stream = st; add_child(p)
-	if file.begins_with("engine"): p.bus = "Motor"
+	p.bus = "Motor" if file.begins_with("engine") else "Effekte"
 	if loop: st.loop_mode = AudioStreamWAV.LOOP_FORWARD; st.loop_end = int(st.get_length() * st.mix_rate); p.volume_db = -80.0
 	return p
 
@@ -50,10 +50,18 @@ static func _vol(p: AudioStreamPlayer, a: float) -> void: p.volume_db = linear_t
 
 
 ## Kurzer erzeugter Ton
-func _make(f: Callable, sec: float) -> AudioStreamPlayer:
+func _make(f: Callable, sec: float) -> AudioStreamPlayer: var p := tone(f, sec); p.bus = "Effekte"; add_child(p); return p
+
+
+static func tone(f: Callable, sec: float) -> AudioStreamPlayer:
 	var st := AudioStreamWAV.new(); st.format = AudioStreamWAV.FORMAT_16_BITS; st.mix_rate = 24000; var b := PackedByteArray(); b.resize(int(sec * 24000) * 2)
 	for i in b.size() / 2: b.encode_s16(i * 2, int(clampf(f.call(i / 24000.0), -1.0, 1.0) * 32000.0))
-	st.data = b; var p := AudioStreamPlayer.new(); p.stream = st; add_child(p); return p
+	st.data = b; var p := AudioStreamPlayer.new(); p.stream = st; return p
+
+
+## Lautstärken aus den Einstellungen, 100 = wie aufgenommen
+static func levels() -> void:
+	for a: Array in [["Master", "laut_gesamt"], ["Motor", "laut_motor"], ["Effekte", "laut_effekte"]]: AudioServer.set_bus_volume_db(AudioServer.get_bus_index(a[0]), linear_to_db(maxf((Prefs.get_(a[1]) / 100.0) ** 1.6, 0.00001)))
 
 
 ## Wählbare Motorsounds, Namen in NAMES. E (gekaufte Sounds) gibt es nur, wenn die Dateien lokal da sind.
