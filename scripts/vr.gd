@@ -109,11 +109,11 @@ func steering() -> float:
 func knock(strength: float) -> void: _knock = maxf(_knock, clampf(0.45 + 0.55 * strength, 0.0, 1.0)); _pulse = 0.0
 
 
-## Dauerndes Zittern beider Controller: je schneller, desto stärker, Randstein und Wiese kommen dazu
+## Dauerndes Zittern beider Controller: je schneller, desto stärker, Randstein und Wiese kommen dazu. Nach dem tödlichen Aufprall klingt nur noch der Stoß aus
 func _rumble(delta: float, open: bool) -> void:
 	_knock = move_toward(_knock, 0.0, delta * 2.2); _pulse -= delta
 	var car: Car = main.car; var v := car.vel.length(); var base := 0.0
-	if not open and v > 4.0: base = 0.05 + 0.40 * minf(v / 95.0, 1.0) ** 1.3 + (0.0 if car.ground == Track.ROAD or v < 8.0 else 0.28 if car.ground == Track.KERB else 0.18)
+	if not open and v > 4.0 and not car.dead: base = 0.05 + 0.40 * minf(v / 95.0, 1.0) ** 1.3 + (0.0 if car.ground == Track.ROAD or v < 8.0 else 0.28 if car.ground == Track.KERB else 0.18)
 	buzz = 0.0 if open else minf(maxf(base, _knock) * float(BUZZ[Prefs.get_("vibration")]), 1.0)
 	if _pulse > 0.0 or buzz < 0.01: return
 	_pulse = 0.05 # kurze Pulse, die sich überlappen: läuft durch und hört im Menü sofort auf

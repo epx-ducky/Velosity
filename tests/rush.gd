@@ -32,6 +32,7 @@ func _ready() -> void:
 		_check("Kopf höchstens 4 mm, Horizont gerade", got[3][2] < 4.0 and got[3][3] < 0.001); g.knock(1.0); await get_tree().process_frame; await get_tree().process_frame; _check("Stoß übertönt das Fahren: %.2f" % g.buzz, g.buzz > 0.85)
 		main.menu.pause(); for i in 3: await get_tree().process_frame
 		_check("in der Pause still", g.buzz == 0.0); main.menu.close(); await get_tree().create_timer(0.6).timeout; Prefs.put("vibration", "aus"); _check("Vibration aus", (await _drive(320.0))[5] == 0.0)
+		Prefs.put("vibration", "normal"); car.dead = true; await _drive(200.0); _check("nach dem tödlichen Aufprall still", g.buzz == 0.0); car.mend()
 	else: _check("Sichtfeld geht auf", grows.call(0) and got[3][0] > got[0][0] + 6.0)
 	Prefs.put("ruetteln", "aus"); var still := await _drive(320.0, 2.0); _check("Tempogefühl aus: Kopf ruhig, %.2f mm" % still[2], still[2] < 0.1 and (main.vr or still[0] < 74.2))
 	print("TEMPO ", "FEHLER" if _bad else "OK"); get_tree().quit(_bad)
