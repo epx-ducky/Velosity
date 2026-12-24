@@ -73,7 +73,7 @@ Geschaltet wird von Hand, 8 Gänge. Die 15 Punkte am Lenkrad leuchten mit der Dr
 
 ![Rad ab, Flügel ab](docs/screenshots/schaden_rad_ab.jpg)
 
-In den Einstellungen lassen sich Grafik (Ultra, Hoch, Mittel), Lautstärken und **Motorsound** wählen, der Sound wird dabei kurz angespielt. Standard ist B2 (Loops). F (Motorraum) und H (Auspuff mit Motorraum) sind echte Ferrari-V8-Aufnahmen. E erscheint nur, wenn eigene, lizenzierte Sounds in `private_audio/` liegen; der Ordner wird nie veröffentlicht. Beim Start wählen: `-- --motor=H`.
+In den Einstellungen lassen sich Grafik (Ultra, Hoch, Mittel), Lautstärken und **Motorsound** wählen, der Sound wird dabei kurz angespielt. Standard ist B2 (Loops). E erscheint nur, wenn eigene, lizenzierte Sounds in `private_audio/` liegen; der Ordner wird nie veröffentlicht. Beim Start wählen: `-- --motor=E`.
 
 Ein Lenkrad ist noch nicht eingebunden. Rundenzeit, Tempo und Gang stehen auf dem Lenkraddisplay.
 
