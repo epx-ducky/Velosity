@@ -128,7 +128,7 @@ Die App liegt in der Bibliothek unter „Unbekannte Quellen“.
 
 ![Garage](docs/screenshots/garage_teile.jpg)
 
-Jeder Rennsieg bringt zwei Upgrades, nach zwölf Siegen sind alle 24 Stufen frei (sechs Teile mit je vier Stufen). Flügel, Übersetzung, Farben, Muster und Startnummer sind von Anfang an frei. Der Startwagen fährt wie das bisherige Auto, die Gegner werden mit jedem Sieg etwas stärker. Alle Zahlen, Namen und Farben stehen in `data/tuning.json`, der Spielstand in `user://garage.cfg`. Nach Änderungen `python3 tools/build_tuning.py` (Werte für Unreal) laufen lassen. `tools/build_logos.py` löst Schriftzüge und Startnummer aus der Lackierung.
+Upgrades sind unbegrenzt: Alle 24 Stufen (sechs Teile mit je vier Stufen) lassen sich sofort einbauen. Mit `"unbegrenzt": false` in `data/tuning.json` bringt stattdessen jeder Rennsieg zwei Upgrades. Flügel, Übersetzung, Farben, Muster und Startnummer sind von Anfang an frei. Der Startwagen fährt wie das bisherige Auto, die Gegner werden mit jedem Sieg etwas stärker. Alle Zahlen, Namen und Farben stehen in `data/tuning.json`, der Spielstand in `user://garage.cfg`. Nach Änderungen `python3 tools/build_tuning.py` (Werte für Unreal) laufen lassen. `tools/build_logos.py` löst Schriftzüge und Startnummer aus der Lackierung.
 
 `--test=garage` prüft Spielstand, Freischalten, Rundenzeiten und Menü (`--nur=werte` oder `--nur=menue` nur einen Teil). Bei Tests setzt `--siege=12` ein voll getuntes Auto und die stärksten Gegner. Bilder ohne Strecke: `godot --path . --xr-mode off -s tests/garage_look.gd -- --test=bilder`, sie landen in `build/garage`.
 

@@ -145,7 +145,7 @@ func home() -> void:
 	at_home = true; shot = "start"; driver = -1; _open("", "Vollgas durch die Nacht", Callable(), 268.0)
 	_go("Rennen", "Runden, Gegner und Strecke wählen, dann ab in die Startaufstellung", race, true).grab_focus()
 	_go("Freies Fahren", "Allein auf der Strecke, ohne Rundenziel", _start.bind("frei"), true)
-	_go("Garage", ("%d Upgrades frei: " % Tuning.points() if Tuning.points() > 1 else "") + "Auto gestalten, tunen und Werte ansehen", _garage, true)
+	_go("Garage", ("%d Upgrades frei: " % Tuning.points() if Tuning.points() > 1 and not Tuning.unlimited else "") + "Auto gestalten, tunen und Werte ansehen", _garage, true)
 	_go("Einstellungen", _about(), settings, true)
 	_go("Beenden", "Spiel schließen", func() -> void: get_tree().quit(), true); _version()
 

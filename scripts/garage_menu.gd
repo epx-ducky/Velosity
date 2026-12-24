@@ -31,7 +31,7 @@ func leave() -> void:
 func _status() -> String:
 	var n := Tuning.points(); var full := true
 	for k: String in Tuning.owned: full = full and Tuning.owned[k] == Tuning.TOP
-	return "%s, %s" % [("1 Sieg" if Tuning.wins == 1 else "%d Siege" % Tuning.wins) if Tuning.wins else "Noch kein Sieg", "alles freigeschaltet" if full else "1 Upgrade frei" if n == 1 else "%d Upgrades frei" % n if n else "jeder Rennsieg bringt %d Upgrades" % int(Tuning.D.regeln.upgrades_pro_sieg)]
+	return "%s, %s" % [("1 Sieg" if Tuning.wins == 1 else "%d Siege" % Tuning.wins) if Tuning.wins else "Noch kein Sieg", "alles freigeschaltet" if full else "Upgrades unbegrenzt" if Tuning.unlimited else "1 Upgrade frei" if n == 1 else "%d Upgrades frei" % n if n else "jeder Rennsieg bringt %d Upgrades" % int(Tuning.D.regeln.upgrades_pro_sieg)]
 
 
 func _page(title: String, back: Callable, shot: String, top := 224.0) -> void:
@@ -49,7 +49,7 @@ func _specs(next := {}) -> void: panel.put(Tuning.specs(Tuning.car(), m.car.trac
 
 func home() -> void:
 	_page("Garage", func() -> void: m._cut(leave), "ganz"); var n := Tuning.points()
-	var r := m._go("Teile", "%d Upgrades warten auf dich" % n if n > 1 else "1 Upgrade wartet auf dich" if n else "Teile ansehen und umbauen. Neue gibt es für gewonnene Rennen", parts, true); r.lead = n > 0; r.grab_focus()
+	var r := m._go("Teile", "Unbegrenzte Upgrades: Bau ein, was du willst" if n and Tuning.unlimited else "%d Upgrades warten auf dich" % n if n > 1 else "1 Upgrade wartet auf dich" if n else "Teile ansehen und umbauen" if Tuning.unlimited else "Teile ansehen und umbauen. Neue gibt es für gewonnene Rennen", parts, true); r.lead = n > 0; r.grab_focus()
 	m._go("Abstimmung", "Flügel und Übersetzung einstellen, kostet nichts", setup, true)
 	m._go("Lackierung", "Farben, Muster und Startnummer, alles frei", paint, true)
 	m._go("Fertig", "Zurück ins Hauptmenü, alles ist gespeichert", func() -> void: m._cut(leave), true, "back")
@@ -60,6 +60,7 @@ func parts() -> void:
 	_page("Teile", home, "motor")
 	for p: Dictionary in Tuning.D.teile:
 		var r := PartRow.new(); r.id = p.id; r.title = p.name; m._add(r, ""); r.focus_entered.connect(_look.bind(r)); r.changed.connect(func(_i: int) -> void: m._play("tick"); _look(r)); r.wanted.connect(_buy.bind(r))
+	if Tuning.unlimited: m._go("Alles voll ausbauen", "Alle Teile auf die höchste Stufe", func() -> void: Tuning.buy_all(); parts(), true)
 	(m._list.get_child(0) as PartRow).grab_focus()
 
 

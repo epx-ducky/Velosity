@@ -5,6 +5,7 @@ const TOP := 4 ## Stufen je Teil
 const KEYS := ["leistung", "masse", "luft", "abtrieb", "halt", "bremse", "antritt", "schalten"]
 static var D := Prefs.data("tuning")
 static var file := "user://garage.cfg"
+static var unlimited: bool = D.regeln.unbegrenzt ## jede Stufe sofort einbauen, ohne Siege
 static var wins := 0
 static var owned := {} ## Teil -> freigeschaltete Stufe
 static var fitted := {} ## Teil -> eingebaute Stufe, höchstens die freigeschaltete
@@ -21,7 +22,7 @@ static func _load() -> bool:
 	read(Prefs._own)
 	for a in OS.get_cmdline_user_args(): # zum Prüfen: --siege=12 fährt voll getunt gegen die stärksten Gegner
 		if a.begins_with("--siege=") and not Prefs._own:
-			wins = int(a.get_slice("=", 1))
+			unlimited = false; wins = int(a.get_slice("=", 1))
 			while points() > 0: for k: String in owned: buy(k)
 	return true
 
@@ -48,7 +49,7 @@ static func save(force := false) -> void:
 static func points() -> int:
 	var used := 0
 	for k: String in owned: used += owned[k]
-	return clampi(wins * int(D.regeln.upgrades_pro_sieg) - used, 0, owned.size() * TOP - used)
+	var left := owned.size() * TOP - used; return left if unlimited else clampi(wins * int(D.regeln.upgrades_pro_sieg) - used, 0, left)
 
 
 ## Rennen gewonnen
@@ -59,6 +60,13 @@ static func win() -> void: var had := points(); wins += 1; fresh = points() - ha
 static func buy(id: String) -> bool:
 	if points() < 1 or owned[id] >= TOP: return false
 	owned[id] += 1; fitted[id] = owned[id]; save(); return true
+
+
+## Alles freischalten und einbauen, was die offenen Upgrades hergeben
+static func buy_all() -> void:
+	for k: String in owned:
+		while buy(k): pass
+		fit(k, owned[k])
 
 
 ## Andere freigeschaltete Stufe einbauen, kostet nichts

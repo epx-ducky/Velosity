@@ -346,7 +346,7 @@ func _forest() -> void:
 		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for q: Vector2 in [Vector2(0, 0), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0), Vector2(0, 1), Vector2(1, 1)]: st.set_uv(Vector2((q.x + 1 - k) * 0.5, 1.0 - q.y)); st.set_normal(Vector3.BACK); st.add_vertex(Vector3(q.x - 0.5, q.y, 0))
 		far.append(st.commit())
-	var steps: Array = [["_lo", 160.0, 0.0, 75.0, 0.004], ["", 420.0, 75.0, 1e6, 0.0]] if quest else [["_hi", 45.0, 0.0, NEAR, 0.004], ["_lo", 90.0, NEAR, MID, 0.004], ["", 260.0, MID, 1e6, 0.0]]
+	var steps: Array = [["_lo", 160.0, 0.0, 75.0, 0.004], ["", 420.0, 75.0, 1e6, 0.0]] if quest else [["_hi", 30.0, 0.0, NEAR, 0.004], ["_lo", 30.0, 0.0, NEAR, 0.004], ["_lo", 90.0, NEAR, MID, 0.004], ["", 260.0, MID, 1e6, 0.0]] # Die zweite Stufe wirft nur den Schatten für die erste: ein Fünfzehntel der Dreiecke
 	for l: Array in steps:
 		var cells := {}; var mats: Array = [_leaf(1, l[2], l[3], 0.0, 10.6), _leaf(1, l[2], l[3], 0.0, 14.6)] if l[0] == "" else [_leaf(0, l[2], l[3], l[4])]
 		for i in range(0, a.size(), 7):
@@ -355,7 +355,7 @@ func _forest() -> void:
 			cells[key][0].append(Transform3D(Basis(Vector3.UP, a[i + 3]).scaled(Vector3(slim, 1.0, slim) * a[i + 4]), Vector3(a[i], a[i + 1], a[i + 2]))); cells[key][1].append(Color(0.75 + t ** 4 * 2.2, 0.85 + t * 0.35, 0.8) if key.z == 0 else Color(0.8 + t * 0.35, 0.85 + t * 0.35, 0.8 + t * 0.5))
 		for k: Vector3i in cells:
 			var n := multi(far[k.z] if l[0] == "" else (lib.find_child(("broad" if k.z == 0 else "pine") + l[0]) as MeshInstance3D).mesh, cells[k][0], cells[k][1], mats[k.z if l[0] == "" else 0])
-			n.visibility_range_end = l[3] * 1.06 + l[1] * 0.75 if l[0] != "" else 0.0; n.extra_cull_margin = 4.0; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if l[0] == "" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; add_child(n)
+			n.visibility_range_end = l[3] * 1.06 + l[1] * 0.75 if l[0] != "" else 0.0; n.extra_cull_margin = 4.0; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if l[0] in ["", "_hi"] else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if l[2] == 0.0 and not quest else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; add_child(n)
 	lib.free()
 
 
