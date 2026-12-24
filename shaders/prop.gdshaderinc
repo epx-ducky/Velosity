@@ -12,6 +12,7 @@ uniform sampler2D detail : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D concrete : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D concrete_n : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float night = 0.0;
+uniform float sunlit = 0.0;
 varying vec3 lit;
 varying vec3 wp;
 varying vec3 wn;
@@ -67,7 +68,7 @@ void fragment() {
 	float r = 0.75; float me = 0.0; vec3 n = normalize(wn); vec3 a = abs(n);
 	vec2 uv = a.y > 0.7 ? wp.xz : (a.x > a.z ? wp.zy : wp.xy); vec4 d = texture(detail, uv / 9.0); vec4 drip = texture(detail, vec2((uv.x + uv.y * 0.02) / 3.1, uv.y / 60.0));
 #ifdef WAVE
-	c = mix(vec3(dot(c, vec3(0.33))), c, 0.6) * 0.10; r = 1.0; n = normalize(n + vec3(0.0, 0.8, 0.0)); // Menge im Halbdunkel statt bunter Figuren
+	c = mix(vec3(dot(c, vec3(0.33))), c, mix(0.6, 0.8, sunlit)) * mix(0.10, 0.42, sunlit); r = 1.0; n = normalize(n + vec3(0.0, 0.8, 0.0)); // Menge im Halbdunkel statt bunter Figuren
 #elif defined(TEX)
 	c *= 0.62 + 0.3 * d.b; c = mix(c, vec3(0.03, 0.027, 0.024), smoothstep(0.45, 0.85, drip.b) * 0.55); r = 0.42 + 0.3 * d.b;
 #else

@@ -1,6 +1,6 @@
 """Erzeugt Strecke, Gelände, Bauten, Baumplätze und Ground-Lightmap aus data/tracks/<name>.json.
 
-Aufruf (Projektordner):  blender -b --factory-startup --python tools/build_track.py -- --strecke=<name> [--nobake] [--ziel=<ordner>]
+Aufruf (Projektordner):  blender -b --factory-startup --python tools/build_track.py -- --strecke=<name> [--nobake] [--proben=0.33] [--ziel=<ordner>]
 Ergebnis: assets/generated/<name>/{track.glb,track.json,groundlight.webp}
 Koordinaten hier: x Ost, y Nord, z oben. d = Querabstand zur Mittellinie, rechts positiv.
 """
@@ -551,12 +551,12 @@ def height(x, y):
     far = np.maximum(fbm(x, y, 1 / 1500, 6, 3) - .3, 0) * GL["fern"] * sstep(1300, 4200, a)
     t = sstep(2, 62, a)
     z = (Z[i] - BANK[i] * np.clip(d, -12, 12) - 1.7) * (1 - t) + (base + hills + far - .6) * t
-    return kulissen.relief(SimpleNamespace(**globals()), INFO["kulisse"], x, y, z, a, Z[i], base).reshape(sh)
+    return kulissen.relief(SimpleNamespace(**globals()), INFO["kulisse"], x, y, z, a, Z[i], base, i, d).reshape(sh)
 
 
 def terrain():
     def axis(a, b, st):
-        core = np.arange(a, b + st, st); g = np.cumsum(st * 1.17 ** np.arange(1, 28)); g = g[g < 7000]
+        core = np.arange(a, b + st, st); g = np.cumsum(st * (q := INFO["gelaende"].get("stufen", 1.17)) ** np.arange(1, int(28 * math.log(1.17) / math.log(q)) + 1)); g = g[g < 7000]
         return np.r_[core[0] - g[::-1], core, core[-1] + g]
     X, Y = axis(*INFO["gelaende"]["x"], 11.0), axis(*INFO["gelaende"]["y"], 11.0); gx, gy = np.meshgrid(X, Y, indexing='ij'); z = height(gx, gy)
     nx = -np.gradient(z, X, axis=0); ny = -np.gradient(z, Y, axis=1); nr = np.dstack([nx, ny, np.ones_like(z)]); nr /= np.linalg.norm(nr, axis=2)[..., None]
@@ -577,6 +577,7 @@ def trees():
     if "dichte" in WD: p = np.where(wood > WD.get("lichtung", .36), WD["dichte"], .02) * sstep(1600, 700, a)
     if "grenze" in WD: p = p * sstep(WD["grenze"] + 25, WD["grenze"] - 25, height(x, y))
     keep = (a > WD.get("rand", 13)) & (rng.random(len(x)) < p)
+    if INFO.get("felsen"): sl = kulissen.slopes(SimpleNamespace(**globals())); keep &= (np.where(d > 0, sl[1][i], sl[-1][i]) < 1) | (a > 18)     # nicht in die Felswand
     for ex, ey, r in EXCL: keep &= np.hypot(x - ex, y - ey) > r
     x, y, wood = x[keep], y[keep], wood[keep]; need = np.where(a[keep] < 95, rim, GAP); cell = {}; sel = []
     for k in range(len(x)):          # Mindestabstand 6,5 m
@@ -602,7 +603,7 @@ def make_objects():
     # Umgebungsverdeckung und Sonnenschatten je Eckpunkt für die Bauten
     V, F_ = [], []; k = 0
     for (mat, key), (o, v, nn, faces, c) in objs.items():
-        if mat in ("fence", "crowd", "paint", "ads", "lamp", "city", "water"): continue
+        if mat in ("fence", "crowd", "paint", "ads", "lamp", "city", "water", "fall"): continue
         V += v.tolist(); F_ += [[a + k for a in f] for f in faces]; k += len(v)
     bvh = BVHTree.FromPolygons(V, F_); g = rng.normal(size=(14, 3)); g /= np.linalg.norm(g, axis=1)[:, None]
     for (mat, key), (o, v, nn, faces, c) in objs.items():
@@ -624,6 +625,9 @@ def make_objects():
     return objs
 
 
+PROBEN = float(next((a.split("=")[1] for a in sys.argv if a.startswith("--proben=")), 1))      # Anteil der Proben, 0.33 reicht ohne Grafikkarte
+
+
 def bake(objs, TREES, rect, wpx):
     """Sonnenschatten (R) und Himmelssicht (G) der gesamten Bodenfläche von oben rendern."""
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; pr = bpy.context.preferences.addons['cycles'].preferences
@@ -635,7 +639,7 @@ def bake(objs, TREES, rect, wpx):
     ground = ("asphalt", "grass", "gravel", "kerb"); saved = {}
     for (mat, key), (o, *_) in objs.items():
         saved[o] = o.data.materials[0]; o.data.materials[0] = m
-        if mat in ("paint", "fence", "crowd", "glow", "lamp", "city", "water"): o.hide_render = True
+        if mat in ("paint", "fence", "crowd", "glow", "lamp", "city", "water", "fall"): o.hide_render = True
         elif mat not in ground: o.visible_camera = False
     # Baumattrappe: Stamm plus aufgelockerte Krone
     def blob(kind):
@@ -657,7 +661,7 @@ def bake(objs, TREES, rect, wpx):
     lo.rotation_euler = Vector(SUN).to_track_quat('Z', 'Y').to_euler(); res = []; tmp = os.path.join(ROOT, ".tools/bake")
     for name in ("sun", "open", "sky"):      # "open": Sonne ohne Schattenwurf, sun/open = reine Sichtbarkeit
         bg.inputs[0].default_value = (1, 1, 1, 1); bg.inputs[1].default_value = float(name == "sky"); lo.hide_render = name == "sky"
-        ld.use_shadow = name == "sun"; sc.cycles.samples = {"sun": 48, "open": 4, "sky": 96}[name]
+        ld.use_shadow = name == "sun"; sc.cycles.samples = max(1, round({"sun": 48, "open": 4, "sky": 96}[name] * PROBEN))
         sc.render.filepath = f"{tmp}_{name}.exr"; bpy.ops.render.render(write_still=True)
         im = bpy.data.images.load(sc.render.filepath); a = np.empty(im.size[0] * im.size[1] * 4, 'f'); im.pixels.foreach_get(a); res.append(a.reshape(im.size[1], im.size[0], 4)[..., 0]); print("BAKE", name, res[-1].mean(), np.percentile(res[-1], [1, 50, 99]))
     res = [np.where(res[1] > .02, res[0] / np.maximum(res[1], .02), 0), res[2]]; print('SICHTBARKEIT', np.percentile(res[0], [1, 25, 50, 75, 99]))

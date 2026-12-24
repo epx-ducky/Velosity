@@ -1,6 +1,6 @@
 # Velosity
 
-VR-Rennspiel für die Meta Quest 2 und PC, gebaut mit Godot 4.8. Stand: zwei Formel-Strecken, sieben Gegner mit eigenem Fahrstil, feste Kollisionen, Minikarte, Rundenzeit.
+VR-Rennspiel für die Meta Quest 2 und PC, gebaut mit Godot 4.8. Stand: vier Formel-Strecken, sieben Gegner mit eigenem Fahrstil, feste Kollisionen, Minikarte, Rundenzeit.
 
 ![Nachtrennen, Helmkamera](docs/screenshots/ultra_540_helm.jpg)
 
@@ -11,6 +11,14 @@ VR-Rennspiel für die Meta Quest 2 und PC, gebaut mit Godot 4.8. Stand: zwei For
 ![Porto Lumen, Tunnel](docs/screenshots/porto_lumen_tunnel.jpg)
 
 ![Porto Lumen, Altstadt](docs/screenshots/porto_lumen_stadt.jpg)
+
+**Nordwald** (fiktiv): schnelle Waldstrecke bei Tag, 6,3 km, 15 Kurven, Kuppen und Holztribünen.
+
+![Nordwald](docs/screenshots/nordwald_wald.jpg)
+
+**Passo Tormenta** (fiktiv): Bergstrecke in der Abendsonne, 4,7 km, 15 Kurven, 93 m Höhenunterschied, Kehren, Felswände, ein Felsentor und ein Wasserfall.
+
+![Passo Tormenta](docs/screenshots/passo_tormenta_felsentor.jpg)
 
 Gewählt wird die Strecke im Menü unter Rennen, Strecke.
 
@@ -126,7 +134,7 @@ Jeder Rennsieg bringt zwei Upgrades, nach zwölf Siegen sind alle 24 Stufen frei
 
 ## Strecke ändern
 
-`data/tracks/<name>.json` enthält je Kurve Ort, Höhe, Radius und Auslaufzone, dazu Tribünen, Lampen, Gelände, Wald und Kulisse. Das Licht steht in `data/licht.json`, die Kulissen (Hafen, Wald, Pass) baut `tools/kulissen.py`. Neu bauen (Blender 4.5), das Ergebnis landet in `assets/generated/<name>/`:
+`data/tracks/<name>.json` enthält je Kurve Ort, Höhe, Radius und Auslaufzone, dazu Tribünen, Lampen, Gelände, Wald und Kulisse. Das Licht steht in `data/licht.json`, die Kulissen (Hafen, Wald, Pass) baut `tools/kulissen.py`. Einzelheiten und Prüfungen: [docs/STRECKEN.md](docs/STRECKEN.md). Neu bauen (Blender 4.5), das Ergebnis landet in `assets/generated/<name>/`:
 
 ```bash
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/build_track.py -- --strecke=porto_lumen
