@@ -1,0 +1,19 @@
+{
+ "hinweis": "Zusammenstöße und Schleudern. Meter, Sekunden, Radiant. Kästen: [von, bis, halbe Breite] entlang der Längsachse, vorn positiv.",
+ "kaesten": [[1.35, 3.08, 1.0], [-1.35, 1.35, 0.78], [-2.73, -1.35, 0.97]],
+ "traegheit": 1.9,
+ "rueckprall": 0.15,
+ "reibung": 0.3,
+ "drall_hinten": 4.5,
+ "drall_vorn": 0.45,
+ "drall_versatz": 0.3,
+ "drall_hoechstens": 4.5,
+ "reifen_giermoment": 7.0,
+ "schraeglauf_grenze": 0.16,
+ "dreher_bremse": 1.3,
+ "gegenlenken": 5.0,
+ "gegenlenken_quer": 0.8,
+ "rutsch_verzoegerung": 10.0,
+ "nachwirkung": 0.6,
+ "wand_rueckprall": 0.25
+}

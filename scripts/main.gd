@@ -12,6 +12,7 @@ var quest := OS.has_feature("android")
 var vr := false
 var night := true
 var rivals: Array[Rival] = []
+var field := Field.new()
 var view := 0 ## 0 Cockpit, 1 Helmkamera, 2 Verfolger, 3 Fernsehkamera
 var cam := Camera3D.new()
 var _rear := Camera3D.new()
@@ -88,14 +89,15 @@ func aim_mirrors() -> void: _rear.global_transform = car.global_transform * Tran
 
 
 func _rivals() -> void:
+	field.cars.append(car); car.field = field
 	var looks := [[Color(0.10, 0.006, 0.004), Color(0.75, 0.75, 0.72)], [Color(0.42, 0.43, 0.45), Color(0.02, 0.33, 0.30)], [Color(0.006, 0.06, 0.035), Color(0.80, 0.50, 0.02)]]
 	for i in 3:
-		var r := Rival.new(); r.setup(track, night, "car_quest", looks[i][0], looks[i][1]); r.pace = 0.90 - 0.025 * i; r.offset = [0.0, 0.5, -0.4][i]; add_child(r); rivals.append(r); _blob(r)
+		var r := Rival.new(); r.setup(track, night, "car_quest", looks[i][0], looks[i][1]); r.pace = 0.90 - 0.025 * i; r.offset = [0.0, 0.5, -0.4][i]; add_child(r); rivals.append(r); field.cars.append(r); r.field = field; _blob(r)
 	_grid()
 
 
 func _grid() -> void:
-	for i in rivals.size(): rivals[i].place(car.s + 26.0 + 16.0 * i)
+	for i in rivals.size(): var at := car.s + 26.0 + 16.0 * i; rivals[i].place(at, rivals[i].lane(at)); rivals[i].go = false
 
 
 func restart() -> void: car.place(track.start - 10.5, -3.1); car.lap_on = false; _grid()
@@ -143,7 +145,8 @@ func _process(delta: float) -> void:
 		car.steer = move_toward(car.steer, st, delta * (3.2 if absf(st) > absf(car.steer) else 5.0))
 	if vr and car.ground != Track.ROAD and car.vel.length() > 8.0: _rumble(0.25 if car.ground == Track.KERB else 0.12)
 	for r in rivals:
-		if car.vel.length() > 1.0 or r.speed > 0.5: r.step(minf(delta, 0.1)); car.touch(r)
+		if car.vel.length() > 1.0: r.go = true
+		r.show_pose(delta)
 	world.shade_car(car.position, delta); world.follow(car.position); car.show_helmet(view != 0)
 	if vr: aim_mirrors()
 	else: _camera(delta); world.post(cam, car, rivals, delta)

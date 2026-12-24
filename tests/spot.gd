@@ -13,10 +13,10 @@ func _ready() -> void:
 	for at: String in _arg("at", "900").split(","):
 		for c: String in _arg("cam", "helm").split(","):
 			var s := tr.start + float(at); car.place(s, tr.at(tr.d.line, s)); car._feedback(0.016)
-			for i in main.rivals.size(): main.rivals[i].place(s + [15.0, 27.0, 62.0][i], 60.0)
+			for i in main.rivals.size(): main.rivals[i].place(s + [15.0, 27.0, 62.0][i], main.rivals[i].lane(s + [15.0, 27.0, 62.0][i]), 60.0)
 			for i in 14: # ein paar Bilder Fahrt, damit Unschärfe und zeitliche Glättung stimmen
 				var ds := 70.0 / 60.0; s += ds; car.place(s, tr.at(tr.d.line, s)); car.vel = Vector2.from_angle(car.yaw) * 70.0; car._spin = s / 0.36; car._pose(0.016); car._feedback(0.016)
-				for r: Rival in main.rivals: r.step(1.0 / 60.0); r.speed = 70.0
+				for r: Rival in main.rivals: r.go = true; r.vel = Vector2.from_angle(r.yaw) * 70.0; r.step(1.0 / 60.0); r.show_pose(0.016)
 				car.show_helmet(c != "cockpit"); var cam: Camera3D = main.cam; main.view = {"cockpit": 0, "helm": 1, "hinten": 2}.get(c, 1); main._camera(1.0)
 				var g := car.global_transform
 				if c == "nah": cam.global_position = g * Vector3(3.0, 1.35, -4.3); cam.look_at(g * Vector3(0, 0.45, -0.3)); cam.fov = 50.0
