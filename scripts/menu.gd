@@ -1,0 +1,102 @@
+class_name Menu extends CanvasLayer
+## Tastenbelegung vor der ersten Fahrt und Pausenmenü (Esc). Hält das Spiel an, solange etwas offen ist.
+
+signal restart
+signal keys_changed
+
+var car: Car
+var binding := -1 ## Zeile, die gerade belegt wird, -1 = keine Belegung offen
+var draft := {}
+var _done := {} ## in diesem Durchgang schon bestätigte Aktionen
+var _wait_axis := "" ## Achse muss erst zurück, bevor sie wieder zählt
+var _root := PanelContainer.new()
+var _list := VBoxContainer.new()
+var _msg := Label.new()
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS; layer = 10; visible = false
+	var dim := ColorRect.new(); dim.color = Color(0, 0, 0, 0.55); dim.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(dim)
+	var mid := CenterContainer.new(); mid.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(mid); mid.add_child(_root)
+	var b := StyleBoxFlat.new(); b.bg_color = Color(0.012, 0.018, 0.035, 0.96); b.border_color = Color(0.85, 0.2, 0.08); b.border_width_top = 5; b.set_corner_radius_all(12); b.set_content_margin_all(36); _root.add_theme_stylebox_override("panel", b)
+	_list.add_theme_constant_override("separation", 10); _list.custom_minimum_size.x = 780; _root.add_child(_list)
+
+
+func _label(t: String, px := 26, c := Color.WHITE) -> Label:
+	var l := Label.new(); l.text = t; l.add_theme_font_size_override("font_size", px); l.add_theme_color_override("font_color", c); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _list.add_child(l); return l
+
+
+func _button(t: String, f: Callable) -> Button:
+	var b := Button.new(); b.text = t; b.add_theme_font_size_override("font_size", 28); b.custom_minimum_size.y = 58; b.pressed.connect(f); _list.add_child(b); return b
+
+
+func _clear() -> void:
+	for c in _list.get_children(): _list.remove_child(c); c.queue_free()
+
+
+func _show(on: bool) -> void: visible = on; get_tree().paused = on; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if on else Input.MOUSE_MODE_HIDDEN
+
+
+func close() -> void: binding = -1; _show(false)
+
+
+func pause() -> void:
+	binding = -1; _show(true); _clear(); _label("Pause", 44)
+	_button("Weiterfahren", close).grab_focus()
+	_button("Tasten ändern", bind)
+	_button("Schaltung: " + ("Automatik" if car.gears.auto else "Manuell"), func() -> void: car.gears.auto = not car.gears.auto; pause(); (_list.get_child(3) as Button).grab_focus())
+	_button("Neustart", func() -> void: close(); restart.emit())
+	_button("Spiel beenden", func() -> void: get_tree().quit())
+
+
+# ------------------------------------------------------------ Belegung
+func bind() -> void: binding = 0; draft = Keys.map.duplicate(); _done = {}; _show(true); _draw_bind("")
+
+
+func _draw_bind(msg: String) -> void:
+	_clear(); _label("Tasten belegen", 44)
+	_label("Drücke die Taste für: %s" % Keys.ACTIONS[binding][1], 32, Dash.YELLOW)
+	var grid := GridContainer.new(); grid.columns = 2; grid.add_theme_constant_override("h_separation", 60); grid.add_theme_constant_override("v_separation", 6); _list.add_child(grid)
+	for i in Keys.ACTIONS.size():
+		var a: Array = Keys.ACTIONS[i]; var c := Dash.YELLOW if i == binding else Color.WHITE if _done.has(a[0]) else Color(0.62, 0.67, 0.75)
+		for t: String in [("▶ " if i == binding else "    ") + a[1], Keys.label(draft[a[0]])]:
+			var l := Label.new(); l.text = t; l.custom_minimum_size.x = 340; l.add_theme_font_size_override("font_size", 28); l.add_theme_color_override("font_color", c); grid.add_child(l)
+	_msg = _label(msg if msg else " ", 24, Color(1.0, 0.45, 0.3))
+	var b := _button("Alles übernehmen (Enter)", accept); b.focus_mode = Control.FOCUS_NONE; b.disabled = "" in draft.values()
+	_label("Gamepad geht auch. Später ändern: F1 oder Esc.", 22, Color(0.62, 0.67, 0.75))
+
+
+## Belegt die aktuelle Zeile. Gibt den Grund zurück, wenn es nicht geht.
+func assign(c: String) -> String:
+	var act: String = Keys.ACTIONS[binding][0]
+	if c[0] == "k" and Keys.FIXED_NAMES.has(int(c.substr(1))): return "%s ist fest für %s vergeben. Bitte eine andere Taste." % [Keys.label(c), Keys.FIXED_NAMES[int(c.substr(1))]]
+	for a: Array in Keys.ACTIONS:
+		if a[0] != act and draft[a[0]] == c:
+			if _done.has(a[0]): return "%s ist schon mit „%s“ belegt. Bitte eine andere Taste." % [Keys.label(c), a[1]]
+			draft[a[0]] = "" # Vorschlag einer späteren Zeile weicht, sie wird noch gefragt
+	draft[act] = c; _done[act] = true; binding += 1
+	if binding >= Keys.ACTIONS.size(): accept()
+	return ""
+
+
+func accept() -> void:
+	if "" in draft.values(): _draw_bind("Es fehlt noch eine Taste."); return
+	Keys.map = draft.duplicate(); Keys.write(); Keys.apply(); keys_changed.emit(); close()
+
+
+func _input(e: InputEvent) -> void:
+	if not visible: return
+	if binding < 0:
+		if e.is_action_pressed("menu"): get_viewport().set_input_as_handled(); close()
+		return
+	if e is InputEventJoypadMotion:
+		var ax := "a%d" % e.axis
+		if absf(e.axis_value) < 0.3 and _wait_axis == ax: _wait_axis = ""
+		if _wait_axis == ax: return
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]: get_viewport().set_input_as_handled(); accept(); return
+	var c := Keys.code(e)
+	if c == "": return
+	get_viewport().set_input_as_handled()
+	if c[0] == "a": _wait_axis = c.substr(0, c.length() - 1)
+	var why := assign(c)
+	if binding >= 0: _draw_bind(why)

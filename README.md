@@ -8,7 +8,7 @@ VR-Rennspiel für die Meta Quest 2 und PC, gebaut mit Godot 4.8. Stand: eine For
 
 ## Starten am Mac (Apple Silicon)
 
-`velosity.command` im Finder doppelklicken. Beim ersten Mal lädt das Skript Godot und das OpenXR-Plugin (nur in den Projektordner) und bereitet die Texturen vor. Esc beendet das Spiel.
+`velosity.command` im Finder doppelklicken. Beim ersten Mal lädt das Skript Godot und das OpenXR-Plugin (nur in den Projektordner) und bereitet die Texturen vor. Vor der ersten Fahrt belegst du die Tasten (Enter übernimmt den Vorschlag). Esc öffnet das Menü.
 
 Im Terminal geht es mit Optionen:
 
@@ -32,15 +32,20 @@ sh tools/run.sh --xr-mode off --rendering-method gl_compatibility -- --quest
 
 | | Quest Touch | Tastatur | Gamepad |
 |---|---|---|---|
-| Gas / Bremse (im Stand: rückwärts) | rechter / linker Trigger | W / S oder Pfeile | RT / LT |
+| Gas / Bremse | rechter / linker Trigger | W / S oder Pfeile | RT / LT |
 | Lenken | Thumbstick, links oder rechts | A / D oder Pfeile | linker Stick |
-| Zurück auf die Strecke (Runde ungültig) | A | R | |
+| Hochschalten / Runterschalten | Griff rechts / links | E / Q | RB / LB |
+| Rückwärts | im Stand im 1. Gang runterschalten | Q | LB |
+| Zurück auf die Strecke (Runde ungültig) | A | R | X |
 | Neustart in der Startaufstellung | B | Rücktaste | |
 | Sitzposition zentrieren | X | | |
 | Autopilot an / aus | Y | P | |
 | Tastenhilfe zeigen | | H | |
-| Kamera: Cockpit, Helm, Verfolger, Fernsehen | | C | |
-| Beenden | | Esc | |
+| Kamera: Cockpit, Helm, Verfolger, Fernsehen | | C | Y |
+| Tasten ändern | | F1 | |
+| Menü (Automatik, Neustart, Beenden) | | Esc | Start |
+
+Geschaltet wird von Hand, 8 Gänge. Die 15 Punkte am Lenkrad leuchten mit der Drehzahl: grün, rot, gelb. **Sobald Gelb leuchtet, hochschalten.** Danach bleiben etwa 0,3 s bis zum Begrenzer (9.600 U/min). Runterschalten, das den Motor über 10.000 U/min drehen würde, wird mit einem kurzen Ton verweigert. Werte: `scripts/drivetrain.gd` und `export/unreal/tuning/drivetrain.json`. Die Tastenbelegung liegt im Spielstand (`user://tasten.cfg`) und gilt nach Tastenposition.
 
 Ein Lenkrad ist noch nicht eingebunden. Rundenzeit, Tempo und Gang stehen auf dem Lenkraddisplay.
 
@@ -91,7 +96,7 @@ Mit `-- --nobake` geht es in Sekunden, dann bleiben die alten Bodenschatten. `to
 sh tools/run.sh --headless --xr-mode off -- --novr --autopilot --test=lap
 ```
 
-Tastet die ganze Strecke auf Löcher, Stufen und Hindernisse ab, fährt zwei Runden und testet 60 Aufpralle. Weitere Tests: `--test=input` prüft die Tastatur. Ohne `--headless`: `--test=fps` misst die Bildrate, `--test=spot --at=480,540 --cam=helm,nah,cockpit` speichert Bilder nach `build/spot`.
+Tastet die ganze Strecke auf Löcher, Stufen und Hindernisse ab, fährt zwei Runden und testet 60 Aufpralle. Weitere Tests: `--test=input` prüft die Tastatur, `--test=gears` Getriebe, Schaltleuchten und Belegung (mit `--json` schreibt er `drivetrain.json`). Ohne `--headless`: `--test=cockpit` speichert Cockpit- und Menübilder, `--test=fps` misst die Bildrate, `--test=spot --at=480,540 --cam=helm,nah,cockpit` speichert Bilder nach `build/spot`.
 
 Quellen und Lizenzen: [CREDITS.md](CREDITS.md)
 

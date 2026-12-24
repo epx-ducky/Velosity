@@ -19,6 +19,8 @@ var origin := XROrigin3D.new()
 var _hands: Array[XRController3D] = []
 var _hud := Label.new()
 var _help := Label.new()
+var menu := Menu.new()
+var _dash := Dash.new()
 var _args := OS.get_cmdline_user_args()
 var _tv := Vector3.INF
 var _fade: Tween
@@ -27,7 +29,7 @@ var _fade: Tween
 func _ready() -> void:
 	quest = quest or "--quest" in _args
 	night = not quest and "--day" not in _args # shortcut: Quest hat noch kein gebackenes Nachtlicht
-	_inputs()
+	var asked := Keys.read(); Keys.apply()
 	add_child(world); world.setup(track, quest, night)
 	car.process_priority = -1 # erst das Auto bewegen, dann die Kamera setzen: sonst hängt sie bei Tempo einen Meter zurück
 	car.track = track; car.night = night; car.model = "car_quest" if quest else "car"; add_child(car); car.place(track.start - 10.5, -3.1); _blob(car)
@@ -42,15 +44,19 @@ func _ready() -> void:
 	var layer := CanvasLayer.new(); add_child(layer); layer.add_child(_hud); layer.visible = not vr
 	_hud.position = Vector2(28, 20); _hud.add_theme_font_size_override("font_size", 24); _hud.add_theme_constant_override("outline_size", 6); _hud.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
 	var box := StyleBoxFlat.new(); box.bg_color = Color(0.01, 0.015, 0.03, 0.82); box.set_corner_radius_all(10); box.set_content_margin_all(18)
-	_help.text = "W oder ↑\tGas\nS oder ↓\tBremsen, im Stand rückwärts\nA / D oder ← / →\tLenken\nC\tKamera wechseln\nR\tZurück auf die Strecke\nRücktaste\tNeustart\nP\tAutopilot an / aus\nH\tDiese Hilfe\nEsc\tBeenden"
 	_help.tab_stops = PackedFloat32Array([200.0]); _help.add_theme_font_size_override("font_size", 20); _help.add_theme_stylebox_override("normal", box); layer.add_child(_help)
-	_help.position = Vector2(28, 110); _show_help()
+	_help.position = Vector2(28, 80); _show_help()
+	_dash.car = car; _dash.dots = true; _dash.size = Dash.SIZE; _dash.scale = Vector2.ONE * 0.42; layer.add_child(_dash); _dash.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); _dash.position = get_viewport().get_visible_rect().size - Dash.SIZE * 0.42 - Vector2(24, 24)
+	menu.car = car; add_child(menu); menu.restart.connect(restart); menu.keys_changed.connect(_show_help); Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	if not asked and not vr and not "--autopilot" in _args and not "--test" in " ".join(_args): menu.bind()
 	for a in _args:
 		if a.begins_with("--test="): var t: Node = load("res://tests/%s.gd" % a.get_slice("=", 1)).new(); t.set("main", self); add_child(t)
 
 
 ## Tastenhilfe: acht Sekunden zeigen, dann ausblenden.
 func _show_help() -> void:
+	var k := func(a: String) -> String: return Keys.label(Keys.map[a])
+	_help.text = "%s\tGas\n%s\tBremse\n%s / %s\tLenken\n%s / %s\tHoch / runter schalten, bei Gelb hoch\n%s im Stand, 1. Gang\tRückwärtsgang\n%s\tKamera\n%s\tZurück auf die Strecke\nRücktaste\tNeustart\nF1\tTasten ändern\nH\tDiese Hilfe\nEsc\tMenü und Beenden" % [k.call("gas"), k.call("brake"), k.call("left"), k.call("right"), k.call("shift_up"), k.call("shift_down"), k.call("shift_down"), k.call("view"), k.call("reset")]
 	if _fade: _fade.kill()
 	_help.modulate.a = 1.0; _fade = create_tween(); _fade.tween_interval(8.0); _fade.tween_property(_help, "modulate:a", 0.0, 0.8)
 
@@ -95,7 +101,8 @@ func recenter() -> void: XRServer.center_on_hmd(XRServer.RESET_BUT_KEEP_TILT, fa
 
 
 func _button(b: String, hand: String) -> void:
-	if hand == "right_hand" and b == "ax_button": car.reset()             # A
+	if b == "grip_click": _shift(hand == "right_hand")                    # Griffe schalten: rechts hoch, links runter
+	elif hand == "right_hand" and b == "ax_button": car.reset()             # A
 	elif hand == "right_hand" and b == "by_button": restart() # B
 	elif hand == "left_hand" and b == "ax_button": recenter()            # X
 	elif hand == "left_hand" and b == "by_button": car.autopilot = not car.autopilot # Y
@@ -105,13 +112,7 @@ func _rumble(strength: float) -> void:
 	for h in _hands: h.trigger_haptic_pulse("haptic", 0.0, strength, 0.12, 0.0)
 
 
-func _inputs() -> void:
-	var keys := {"gas": [KEY_W, KEY_UP], "brake": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "reset": [KEY_R], "restart": [KEY_BACKSPACE], "view": [KEY_C], "auto": [KEY_P], "help": [KEY_H], "quit": [KEY_ESCAPE]}
-	var axes := {"gas": [JOY_AXIS_TRIGGER_RIGHT, 1.0], "brake": [JOY_AXIS_TRIGGER_LEFT, 1.0], "left": [JOY_AXIS_LEFT_X, -1.0], "right": [JOY_AXIS_LEFT_X, 1.0]}
-	for a: String in keys:
-		InputMap.add_action(a, 0.05)
-		for k: Key in keys[a]: var e := InputEventKey.new(); e.physical_keycode = k; InputMap.action_add_event(a, e)
-		if axes.has(a): var j := InputEventJoypadMotion.new(); j.axis = axes[a][0]; j.axis_value = axes[a][1]; InputMap.action_add_event(a, j)
+func _shift(up: bool) -> void: car.gears.shift(up, car.vel.dot(Vector2.from_angle(car.yaw)))
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -119,7 +120,10 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("restart"): restart()
 	elif e.is_action_pressed("view"): view = (view + 1) % 4
 	elif e.is_action_pressed("help"): _show_help()
-	elif e.is_action_pressed("quit"): get_tree().quit()
+	elif e.is_action_pressed("shift_up"): _shift(true)
+	elif e.is_action_pressed("shift_down"): _shift(false)
+	elif e.is_action_pressed("menu"): menu.pause()
+	elif e.is_action_pressed("keys"): menu.bind()
 	elif e.is_action_pressed("auto"): car.autopilot = not car.autopilot
 
 
@@ -139,7 +143,8 @@ func _process(delta: float) -> void:
 	world.shade_car(car.position, delta); world.follow(car.position); car.show_helmet(view != 0)
 	if vr: aim_mirrors()
 	else: _camera(delta); world.post(cam, car, rivals, delta)
-	_hud.text = "%d km/h   Gang %d\nRunde %s   Letzte %s   Beste %s" % [int(car.vel.length() * 3.6), car.gear, Car.clock(car.lap_time) if car.lap_on else "ab Startlinie", _t(car.last_lap), _t(car.best_lap)]
+	_dash.visible = view != 0
+	_hud.text = "Runde %s   Letzte %s   Beste %s" % [Car.clock(car.lap_time) if car.lap_on else "ab Startlinie", _t(car.last_lap), _t(car.best_lap)]
 
 
 func _t(v: float) -> String: return Car.clock(v) if v > 0.0 else "–"

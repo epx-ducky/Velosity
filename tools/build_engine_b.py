@@ -1,7 +1,7 @@
 """Motorsound "B": tiefer, rauer V12 fast nur aus der echten Aufnahme. Aufruf: python3 tools/build_engine_b.py (braucht numpy, ffmpeg)
 Liest export/unreal/audio/engine_{last,schub}_*.wav (aus build_audio.py), schreibt engine_b_* daneben und docs/audio/motor-b2.mp3.
 Kein künstlicher Zündton: nur Klangfarbe, Sättigung und Tiefbass auf den Motorordnungen 1, 1,5 und 2, die unter der Aufnahme liegen."""
-import glob, os, re, subprocess, wave
+import glob, os, re, shutil, subprocess, wave
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); A = os.path.join(ROOT, "export/unreal/audio"); SR = 48000
@@ -39,6 +39,7 @@ for kind in ("last", "schub"):
     for p in sorted(glob.glob(os.path.join(A, f"engine_{kind}_*.wav"))):
         r = int(re.search(r"_(\d+)\.wav", p)[1]); z = loop_b(read(p), r, kind == "last"); bank[kind].append((r, z)); seam.append(abs(z[0] - z[-1]) / np.percentile(np.abs(np.diff(z)), 99.9))
         with wave.open(os.path.join(A, f"engine_b_{kind}_{r:05d}.wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((z * 32767).round().astype("<i2").tobytes())
+        shutil.copy(os.path.join(A, f"engine_b_{kind}_{r:05d}.wav"), os.path.join(ROOT, "assets/audio"))      # fürs Godot-Spiel
 
 # ---------------------------------------------------------------- Hörprobe mit Handschaltung, nur aus den Loops wie im Spiel
 IDLE, RED, LIM = 4000., 9000., 9600.; GEARS = [21, 32, 43, 54, 64, 74, 84, 95]; T, dt = 26, .001; n = T * SR; q = np.arange(n) / SR

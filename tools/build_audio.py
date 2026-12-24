@@ -36,7 +36,7 @@ def save(name, x, level=None, peak=.89):
     m = np.abs(x).max()
     if m > peak: x = np.tanh(x / m * 1.1) / np.tanh(1.1) * peak if level else x * peak / m
     with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).round().astype("<i2").tobytes())
-    if not name.startswith("passby") and name != "tyre_squeal_loop_b": shutil.copy(os.path.join(OUT, name + ".wav"), GAME)
+    if not name.startswith(("passby", "engine")) and name != "tyre_squeal_loop_b": shutil.copy(os.path.join(OUT, name + ".wav"), GAME)
     return x
 
 

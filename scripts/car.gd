@@ -4,8 +4,6 @@ class_name Car extends Node3D
 signal lap_done(time: float, best: bool)
 signal bump(strength: float)
 
-const POWER := 912.0 ## W/kg
-const GEARS: Array[float] = [21.0, 32.0, 43.0, 54.0, 64.0, 74.0, 84.0, 95.0]
 const HALF_WIDTH := 1.0
 
 var track: Track
@@ -19,15 +17,20 @@ var yaw_rate := 0.0
 var s := 0.0
 var x := 0.0
 var ground := Track.ROAD
-var gear := 1
+var gears := Drivetrain.new()
 var lap_time := 0.0
 var last_lap := 0.0
 var best_lap := 0.0
 var lap_on := false
+var lap_bad := false ## Runde durch Zurücksetzen ungültig
+var lap_delta := INF ## Abstand zur Bestzeit an derselben Stelle
+var slip := false ## Räder drehen durch oder blockieren
 var hits := 0
 var jolt := 0.0 ## senkrechte Erschütterung in Metern
 
 var _half_way := false
+var _marks: PackedFloat32Array = []
+var _best_marks: PackedFloat32Array = []
 var _up := Vector3.UP
 var _spin := 0.0
 var _shake := 0.0
@@ -39,7 +42,7 @@ var _steer: Node3D
 var _steer_rest: Basis
 var _wheels: Array[Node3D] = []
 var sound := CarSound.new()
-var _screen := Label3D.new()
+var _dots := MultiMesh.new()
 
 
 func _ready() -> void:
@@ -47,14 +50,24 @@ func _ready() -> void:
 	skin = CarSkin.new(_body, night, Color(0.006, 0.030, 0.16), Color(0.80, 0.045, 0.012))
 	_steer = _body.find_child("steer"); _steer_rest = _steer.basis
 	for w: String in ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]: _wheels.append(_body.find_child(w))
-	_screen.pixel_size = 0.00016; _screen.font_size = 96; _screen.outline_size = 0; _screen.position = Vector3(0, 0.016, 0.0178)
-	_screen.modulate = Color(0.75, 1.0, 0.85); _screen.line_spacing = -18; _steer.add_child(_screen)
-	add_child(sound); bump.connect(sound.hit)
+	_dash(); add_child(sound); bump.connect(sound.hit)
+	gears.shifted.connect(sound.shift); gears.denied.connect(sound.deny)
+
+
+## Anzeige und Schaltleuchten im Lenkrad
+func _dash() -> void:
+	var vp := SubViewport.new(); vp.size = Vector2i(Dash.SIZE); vp.disable_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp); var d := Dash.new(); d.car = self; d.size = Dash.SIZE; vp.add_child(d)
+	var q := QuadMesh.new(); q.size = Vector2(0.108, 0.072); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_texture = vp.get_texture(); m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var s_ := MeshInstance3D.new(); s_.mesh = q; s_.material_override = m; s_.position = Vector3(0, 0.012, 0.0185); _steer.add_child(s_)
+	var ball := SphereMesh.new(); ball.radius = 0.0031; ball.height = 0.0036; ball.radial_segments = 16; ball.rings = 8
+	_dots.transform_format = MultiMesh.TRANSFORM_3D; _dots.use_colors = true; _dots.mesh = ball; _dots.instance_count = 21
+	for i in 21: _dots.set_instance_transform(i, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3((i - 7) * 0.0095, 0.0565, 0.0175) if i < 15 else Vector3(-0.062 if i < 18 else 0.062, 0.032 - (i % 3) * 0.013, 0.0175)))
+	var mm := MultiMeshInstance3D.new(); mm.multimesh = _dots; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/dot.gdshader"); mm.material_override = sm; _steer.add_child(mm)
 
 
 func place(at_s: float, at_x: float) -> void:
 	s = fposmod(at_s, track.length); x = at_x; vel = Vector2.ZERO; yaw_rate = 0.0; yaw = track.heading(s); _up = Vector3.UP
-	var p := track.point(s, x); position = p; _pose(1.0)
+	var p := track.point(s, x); position = p; _pose(1.0); gears.gear = 1; gears.rpm = Drivetrain.IDLE; gears.cut = 0.0; throttle = 0.0; lap_bad = false
 
 
 ## Helm des Fahrers, in der Cockpitsicht ausgeblendet
@@ -75,7 +88,7 @@ func touch(o: Rival) -> void:
 
 
 func reset() -> void:
-	place(s, clampf(x, -4.0, 4.0)); lap_on = false # Zurücksetzen macht die Runde ungültig
+	place(s, clampf(x, -4.0, 4.0)); lap_on = false; lap_bad = true # Zurücksetzen macht die Runde ungültig
 
 
 func _process(delta: float) -> void:
@@ -104,10 +117,12 @@ func _step(dt: float) -> void:
 	ground = track.surface(s, x)
 	var mu: float = [1.0, 0.95, 0.5, 0.42, 0.92][ground]; var roll: float = [0.15, 0.4, 3.0, 9.0, 0.3][ground]
 	# Längs
-	var a := throttle * minf(12.5 * mu, POWER / maxf(v, 1.0)) - 0.00117 * vl * v - signf(vl) * minf(roll, v / dt)
+	var was := gears.auto; gears.auto = was or autopilot; var tr_ := Drivetrain.TRACTION * mu
+	var a := gears.step(dt, vl, throttle, tr_) - Drivetrain.DRAG * vl * v - signf(vl) * minf(roll, v / dt); gears.auto = was
+	slip = (throttle > 0.9 and v > 1.0 and gears.gear > 0 and gears.cut <= 0.0 and Drivetrain.pull(v, gears.gear) > tr_ * 1.9) or (brake > 0.95 and v > 6.0 and (absf(steer) > 0.6 or ground > Track.KERB))
 	if brake > 0.0:
-		if vl > 0.4: a -= minf(brake * (18.0 + 0.004 * v * v) * mu, vl / dt)
-		elif throttle < 0.05 and vl > -8.0: a -= brake * 5.0 # Rückwärtsgang
+		if was and vl < 0.4 and throttle < 0.05: a -= brake * 5.0 if vl > -8.0 else 0.0 # Automatik: Bremse im Stand fährt rückwärts
+		elif v > 0.02: a -= signf(vl) * minf(brake * (18.0 + 0.004 * v * v) * mu, v / dt)
 	vl += a * dt
 	# Quer: Vollbremsung kostet etwas Seitenführung
 	var lat := Track.grip(v) * mu * (1.0 - 0.25 * brake * float(vl > 5.0))
@@ -138,14 +153,16 @@ func _hit(lim: float) -> void:
 
 func _lap(old_s: float, dt: float) -> void:
 	if lap_on: lap_time += dt
+	var mark := int(fposmod(s - track.start, track.length) / track.length * 200.0) % 200
+	if lap_on and mark == _marks.size(): _marks.append(lap_time); lap_delta = lap_time - _best_marks[mark] if _best_marks.size() == 200 else INF
 	var a := fposmod(old_s - track.start, track.length); var b := fposmod(s - track.start, track.length); var l := track.length
 	if a < l * 0.5 and b >= l * 0.5 and b < l * 0.6: _half_way = true
 	if a > l * 0.9 and b < l * 0.1:
 		if lap_on and _half_way:
 			last_lap = lap_time; var is_best := best_lap == 0.0 or lap_time < best_lap
-			if is_best: best_lap = lap_time
+			if is_best: best_lap = lap_time; _best_marks = _marks.duplicate()
 			lap_done.emit(lap_time, is_best)
-		lap_on = true; lap_time = 0.0; _half_way = false
+		lap_on = true; lap_bad = false; lap_time = 0.0; _half_way = false; _marks = [0.0]
 	elif a < l * 0.1 and b > l * 0.9: lap_on = false; _half_way = false # rückwärts über die Linie
 
 
@@ -165,15 +182,12 @@ func _pose(delta: float) -> void:
 
 
 func _feedback(delta: float) -> void:
-	var v := vel.length(); gear = GEARS.size()
-	for i in GEARS.size():
-		if v < GEARS[i]: gear = i + 1; break
-	var top := GEARS[gear - 1]; var rev := clampf(v / top, 0.28, 1.0)
-	var slip := maxf(absf(yaw_rate) / max_yaw(v) - 0.85, 0.0) * 5.0 if v > 12.0 else 0.0
-	sound.update(delta, rev, gear, throttle, v, ground, clampf(maxf(slip, (brake - 0.9) * 6.0 if v > 12.0 else 0.0), 0.0, 1.0) * float(ground == Track.ROAD))
+	var v := vel.length(); var lit := gears.dots(); var blink := gears.limiting(); var off := Color.TRANSPARENT
+	var skid := maxf(absf(yaw_rate) / max_yaw(v) - 0.85, 0.0) * 5.0 if v > 12.0 else 0.0
+	sound.update(delta, gears, throttle, v, ground, clampf(maxf(skid, (brake - 0.9) * 6.0 if v > 12.0 else 0.0), 0.0, 1.0) * float(ground == Track.ROAD))
 	skin.tail.emission_energy_multiplier = 26.0 if brake > 0.1 else 7.0
-	skin.leds.set_shader_parameter("rev", (rev - 0.55) / 0.45)
-	_screen.text = "%d   %s\n%s" % [int(v * 3.6), "R" if vel.dot(Vector2.from_angle(yaw)) < -0.5 else str(gear), clock(lap_time) if lap_on else "--:--.---"]
+	for q in 15: _dots.set_instance_color(q, Dash.dot_color(q, lit, blink))
+	for q in 3: _dots.set_instance_color(15 + q, Color(0.05, 0.25, 1.0) if slip else off); _dots.set_instance_color(18 + q, Dash.YELLOW if lap_bad or _shake > 0.05 else off)
 
 
 static func clock(t: float) -> String: return "%d:%06.3f" % [int(t / 60.0), fmod(t, 60.0)]

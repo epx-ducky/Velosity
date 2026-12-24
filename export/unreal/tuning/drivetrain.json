@@ -1,0 +1,135 @@
+{
+ "einheit": "Tempo in m/s, Drehzahl in U/min, Beschleunigung in m/s²",
+ "leistung_w_kg": 912.0,
+ "drehmoment": [
+  [
+   0.0,
+   0.15
+  ],
+  [
+   2000.0,
+   0.4
+  ],
+  [
+   4000.0,
+   0.76
+  ],
+  [
+   5000.0,
+   0.87
+  ],
+  [
+   6000.0,
+   0.95
+  ],
+  [
+   7000.0,
+   1.0
+  ],
+  [
+   8000.0,
+   1.0
+  ],
+  [
+   8600.0,
+   0.98
+  ],
+  [
+   9000.0,
+   0.95
+  ],
+  [
+   9600.0,
+   0.86
+  ],
+  [
+   10400.0,
+   0.6
+  ]
+ ],
+ "gang_tempo_bei_9600": [
+  21.0,
+  32.0,
+  43.0,
+  54.0,
+  64.0,
+  74.0,
+  84.0,
+  95.0
+ ],
+ "rueckwaerts_tempo": 10.0,
+ "leerlauf": 4000.0,
+ "roter_bereich": 9000.0,
+ "begrenzer": 9600.0,
+ "runterschalten_verweigert_ueber": 10000.0,
+ "zugunterbrechung_hoch_s": 0.06,
+ "zugunterbrechung_runter_s": 0.03,
+ "begrenzer_aussetzer_s": 0.055,
+ "reifen_beschleunigung_max": 12.5,
+ "luftwiderstand": 0.00117,
+ "schaltpunkt_regel": "Erstes gelbes Licht bei gleicher Zugkraft im nächsten Gang, spätestens 0,3 s vor dem Begrenzer",
+ "schaltpunkte": [
+  {
+   "gang": 1,
+   "gelb_ab": 7879,
+   "sekunden_bis_begrenzer": 0.33,
+   "tempo_kmh": 62
+  },
+  {
+   "gang": 2,
+   "gelb_ab": 8549,
+   "sekunden_bis_begrenzer": 0.32,
+   "tempo_kmh": 103
+  },
+  {
+   "gang": 3,
+   "gelb_ab": 8875,
+   "sekunden_bis_begrenzer": 0.32,
+   "tempo_kmh": 143
+  },
+  {
+   "gang": 4,
+   "gelb_ab": 9077,
+   "sekunden_bis_begrenzer": 0.32,
+   "tempo_kmh": 184
+  },
+  {
+   "gang": 5,
+   "gelb_ab": 9224,
+   "sekunden_bis_begrenzer": 0.32,
+   "tempo_kmh": 221
+  },
+  {
+   "gang": 6,
+   "gelb_ab": 9349,
+   "sekunden_bis_begrenzer": 0.32,
+   "tempo_kmh": 259
+  },
+  {
+   "gang": 7,
+   "gelb_ab": 9501,
+   "sekunden_bis_begrenzer": 0.32,
+   "tempo_kmh": 299
+  }
+ ],
+ "leuchten": {
+  "anzahl": 15,
+  "ab_drehzahl": 6000.0,
+  "gruen": [
+   1,
+   5
+  ],
+  "rot": [
+   6,
+   10
+  ],
+  "gelb": [
+   11,
+   15
+  ],
+  "am_begrenzer": "alle 15 blinken gelb, 10 Hz",
+  "gang_8": "kein Gelb",
+  "seite_links": "blau bei durchdrehenden oder blockierenden Rädern",
+  "seite_rechts": "gelb bei Aufprall oder ungültiger Runde"
+ }
+}
