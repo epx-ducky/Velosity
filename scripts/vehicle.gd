@@ -7,6 +7,7 @@ signal broke(what: String, at: Vector3, dv: float) ## "funken", "vorn", "hinten"
 static var P := Prefs.data("physics")
 static var H := Prefs.data("damage")
 static var harm := 1.0 ## Schadensstufe, 0 = aus
+static var mild := -INF ## bis hier zählen Schäden im Rennen nur zum Teil, Meter ab der Startlinie
 var track: Track
 var throttle := 0.0
 var brake := 0.0
@@ -141,7 +142,7 @@ func _hurt(dv: float, toward: Vector2) -> void:
 	var at := Vector3(0.9 * clampf(right_ * 2.0, -1.0, 1.0), 0.3, -2.6 if ahead > 0.35 else 2.4 if ahead < -0.35 else 0.0)
 	if dv > 1.2: broke.emit("funken", at, dv)
 	if out or harm <= 0.0: return
-	var hit: float = dv * harm * (H.heck if ahead < -0.35 else 1.0); var sum: float = hit + worn * H.merken
+	var hit: float = dv * harm * (H.start_faktor if gone < mild else 1.0) * (H.heck if ahead < -0.35 else 1.0); var sum: float = hit + worn * H.merken
 	if hit < H.fluegel_ab: return # Streifen schadet nicht
 	worn += hit - H.fluegel_ab * 0.5; var bad: float = clampf(remap(sum, H.fluegel_ab, H.aufhaengung_ab, 0.4, 1.0), 0.4, 1.0)
 	if ahead > 0.35:

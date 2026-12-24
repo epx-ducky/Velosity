@@ -41,6 +41,10 @@ func line_point(i: int) -> Vector2:
 func lane(at_s: float, off: float, wide := 0.0) -> float: return clampf(at(d.line, at_s) + off, -half + 1.35 - wide, half - 1.35 + wide) if off else at(d.line, at_s)
 
 
+## Meter von der Startlinie bis zur k-ten Kurve
+func corner_after_start(k: int) -> float: var l: Array = d.corners.map(func(c: Dictionary) -> float: return fposmod(c.s - start, length)); l.sort(); return l[mini(k, l.size()) - 1]
+
+
 ## Tempoplan einer Spur. corner und brake: Können des Fahrers, 1 = Autopilot
 func plan(off := 0.0, corner := 1.0, brake := 1.0) -> PackedFloat32Array:
 	var out := PackedFloat32Array(); out.resize(n); var ds := length / n; var way := PackedVector2Array(); way.resize(n)

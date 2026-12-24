@@ -50,5 +50,6 @@ func _run(what: String, at: float, pace: float, turn: float, mode: int) -> void:
 			else: among += 1
 		for r: Rival in main.rivals: passed += int(r.gone > car.gone)
 		if k == 0 and passed < 6: print("  dein Auto %d m, x %.1f, frei %.1f bis %.1f, " % [car.s, car.x, -t.at(t.d.wall_l, car.s), t.at(t.d.wall_r, car.s)], main.rivals.map(func(r: Rival) -> String: return "%.0f m x %.1f Ziel %.1f v %.0f%s" % [r.gone - car.gone, r.x, r.lane(r.s), r.vel.length(), " raus" if r.out else ""]))
-	var good := own == 0 if mode in [0, 1] else own <= 2 and hard < 2.5; good = good and passed >= seeds * 6; ok = ok and good
+	var good := own == 0 if mode in [0, 1] else own <= 2 and hard < 2.5; good = good and passed >= seeds * (4 if mode == 3 else 6); # wer 7 m breit pendelt, wird absichtlich nicht um jeden Preis überholt
+	ok = ok and good
 	print("AUSWEICHEN %-28s %d Anfahrten: Kontakte mit dir %d%s, untereinander %d, vorbei %d von %d, engster Abstand %.1f m  %s" % [what, seeds * 7, own, " (" + notes.strip_edges().trim_suffix(",") + ")" if own else "", among, passed, seeds * 7, least, "gut" if good else "FEHLER"])

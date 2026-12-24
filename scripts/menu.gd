@@ -144,7 +144,13 @@ func home() -> void:
 	_go("Freies Fahren", "Allein auf der Strecke, ohne Rundenziel", _start.bind("frei"), true)
 	_go("Garage", ("%d Upgrades frei: " % Tuning.points() if Tuning.points() > 1 else "") + "Auto gestalten, tunen und Werte ansehen", _garage, true)
 	_go("Einstellungen", "Tasten, Grafik, Lautstärke und Motorsound", settings, true)
-	_go("Beenden", "Spiel schließen", func() -> void: get_tree().quit(), true)
+	_go("Beenden", "Spiel schließen", func() -> void: get_tree().quit(), true); _version()
+
+
+## Klein unten rechts: welcher Stand läuft.
+func _version() -> void:
+	var l := Look.label("Version " + str(ProjectSettings.get_setting("application/config/version", "?")), Look.text, 20, Look.SOFT)
+	_page.add_child(l); l.position = _screen() - Vector2(l.get_minimum_size().x + 40.0, 54.0)
 
 
 func _garage() -> void:

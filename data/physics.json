@@ -7,6 +7,8 @@
  "drall_hinten": 4.5,
  "drall_vorn": 0.45,
  "drall_versatz": 0.3,
+ "drall_unschuldig": 0.2,
+ "drall_unschuldig_hoechstens": 0.35,
  "drall_hoechstens": 4.5,
  "reifen_giermoment": 7.0,
  "schraeglauf_grenze": 0.16,
