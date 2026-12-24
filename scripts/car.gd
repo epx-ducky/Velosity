@@ -5,6 +5,8 @@ signal lap_done(time: float, best: bool)
 
 var autopilot := false
 var gears := Drivetrain.new()
+var traction: float = Drivetrain.TRACTION
+var stop_flat := 18.0 ## Bremskraft in m/s² ohne Abtrieb
 var lap_time := 0.0
 var last_lap := 0.0
 var best_lap := 0.0
@@ -42,7 +44,7 @@ func _ready() -> void:
 	skin = CarSkin.new(_body, night, Color(0.006, 0.030, 0.16), Color(0.80, 0.045, 0.012))
 	_steer = _body.find_child("steer"); _steer_rest = _steer.basis
 	for w: String in ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]: _wheels.append(_body.find_child(w))
-	_dash(); add_child(sound); bump.connect(sound.hit)
+	Tuning.apply(self); Tuning.dress(skin, _body); _dash(); add_child(sound); bump.connect(sound.hit)
 	gears.shifted.connect(sound.shift); gears.denied.connect(sound.deny); gears.shifted.connect(func(up: bool) -> void: _pull[int(up)] = 1.0)
 	gears.auto = Prefs.get_("schaltung") == "automatik"; gears.graded.connect(func(t: String, good: bool) -> void: if Prefs.get_("schalthinweise"): note = t; note_good = good; note_t = 0.9)
 	_paddles = [_body.find_child("paddle_l"), _body.find_child("paddle_r")]
@@ -83,12 +85,12 @@ func _drive() -> void:
 
 
 func drive(dt: float, vl: float, mu: float) -> float:
-	var v := absf(vl); var was := gears.auto; gears.auto = was or autopilot and not hand or pilot.is_valid(); var tr_ := Drivetrain.TRACTION * mu
+	var v := absf(vl); var was := gears.auto; gears.auto = was or autopilot and not hand or pilot.is_valid(); var tr_ := traction * mu
 	var a := gears.step(dt, vl, throttle, tr_); gears.auto = was
-	slip = loose or (throttle > 0.9 and v > 1.0 and gears.gear > 0 and gears.cut <= 0.0 and Drivetrain.pull(v, gears.gear) > tr_ * 1.9) or (brake > 0.95 and v > 6.0 and (absf(steer) > 0.6 or ground > Track.KERB))
+	slip = loose or (throttle > 0.9 and v > 1.0 and gears.gear > 0 and gears.cut <= 0.0 and gears.force(v, gears.gear) > tr_ * 1.9) or (brake > 0.95 and v > 6.0 and (absf(steer) > 0.6 or ground > Track.KERB))
 	if brake > 0.0:
 		if was and vl < 0.4 and throttle < 0.05: a -= brake * 5.0 if vl > -8.0 else 0.0 # Automatik: Bremse im Stand fährt rückwärts
-		elif v > 0.02: a -= signf(vl) * minf(brake * (18.0 + 0.004 * v * v) * mu, v / dt)
+		elif v > 0.02: a -= signf(vl) * minf(brake * (stop_flat + 0.004 * v * v) * mu, v / dt)
 	return a
 
 

@@ -119,14 +119,20 @@ func _impulse(a: Vehicle, b: Vehicle, n: Vector2, at: Vector2) -> void:
 	var i: float = Vehicle.P.traegheit; var hard := fresh or into > 1.5 # Aufschlag, nicht Aneinanderreiben
 	var ca := ra.cross(n); var cb := rb.cross(n); var j: float = (1.0 + (Vehicle.P.rueckprall if hard else 0.0)) * into / (2.0 + (ca * ca + cb * cb) / i)
 	var t := Vector2(-n.y, n.x); var slide := rel.dot(t); var imp := n * j - t * signf(slide) * minf(absf(slide) * 0.5, j * Vehicle.P.reibung)
-	_take(a, -imp, ra, hard); _take(b, imp, rb, hard)
+	var pa := a.vel.dot(n); var pb := -b.vel.dot(n); var ga := _forgiven(a, pb > pa); var gb := _forgiven(b, pa > pb) # schuld ist, wer schneller auf den anderen zufährt
+	_take(a, -imp, ra, hard, ga); _take(b, imp, rb, hard, gb)
 	if fresh: contacts += 1; log_.append([a, b, j])
-	if fresh or j > 1.0: a.struck(j, false, ra); b.struck(j, false, rb)
+	if fresh or j > 1.0: a.struck(j * (Vehicle.H.schuld_gegner if ga else 1.0), false, ra); b.struck(j * (Vehicle.H.schuld_gegner if gb else 1.0), false, rb)
+
+
+## Dein Auto, und der andere ist schuld: weniger Schaden, nur ein Wackler statt eines Drehers
+static func _forgiven(c: Vehicle, others_fault: bool) -> bool: return others_fault and c is Car
 
 
 ## Stoß am Kontaktpunkt: hinten seitlich bricht das Heck aus, vorn schiebt das Auto eher zur Seite
-func _take(c: Vehicle, imp: Vector2, at: Vector2, hard: bool) -> void:
+func _take(c: Vehicle, imp: Vector2, at: Vector2, hard: bool, forgiven := false) -> void:
 	c.vel += imp; var f := Vector2.from_angle(c.yaw); var r := Vector2(-f.y, f.x); var lever := at.dot(f); var p := Vehicle.P
 	var turn: float = lever * imp.dot(r) * (lerpf(1.0, p.drall_hinten if lever < 0.0 else p.drall_vorn, clampf(absf(lever) / 1.7, 0.0, 1.0) * float(hard))) - at.dot(r) * imp.dot(f) * p.drall_versatz
+	if forgiven: c.yaw_rate += clampf(turn / p.traegheit * p.drall_unschuldig, -p.drall_unschuldig_hoechstens, p.drall_unschuldig_hoechstens); return # Schub bleibt, Hinterachse hält
 	c.yaw_rate = clampf(c.yaw_rate + turn / p.traegheit, -p.drall_hoechstens, p.drall_hoechstens)
 	if hard: c._kick = p.nachwirkung

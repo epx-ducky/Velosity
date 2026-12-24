@@ -3,6 +3,7 @@ class_name Rival extends Vehicle
 
 const LANES: Array[float] = [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0]
 const TICK := 1.0 / 15.0
+static var A: Dictionary = Prefs.data("drivers").abstand ## Abstände zu dir
 var who := {"name": "", "gerade": 1.0, "kurve": 1.0, "bremsen": 1.0, "linie": 0.0, "aggressiv": 0.5, "verteidigung": 0.5, "fehler": 0.0, "reaktion": 0.2}
 var rng := RandomNumberGenerator.new()
 var offset := 0.0 ## Versatz zur Ideallinie, dem das Auto gerade folgt
@@ -11,6 +12,9 @@ var mistakes := 0
 var colour := Color.GRAY ## Wagenfarbe für Karte und Tabellen
 var _plans: Array[PackedFloat32Array] = [] ## Tempoplan je Spur
 var _seen := {} ## wahrgenommenes Tempo der anderen, hinkt um die Reaktionszeit nach
+var _wild := 0.0 ## wie unruhig du gerade fährst, m/s zur Seite, klingt in Sekunden ab
+var _tight := false ## neben dir wird es eng
+var _span := Vector2.ZERO ## Bereich neben der Ideallinie, in dem du zuletzt gefahren bist, schrumpft langsam
 var _side := {} ## zuletzt gesehene Querlage der anderen, daraus ihr Zug zur Seite
 var _limit := INF
 var _clock := 0.0
@@ -64,7 +68,7 @@ func planned(at_s: float, off: float) -> float:
 	var q := clampf((off - LANES[0]) / 3.0, 0.0, LANES.size() - 1.001); var k := int(q); return lerpf(_plans[k][i], _plans[k + 1][i], q - k)
 
 
-func place(at_s: float, at_x := 0.0, v := 0.0) -> void: super(at_s, at_x, v); _dir = 1.0; _turn = -9.0; _stuck = 0.0; aim = who.linie; offset = aim; _seen.clear(); _side.clear(); _limit = INF; _slip_t = 0.0; _held = 0.0; _shoulder = 0.0; show_pose(1.0)
+func place(at_s: float, at_x := 0.0, v := 0.0) -> void: super(at_s, at_x, v); _dir = 1.0; _turn = -9.0; _stuck = 0.0; aim = who.linie; offset = aim; _seen.clear(); _side.clear(); _limit = INF; _wild = 0.0; _tight = false; _slip_t = 0.0; _held = 0.0; _shoulder = 0.0; show_pose(1.0)
 
 
 func mend() -> void: super(); skin.wounds(self, _wheels)
@@ -88,7 +92,7 @@ func _think(dt: float) -> void:
 	_dir = 1.0; _turn = -9.0; _clock -= dt; _slip_t -= dt; _held -= dt
 	if _clock <= 0.0: _clock += TICK; _look()
 	if absf(x - lane(s)) > 1.8: offset = clampf(x - track.at(track.d.line, s), -11.0, 11.0) # aus der Bahn geraten: sanft zurück statt quer
-	offset = move_toward(offset, aim, dt * clampf(v * 0.12, 0.8, 5.0)) # seitlich höchstens 5 m/s
+	offset = move_toward(offset, aim, dt * clampf(v * 0.12, 0.8, 5.0) * (1.5 if _tight else 1.0)) # seitlich höchstens 5 m/s, neben dir schneller ausweichen
 	var want := planned(s, offset)
 	if _slip_t > 1.4: want *= 1.10 # zu spät gebremst
 	elif _slip_t > 0.0: want *= 0.92
@@ -98,17 +102,18 @@ func _think(dt: float) -> void:
 
 ## Umschauen, Spur wählen, Tempo begrenzen
 func _look() -> void:
-	var v := vel.length(); var me := x - track.at(track.d.line, s); var free := planned(s + v * 0.5, who.linie); var pushed := false; var others: Array = []; _limit = INF; var block := false
+	var v := vel.length(); var me := x - track.at(track.d.line, s); var free := planned(s + v * 0.5, who.linie); var pushed := false; var others: Array = []; _limit = INF; var block := false; _tight = false
 	for c in field.cars if field else []:
 		if c == self: continue
 		var gap := wrapf(c.s - s, -track.length * 0.5, track.length * 0.5)
 		if gap < -45.0 or gap > 230.0: _seen.erase(c); _side.erase(c); continue
-		var real: float = c.vel.dot(Vector2.from_angle(track.heading(c.s))); var cv: float = lerpf(_seen.get(c, real), real, 1.0 - exp(-TICK / who.reaktion)); _seen[c] = cv
+		var you: bool = c is Car; var real: float = c.vel.dot(Vector2.from_angle(track.heading(c.s))); var cv: float = real if you else lerpf(_seen.get(c, real), real, 1.0 - exp(-TICK / who.reaktion)); _seen[c] = cv
 		var turned: bool = c.loose or absf(angle_difference(c.yaw, track.heading(c.s))) > 0.5
 		block = block or gap > -15.0 and (turned or cv < 12.0)
-		var d: float = c.x - track.at(track.d.line, c.s); var drift := clampf((d - float(_side.get(c, d))) / TICK * 0.8, -4.0, 4.0); _side[c] = d
+		var d: float = c.x - track.at(track.d.line, c.s); var pull_ := (d - float(_side.get(c, d))) / TICK; var drift := clampf(pull_ * 0.8, -4.0, 4.0); _side[c] = d
+		if you: _wild = clampf(maxf(absf(pull_) - 0.5, _wild - TICK * 0.6), 0.0, 4.0); _span = Vector2(minf(_span.x + TICK * A.vergessen, d), maxf(_span.y - TICK * A.vergessen, d)) if _side.has(c) and _seen.has(c) else Vector2(d, d)
 		var extra := clampf(track.half - 1.35 + _shoulder + absf(c.x) - c.reach() - 1.85 + 0.4 * who.aggressiv, -0.3, 0.9) # Vorsicht vor Stehenden, aber nie mehr als die Straße hergibt
-		others.append([gap, cv, d, c.reach() + (extra if turned or cv < 12.0 else 0.0), turned, d + drift])
+		others.append([gap, cv, d, c.reach() + (extra if turned or cv < 12.0 else 0.0), turned, d + drift, A.seite + A.seite_unruhig * _wild if you and cv >= 4.0 else 0.0]) # stehst du, gilt die Vorsicht vor Stehenden, sonst kommt keiner vorbei
 		if gap < -5.0 and gap > -4.0 - v * 0.6 and absf(c.x - x) < 5.0: pushed = true
 	_shoulder = 1.4 if block and track.half < 7.0 else move_toward(_shoulder, 0.0, TICK * 1.5); _err(v, pushed); _defend(v, others)
 	var best := aim; var least := INF; var room: float = 0.75 - 0.4 * who.aggressiv
@@ -119,22 +124,30 @@ func _look() -> void:
 		if _slip_t > 0.6: cost += absf(o - _wide) * 0.5
 		for q: Array in others: cost += _clash(o, me, v, free, q, room)
 		if cost < least: least = cost; best = o
-	aim = best
-	for q: Array in others: _brake_for(q, me, v, room)
+	aim = best; var dense := others.any(func(q: Array) -> bool: return q[6] > 0.0 and q[0] > 0.0 and q[0] < A.pulk)
+	for q: Array in others:
+		_brake_for(q, me, v, room)
+		if dense and q[6] == 0.0 and q[0] > 0.0 and q[0] < A.pulk and minf(absf(me - q[2]), _apart(s + q[0], offset, q)) < 1.2 + q[3]: _hold(q[0], maxf(q[1], 0.0), v) # im Pulk hinter dir keinen in dich hineinschieben
 
 
 ## Seitlicher Abstand zweier Spuren an einer Stelle, auch wenn der andere weiter zur Seite zieht
 func _apart(at_s: float, o: float, q: Array) -> float:
-	var a := track.lane(at_s, o, _shoulder); var from := track.lane(at_s, q[2], _shoulder); var to := track.lane(at_s, q[5], _shoulder); return maxf(maxf(minf(from, to) - a, a - maxf(from, to)), 0.0)
+	var lo := minf(q[2], q[5]); var hi := maxf(q[2], q[5])
+	if q[6] > 0.0 and q[0] > A.neben: lo = minf(lo, _span.x); hi = maxf(hi, _span.y) # hinter dir: überall dort kannst du gleich wieder sein
+	var a := track.lane(at_s, o, _shoulder); return maxf(maxf(track.lane(at_s, lo, _shoulder) - a, a - track.lane(at_s, hi, _shoulder)), 0.0)
 
 
 ## Kosten einer Spur gegenüber einem anderen Auto
 func _clash(o: float, me: float, v: float, free: float, q: Array, room: float) -> float:
-	var gap: float = q[0]; var cv: float = q[1]; var need: float = 1.0 + q[3] + room; var near := INF
+	var gap: float = q[0]; var cv: float = q[1]; var need: float = 1.0 + q[3] + room + q[6]; var near := INF
 	if gap > -7.5 and gap < 7.5: # nebeneinander: Platz lassen, auch vorn in der Kurve, und nicht durch den anderen hindurch
+		if q[6] > 0.0: # bei dir zählt der Platz jetzt mehr als der am Ende der Kurve
+			var sum := 0.0; for w: Vector2 in [Vector2(0.0, 1.8), Vector2(0.4, 1.2), Vector2(1.0, 0.5), Vector2(1.7, 0.25)]: var a := _apart(s + v * w.x, o, q); sum += w.y * (3.5 + (need - a) * 3.0) if a < need else 0.0
+			return sum + (20.0 if (o - q[2]) * (me - q[2]) < 0.0 else 0.0)
 		for t: float in [0.0, 0.5, 1.1, 1.8]: near = minf(near, _apart(s + v * t, o, q))
 		return (12.0 + (need - near) * 4.0 if near < need else 0.0) + (20.0 if (o - q[2]) * (me - q[2]) < 0.0 else 0.0)
 	if gap < 0.0: # schneller Verfolger: nicht vor die Nase ziehen
+		if q[6] > 0.0: return 9.0 if -gap < 8.0 + cv * A.einscheren and absf(o - q[2]) < need and absf(me - q[2]) > absf(o - q[2]) + 0.2 else 0.0
 		var soon := (-gap - 7.5) / maxf(cv - v, 0.1)
 		return 5.0 if soon < 1.2 and absf(o - q[2]) < need and absf(me - q[2]) > need - 0.4 else 0.0
 	var pull := maxf(maxf(v, minf(free, v + 6.0)) - cv, 0.0); var tc := (gap - 7.0) / maxf(pull, 0.1)
@@ -148,6 +161,7 @@ func _clash(o: float, me: float, v: float, free: float, q: Array, room: float) -
 ## Bremsen, wenn ein Auto voraus nicht rechtzeitig umfahren ist
 func _brake_for(q: Array, me: float, v: float, room: float) -> void:
 	var gap: float = q[0] - 6.6; var need: float = 0.75 + q[3] + room * 0.5; var cv: float = maxf(q[1], 0.0)
+	if q[6] > 0.0: _keep(q, me, v); return
 	if q[0] < 0.0: return
 	if q[0] < 7.0: # Nase schon neben dem Heck: nur bei zu wenig Platz nachgeben
 		if absf(me - q[2]) < need and absf(aim - q[2]) < need + 0.3: _limit = minf(_limit, cv - 2.0)
@@ -158,6 +172,29 @@ func _brake_for(q: Array, me: float, v: float, room: float) -> void:
 	if clear < tc: return
 	var left: float = gap - 2.0 - v * 0.08 + who.aggressiv # unter dem Mindestabstand langsamer werden als der Vordermann
 	_limit = minf(_limit, sqrt(cv * cv + 2.0 * (10.0 + 3.0 * who.bremsen) * left) if left > 0.0 else maxf(cv + left * 1.2, 0.0))
+
+
+## Abstand zu dir: so schnell, dass es auch reicht, wenn du sofort voll bremst. Vorbei geht es nur mit freier Spur und begrenztem Tempoüberschuss.
+func _keep(q: Array, me: float, v: float) -> void:
+	var gap: float = q[0]; var cv: float = maxf(q[1], 0.0); var need: float = 1.0 + q[3] + 0.25 + q[6] * 0.7; var now := absf(me - q[2]); var ahead := s + maxf(gap, 0.0)
+	var soon := minf(_apart(ahead, offset, q), _apart(s + v * 0.6, offset, q)); var goal := _apart(ahead, aim, q); var free := minf(now, soon)
+	if gap < -A.neben or gap < -2.0 and now >= 2.0: return
+	if gap < A.neben: # daneben: Platz lassen, auch am Ende der Kurve, sonst zurückfallen
+		if gap > -1.5: soon = minf(soon, minf(_apart(s + v * 1.2, offset, q), _apart(s + v * 1.8, offset, q)) + 0.3)
+		_tight = now < need
+		if minf(now, soon) < need: _limit = minf(_limit, cv - A.nachgeben * (1.6 if now < need - 0.3 else 1.0))
+		elif free < need + A.luft: _limit = minf(_limit, maxf(cv + A.ueberschuss - A.ueberschuss_unruhig * _wild, 5.0))
+		return
+	if free >= need and goal >= need: # freie Spur
+		if free < need + A.luft: _limit = minf(_limit, sqrt(pow(maxf(cv + A.ueberschuss - A.ueberschuss_unruhig * _wild, 5.0), 2.0) + 16.0 * maxf(gap - 14.0, 0.0)))
+		return
+	_hold(gap, cv, v)
+
+
+## Höchstens so schnell, dass es hinter einem Auto reicht, das sofort voll bremst
+func _hold(gap: float, cv: float, v: float) -> void:
+	var mine: float = (17.5 + 0.0038 * v * v) * minf(tyres.grip(), 1.0); var yours := 18.0 + 0.004 * cv * cv; var room: float = gap - 5.9 - A.reserve + cv * cv / (2.0 * yours); var t: float = A.reaktion
+	_limit = minf(_limit, mine * (sqrt(t * t + 2.0 * room / mine) - t) if room > 0.0 else 0.0)
 
 
 ## Fahrfehler: vor einer Bremszone verschätzt, unter Druck öfter

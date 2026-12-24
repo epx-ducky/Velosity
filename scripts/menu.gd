@@ -14,6 +14,8 @@ const LEVELS := {"leicht": "Leicht", "mittel": "Mittel", "schwer": "Schwer"}
 const GRAPHICS := {"ultra": "Ultra", "hoch": "Hoch", "mittel": "Mittel"}
 const GREY := Color(0.62, 0.67, 0.75)
 var car: Car
+var world: Node3D ## Strecke, in der Garage ausgeblendet
+var garage := GarageMenu.new(self)
 var hud: CanvasLayer ## Anzeigen der Fahrt, weg solange das Menü offen ist
 var stage := Callable() ## führt im Hauptmenü die Kamera ums Auto
 var shot := "start" ## gewünschte Kameraeinstellung
@@ -30,6 +32,7 @@ var _dim := ColorRect.new()
 var _page := Control.new()
 var _list := VBoxContainer.new()
 var _side := Control.new()
+var _sub: Label ## Zeile unter der Überschrift
 var _hint := Look.label("", Look.text, 25, Look.SOFT)
 var _keys := Look.label("", Look.strong, 20, Look.SOFT)
 var _wipe := Control.new()
@@ -69,7 +72,7 @@ func _open(title: String, sub: String, back: Callable, top := 250.0) -> void:
 	var fresh := title != str(_page.get_meta("titel", "")); _page.set_meta("titel", title); binding = -1; _back = back; _clear(); _hint.text = ""; _dim.visible = not at_home; _show(true)
 	var logo := title == ""; var mark := Control.new(); mark.position = Vector2(96, 92); _page.add_child(mark); mark.draw.connect(func() -> void: Look.slab(mark, Rect2(0, 0, 40, 92 if logo else 64), Look.ACCENT); Look.slab(mark, Rect2(30, 0, 27, 92 if logo else 64), Color(Look.ACCENT, 0.45)))
 	var h := Look.label("VELOSITY" if logo else title.to_upper(), Look.bold, 118 if logo else 78); h.position = Vector2(164, 66 if logo else 76); _page.add_child(h)
-	var s := Look.label(sub, Look.text, 27, Look.SOFT); s.position = Vector2(170 if logo else 168, 198 if logo else 166); _page.add_child(s)
+	var s := Look.label(sub, Look.text, 27, Look.SOFT); _sub = s; s.position = Vector2(170 if logo else 168, 198 if logo else 166); _page.add_child(s)
 	_list.size = Vector2.ZERO; _list.position = Vector2(96, top); _page.add_child(_list); _side.set_anchors_preset(Control.PRESET_FULL_RECT); _side.mouse_filter = Control.MOUSE_FILTER_IGNORE; _page.add_child(_side)
 	var foot := Vector2(100, _screen().y); _hint.position = foot - Vector2(0, 104); _page.add_child(_hint); _keys.position = foot - Vector2(0, 58); _page.add_child(_keys); _show_keys()
 	if fresh:
@@ -139,9 +142,19 @@ func home() -> void:
 	at_home = true; shot = "start"; driver = -1; _open("", "Vollgas durch die Nacht", Callable(), 268.0)
 	_go("Rennen", "Runden, Gegner und Strecke wählen, dann ab in die Startaufstellung", race, true).grab_focus()
 	_go("Freies Fahren", "Allein auf der Strecke, ohne Rundenziel", _start.bind("frei"), true)
-	_later("Garage", "Auto gestalten und tunen: kommt noch", true)
+	_go("Garage", ("%d Upgrades frei: " % Tuning.points() if Tuning.points() > 1 else "") + "Auto gestalten, tunen und Werte ansehen", _garage, true)
 	_go("Einstellungen", "Tasten, Grafik, Lautstärke und Motorsound", settings, true)
-	_go("Beenden", "Spiel schließen", func() -> void: get_tree().quit(), true)
+	_go("Beenden", "Spiel schließen", func() -> void: get_tree().quit(), true); _version()
+
+
+## Klein unten rechts: welcher Stand läuft.
+func _version() -> void:
+	var l := Look.label("Version " + str(ProjectSettings.get_setting("application/config/version", "?")), Look.text, 20, Look.SOFT)
+	_page.add_child(l); l.position = _screen() - Vector2(l.get_minimum_size().x + 40.0, 54.0)
+
+
+func _garage() -> void:
+	if absf(_wipe_x) >= 1.0: _cut(garage.enter)
 
 
 func _start(kind: String) -> void:
@@ -235,6 +248,9 @@ func result(rows: Array, sub: String) -> void:
 	at_home = false; var me := 1
 	for r: Array in rows: if r[3]: me = r[0]
 	_open("Platz %d" % me, sub, Callable(), 224.0); _go("Noch einmal", "Gleiches Rennen, neue Startaufstellung", func() -> void: _cut(func() -> void: close(); restart.emit(); _page.visible = false), true).grab_focus()
+	if Tuning.fresh:
+		_go("In die Garage", "Rennen gewonnen: %d neue Upgrades für dein Auto" % Tuning.fresh, func() -> void: Tuning.fresh = 0; _cut(func() -> void: leave.emit(); home(); garage.enter()), true).lead = true
+		var w := Look.label("SIEG!  +%d UPGRADES" % Tuning.fresh, Look.semi, 40, Look.ACCENT); w.position = Vector2(100, _screen().y - 172); _page.add_child(w)
 	_go("Hauptmenü", "Zurück zum Anfang", func() -> void: _cut(func() -> void: leave.emit(); home()), true, "back")
 	var p := Control.new(); p.position = Vector2(_screen().x - 96 - 660, 224); _side.add_child(p); p.draw.connect(func() -> void:
 		for i in rows.size():
@@ -250,7 +266,7 @@ func _preview() -> void:
 
 func _process(delta: float) -> void:
 	if absf(_wipe_x) < 1.0 or _wipe_x == 2.0: _wipe.queue_redraw()
-	if at_home and visible and stage: stage.call(delta)
+	if at_home and visible and stage: (garage.room.advance if garage.open else stage).call(delta)
 	if not is_instance_valid(_demo): return
 	_demo_t += delta; var on := _demo_t < 1.9; _demo_g.rpm = clampf(5200.0 + 2300.0 * _demo_t, 5200.0, 9500.0) if on else 9500.0 - 2600.0 * (_demo_t - 1.9)
 	_demo.update(delta, _demo_g, 1.0 if on else 0.0, 0.0, Track.ROAD, 0.0)

@@ -8,6 +8,7 @@ var mats: Array[ShaderMaterial] = []
 var tyre: ShaderMaterial
 var leds := ShaderMaterial.new()
 var tail := StandardMaterial3D.new()
+var named := {} ## Material je Oberfläche
 var tint: Array[Color] = [] ## Grundfarbe und Akzent, für abgerissene Teile
 
 
@@ -16,9 +17,9 @@ func _init(root: Node, night: bool, base: Color, accent: Color) -> void:
 	for k: String in KINDS:
 		var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("kind", KINDS[k]); m.set_shader_parameter("night", float(night)); for q: String in World.car_light: m.set_shader_parameter(q, World.car_light[q])
 		m.set_shader_parameter("base", Vector3(base.r, base.g, base.b)); m.set_shader_parameter("accent", Vector3(accent.r, accent.g, accent.b))
-		for t: String in ["livery", "livery_n", "detail"]: m.set_shader_parameter(t, load(GEN + t + ".png"))
+		for t: String in ["livery", "livery_n", "detail", "logos"]: m.set_shader_parameter(t, load(GEN + t + ".png"))
 		m.set_shader_parameter("tyre_tex", load(GEN + "tyre.png")); made[k] = m; mats.append(m)
-	tyre = made.tyre; leds.shader = load("res://shaders/led.gdshader"); made["led"] = leds
+	named = made; tyre = made.tyre; leds.shader = load("res://shaders/led.gdshader"); made["led"] = leds
 	tail.albedo_color = Color(0.2, 0.0, 0.0); tail.emission_enabled = true; tail.emission = Color(1, 0.02, 0.01); tail.emission_energy_multiplier = 9.0; made["tail"] = tail
 	var scr := StandardMaterial3D.new(); scr.albedo_color = Color(0.004, 0.005, 0.008); scr.roughness = 0.15; made["screen"] = scr
 	for n: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):

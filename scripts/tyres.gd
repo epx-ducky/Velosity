@@ -5,6 +5,8 @@ static var D := Prefs.data("tyres")
 var heat := [0.0, 0.0, 0.0, 0.0]
 var wear := [0.0, 0.0, 0.0, 0.0] ## 0 neu, 1 abgefahren
 var kind := "mittel"
+var bite := 1.0 ## dasselbe beim Beschleunigen
+var firm := 1.0 ## Halt des Autos gegenüber dem Startwagen: mehr Halt belastet den Gummi nicht zusätzlich
 var _span := INF ## Meter, die der Satz bei normaler Fahrt hält
 
 
@@ -40,7 +42,7 @@ func grip() -> float:
 ## Heißer Gummi nimmt weniger Wärme auf, dadurch pendelt sich die Temperatur ein.
 ## lat: Querbeschleunigung (plus = Rechtskurve), a: Antrieb oder Bremse, beides in m/s²
 func step(dt: float, v: float, lat: float, a: float, slide: bool) -> void:
-	var most := Track.grip(v); var work := v / 50.0; var u := clampf(lat / most, -1.2, 1.2); var push: float = (maxf(a, 0.0) / Drivetrain.TRACTION) ** 2; var stop := minf(maxf(-a, 0.0) / (18.0 + 0.004 * v * v), 1.0) ** 2
+	var most := Track.grip(v) * firm; var work := v / 50.0; var u := clampf(lat / most, -1.2, 1.2); var push: float = (maxf(a, 0.0) / (Drivetrain.TRACTION * bite)) ** 2; var stop := minf(maxf(-a, 0.0) / (18.0 + 0.004 * v * v), 1.0) ** 2
 	for i in 4:
 		var outer := 0.5 + 0.35 * u * (1.0 if i % 2 == 0 else -1.0)
 		var q: float = D.rollen + D.kurve * u * u * most / 20.0 * outer * 2.0 + (D.bremse_vorn * stop if i < 2 else D.bremse_hinten * stop + D.antrieb * push) + (D.rutschen if slide else 0.0)

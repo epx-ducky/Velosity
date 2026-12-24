@@ -11,6 +11,13 @@ uniform sampler2D rear : source_color, repeat_disable, filter_linear; // Rücksp
 uniform float has_rear = 0.0;
 uniform vec3 base = vec3(0.004, 0.016, 0.075);
 uniform vec3 accent = vec3(0.80, 0.045, 0.012);
+uniform sampler2D logos : repeat_disable, filter_linear_mipmap_anisotropic; // R Sponsoren, G die 07
+uniform vec3 trim = vec3(0.74); // Schrift und Linien
+uniform float own = 0.0; // 1 = Lack aus der Garage
+uniform int finish = 1; // 0 Glanz, 1 Metallic, 2 Matt, 3 Chrom
+uniform int design = 0; // 0 Streifen, 1 Blitz, 2 Verlauf, 3 Karo, 4 Einfarbig
+uniform vec3 tint = vec3(0.014); // Halo
+uniform float tinted = 0.0;
 uniform float night = 0.0;
 uniform float sunlit = 0.0;
 uniform float dusk = 0.0; // 1 = heller Dämmerungshimmel
@@ -58,6 +65,18 @@ vec3 surround(vec3 r, float soft) {
 	return c;
 }
 
+// Muster der Garage im Raum des Autos, dadurch passt es über alle Kanten. x = Akzent, y = Linie
+vec2 pattern(vec3 p, float w) {
+	if (design == 1) {
+		float t = p.z + p.y * 0.9 + (abs(fract(p.y * 3.3 + abs(p.x) * 1.7) - 0.5) - 0.25) * 0.62; vec2 o = vec2(0.0);
+		for (int i = 0; i < 4; i++) { vec2 b = i == 0 ? vec2(-2.35, 0.24) : i == 1 ? vec2(-0.62, 0.15) : i == 2 ? vec2(0.62, 0.34) : vec2(2.55, 0.42); float d = abs(t - b.x) - b.y; o = max(o, vec2(1.0 - smoothstep(-w, w, d), 1.0 - smoothstep(-w, w, abs(d - 0.028) - 0.010))); }
+		return o;
+	}
+	if (design == 2) return vec2(smoothstep(0.9, -2.3, p.z + 0.15 * sin(p.y * 3.0)), 0.0);
+	if (design == 3) { vec2 q = vec2(p.z, p.y + abs(p.x) * 0.9) / 0.11; vec2 k = clamp((abs(fract(q * 0.5) - 0.5) - 0.25) * 2.0 / max(w / 0.11, 0.001), -0.5, 0.5); float c = 0.5 - 2.0 * k.x * k.y; float r = step(0.35, p.z) + step(p.z, -2.15); return vec2(c * min(r, 1.0), (1.0 - smoothstep(-w, w, abs(p.z - 0.335) - 0.014)) + (1.0 - smoothstep(-w, w, abs(p.z + 2.135) - 0.014))); }
+	return vec2(0.0);
+}
+
 vec3 bump(vec3 n, vec3 g) { return normalize(n - (g - n * dot(g, n))); }
 
 void fragment() {
@@ -69,11 +88,16 @@ void fragment() {
 		vec3 l = to_lin(texture(livery, t).rgb); vec4 q = texture(livery_n, t);
 		float white = smoothstep(0.25, 0.6, min(l.r, min(l.g, l.b))); float red = smoothstep(0.12, 0.45, l.r - l.b); 
 		if (COLOR.r > 0.4 || plain > 0.5 && side && abs(lp.z - 1.72) < 0.17 && abs(lp.y - 0.785) < 0.085) { red = 1.0; white = 0.0; }
-		c = mix(mix(base, accent, red), vec3(0.74), white);
+		if (own > 0.5) {
+			vec2 lg = texture(logos, t).rg; if (design == 0) { red = max(red, smoothstep(0.2, 0.6, lg.g)); white = max(white * (1.0 - smoothstep(0.2, 0.6, lg.g)), lg.r); }
+			else { vec2 k = pattern(lp, px * 0.7 + 0.0005); red = max(k.x, design == 4 ? 0.0 : step(0.4, COLOR.r)); white = max(k.y * step(COLOR.r, 0.4), lg.r); }
+		}
+		c = mix(mix(base, accent, red), trim, white);
 		vec2 g = (q.rg * 2.0 - 1.0) * 0.9; n = side ? bump(n, vec3(0.0, -g.y, g.x)) : bump(n, vec3(g.y, 0.0, g.x));
-		float gap = smoothstep(0.1, 0.9, q.a); float dirt = q.b * smoothstep(0.75, 0.1, lp.y) * 0.55 + 0.05 * q.b;
-		metal = 0.9 * (1.0 - white) * (1.0 - red * 0.55); rough = 0.30; coat = 1.0 - gap * 0.9 - dirt * 0.5;
-		float fl = clamp(1.0 - px * 900.0, 0.0, 1.0); vec3 id = floor(lp * 1400.0); vec3 fk = vec3(h31(id), h31(id + 7.0), h31(id + 13.0)) - 0.5;
+		float gap = smoothstep(0.1, 0.9, q.a); float dirt = q.b * smoothstep(0.75, 0.1, lp.y) * 0.55 + 0.05 * q.b; if (own > 0.5 && finish == 3) dirt *= 0.15;
+		metal = 0.9 * (1.0 - white) * (1.0 - red * 0.55); rough = 0.30; coat = 1.0 - gap * 0.9 - dirt * 0.5; float flake = 1.0;
+		if (own > 0.5 && finish != 1) { flake = 0.0; if (finish == 0) metal = 0.0; else if (finish == 2) { metal = 0.15 * (1.0 - white); rough = 0.62; coat = 0.0; spec = 0.35; } else { metal = 0.72 * (1.0 - white); rough = 0.10; coat *= 0.4; c = mix(sqrt(c) * 0.85 + 0.04, c, white); } }
+		float fl = flake * clamp(1.0 - px * 900.0, 0.0, 1.0); vec3 id = floor(lp * 1400.0); vec3 fk = vec3(h31(id), h31(id + 7.0), h31(id + 13.0)) - 0.5;
 		n = normalize(n + fk * 0.35 * fl * (1.0 - white)); c *= 1.0 - 0.75 * gap;
 		c = mix(c, vec3(0.05, 0.046, 0.042), clamp(dirt, 0.0, 1.0) * 0.5); rough = mix(rough, 0.8, dirt * 0.6); metal *= 1.0 - dirt; ao *= 1.0 - gap * 0.6;
 	} else if (kind == CARBON) {
@@ -109,7 +133,7 @@ void fragment() {
 	} else if (kind == MIRROR) { c = vec3(0.7); metal = 1.0; rough = 0.04;
 	} else if (kind == HUB) { c = mix(base, vec3(0.02), 0.5); metal = 0.7; rough = 0.35; coat = 0.8; float r = length(lp.yz); c = mix(c, accent, smoothstep(0.002, 0.0, abs(r - 0.19) - 0.006));
 	} else if (kind == RUBBER) { rough = 0.75; spec = 0.35; n = bump(n, vec3(h21(floor(uv * 1500.0)) - 0.5) * 0.2 * clamp(1.0 - px * 900.0, 0.0, 1.0));
-	} else { rough = 0.34; coat = 0.5; c = max(c, vec3(0.014)); emi = c * 0.05 * smoothstep(0.25, 0.5, max(c.r, max(c.g, c.b))); /* Knöpfe leuchten schwach */ n = normalize(n + (vec3(h31(floor(lp * 700.0)), h31(floor(lp * 700.0) + 3.0), h31(floor(lp * 700.0) + 9.0)) - 0.5) * 0.03 * clamp(1.0 - px * 500.0, 0.0, 1.0)); }
+	} else { rough = 0.34; coat = 0.5; c = max(c, vec3(0.014)); if (tinted > 0.5) { c = tint; coat = 1.0; } emi = c * 0.05 * smoothstep(0.25, 0.5, max(c.r, max(c.g, c.b))); /* Knöpfe leuchten schwach */ n = normalize(n + (vec3(h31(floor(lp * 700.0)), h31(floor(lp * 700.0) + 3.0), h31(floor(lp * 700.0) + 9.0)) - 0.5) * 0.03 * clamp(1.0 - px * 500.0, 0.0, 1.0)); }
 	vec3 nw = normalize(mat3(MODEL_MATRIX) * n); vec3 v = normalize(CAMERA_POSITION_WORLD - wpos); 
 	vec3 smooth_n = normalize(mix(nw, normalize(wn), kind == PAINT || kind == HELMET ? 0.93 : 0.4)); if (!FRONT_FACING) { nw = -nw; smooth_n = -smooth_n; }
 	float occ = clamp(ao * 1.6, 0.0, 1.0); float nv = clamp(dot(smooth_n, v), 0.0, 1.0); float fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0);

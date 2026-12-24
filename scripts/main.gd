@@ -32,6 +32,7 @@ var _fade: Tween
 var _layer := CanvasLayer.new()
 var mode := "rennen" ## "rennen" oder "frei"
 var laps := 0 ## Rennrunden, 0 = ohne Ziel
+var _helped := false ## Autopilot war in diesem Rennen an, der Sieg zählt dann nicht
 var _timed := false ## Rennen aus dem Menü mit Ziel
 var _clock := 0.0 ## Rennzeit seit dem Losfahren
 var _finish := {} ## Auto -> Zeit im Ziel
@@ -79,7 +80,7 @@ func _ready() -> void:
 	_note.add_theme_font_size_override("font_size", 40); _note.add_theme_constant_override("outline_size", 10); _note.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	if not vr and not quest and not "--test" in " ".join(_args) and Engine.get_write_movie_path() == "": Prefs.screen(get_window())
 	world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels()
-	menu.car = car; menu.stage = _showcase; menu.hud = null if vr else _layer; add_child(menu); menu.begin.connect(begin); menu.leave.connect(_to_menu); menu.other_track.connect(func() -> void: back = true; get_tree().reload_current_scene()); menu.look_changed.connect(func() -> void: world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels())
+	menu.car = car; menu.world = world; menu.stage = _showcase; menu.hud = null if vr else _layer; add_child(menu); menu.begin.connect(begin); menu.leave.connect(_to_menu); menu.other_track.connect(func() -> void: back = true; get_tree().reload_current_scene()); menu.look_changed.connect(func() -> void: world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels())
 	menu.restart.connect(restart); menu.level_changed.connect(_strength); menu.keys_changed.connect(_show_help); Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	if not vr and not quest and not "--autopilot" in _args and not "--test" in " ".join(_args): _to_menu(); (menu.race if back else menu.home).call(); back = false
 	for a in _args:
@@ -136,7 +137,7 @@ func _strength() -> void:
 	for a in _args:
 		if a.begins_with("--seed="): seed_ = int(a.get_slice("=", 1))
 		if a.begins_with("--staerke="): level = a.get_slice("=", 1)
-	for r in rivals: r.drive_as(r.who, Prefs.data("drivers").staerke[level], seed_)
+	for i in rivals.size(): rivals[i].grip_k = 1.0 + Tuning.D.gegner.halt * Tuning.season(); rivals[i].drive_as(Tuning.rival(Prefs.data("drivers").fahrer[i]), Prefs.data("drivers").staerke[level], seed_) # mit jedem Sieg etwas stärker
 
 
 ## Startplätze hinter der Linie, versetzt links und rechts. Platz 0 steht vorn.
@@ -148,11 +149,11 @@ func _slot(c: Vehicle, i: int) -> void:
 func _grid() -> void:
 	for i in rivals.size(): _slot(rivals[i], i); rivals[i].go = false; rivals[i].offset = rivals[i].x - track.at(track.d.line, rivals[i].s)
 	_slot(car, rivals.size()); form.stop(); pit.stop()
-	wreck.clear(); car.mend(); Vehicle.harm = Vehicle.H.stufe[Prefs.get_("schaden")]
+	wreck.clear(); car.mend(); Vehicle.harm = Vehicle.H.stufe[Prefs.get_("schaden")]; Vehicle.mild = track.corner_after_start(int(Vehicle.H.start_bis_kurve)) + 60.0 if mode == "rennen" else -INF
 	for r in rivals: r.mend()
 
 
-func restart() -> void: laps = int(Prefs.get_("runden")) if _timed else 0; _field(mode == "rennen"); _grid();  car.lap_on = false; _clock = 0.0; _finish.clear(); _strength(); car.autopilot = car.autopilot and mode != "rennen" or "--autopilot" in _args; _formation()
+func restart() -> void: laps = int(Prefs.get_("runden")) if _timed else 0; _field(mode == "rennen"); _grid();  car.lap_on = false; _clock = 0.0; _helped = false; Tuning.fresh = 0; _finish.clear(); _strength(); car.autopilot = car.autopilot and mode != "rennen" or "--autopilot" in _args; _formation()
 
 
 ## Rennen aus dem Menü: Aufwärmrunde oder gleich die Ampel. Freies Fahren beginnt mit kalten Reifen.
@@ -197,6 +198,7 @@ func _showcase(delta: float) -> void:
 ## Rennzeit, Zieldurchfahrt und Ergebnis
 func _race(delta: float) -> void:
 	if form.phase in ["runde", "ampel"]: return
+	_helped = _helped or car.autopilot
 	if _clock > 0.0 or form.phase == "los" or car.vel.length() > 1.0: _clock += delta
 	for c in field.cars:
 		if not _finish.has(c) and c.gone >= laps * track.length: _finish[c] = _clock + c.penalty
@@ -206,6 +208,7 @@ func _race(delta: float) -> void:
 		var c := list[i]; var t: String = "Ausgefallen" if c.out else "+%d m" % maxi(1, int(car.gone - c.gone)) if not _finish.has(c) else Car.clock(_finish[c]) if i == 0 else "+%.1f s" % (_finish[c] - _finish[list[0]]); rows.append([i + 1, (c as Rival).who.name if c is Rival else "Du", t.replace(".", ",") if i else t, c == car, (c as Rival).colour if c is Rival else Look.ACCENT])
 	for r in rivals:
 		if r not in field.cars: rows.append([rows.size() + 1, r.who.name, "Ausgefallen", false, r.colour])
+	if list[0] == car and not car.out and not _helped: Tuning.win()
 	laps = 0; menu.result(rows, "%d Runden in %s, schnellste Runde %s" % [int(Prefs.get_("runden")), Car.clock(_finish[car]), _t(car.best_lap)])
 
 

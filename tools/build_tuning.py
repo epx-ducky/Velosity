@@ -1,24 +1,19 @@
 """Tuning-Teile, Fahrzeugwerte und Meisterschaft für die Garage. Aufruf: python3 tools/build_tuning.py  (nur Standardbibliothek)
 Rechnet für jeden Ausbau eine Runde auf der Ideallinie aus und legt danach das Tempo der Gegner fest.
-Schreibt export/unreal/tuning/. Das Fahrmodell entspricht scripts/car.gd (Werte dort: 912 W/kg, Luftwiderstand 0,00117)."""
+Schreibt export/unreal/tuning/. Vereinfachtes Fahrmodell, die genauen Werte zeigt die Garage im Spiel."""
 import csv, itertools, json, math, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, "export/unreal/tuning"); os.makedirs(OUT, exist_ok=True)
 
-# Startwagen, bewusst schwächer als das bisherige Testauto
-BASE = {"power_kw": 640.0, "mass_kg": 840.0, "drag": 0.96, "downforce": 3.35, "grip": 15.6, "brake": 16.0, "shift_s": 0.075}
-# Je Stufe: (Name, Änderungen). "+": addieren, "*": multiplizieren. Stufen bauen aufeinander auf.
-PARTS = {
-    "Motor": [("Serienmotor", {}), ("Schärfere Nockenwellen", {"power_kw": 25}), ("Leichte Kolben", {"power_kw": 25}), ("Rennauspuff", {"power_kw": 25, "mass_kg": -3}), ("Hochdrehzahl-V12", {"power_kw": 30})],
-    "Aerodynamik": [("Standardflügel", {}), ("Neuer Frontflügel", {"downforce": .18}), ("Überarbeiteter Unterboden", {"downforce": .20}), ("Schlanke Seitenkästen", {"downforce": .10, "drag": -.03}), ("Windkanal-Paket", {"downforce": .20, "drag": -.03})],
-    "Reifen": [("Harte Reifen", {}), ("Mittlere Reifen", {"grip": .45}), ("Weiche Reifen", {"grip": .45}), ("Superweiche Reifen", {"grip": .45}), ("Qualifying-Mischung", {"grip": .45})],
-    "Bremsen": [("Stahlbremsen", {}), ("Größere Scheiben", {"brake": .7}), ("Karbonbeläge", {"brake": .7}), ("Karbonscheiben", {"brake": .7}), ("Bremskühlung", {"brake": .7})],
-    "Getriebe": [("Seriengetriebe", {}), ("Kürzere Schaltwege", {"shift_s": -.012}), ("Leichte Zahnräder", {"shift_s": -.012, "mass_kg": -2}), ("Doppelkupplung", {"shift_s": -.014}), ("Nahtloses Getriebe", {"shift_s": -.014})],
-    "Gewicht": [("Standardbauweise", {}), ("Karbonteile", {"mass_kg": -10}), ("Titanschrauben", {"mass_kg": -9}), ("Leichtes Chassis", {"mass_kg": -9}), ("Magnesiumfelgen", {"mass_kg": -8})],
-}
-WING = {"downforce": .55, "drag": .13}  # Regler Flügel -1..1: wenig Abtrieb und schnell, viel Abtrieb und langsamer
-GEAR = {"accel": .06, "vmax": .035}     # Regler Übersetzung -1..1: kurz (Antritt) bis lang (Endtempo)
-WINS_PER_SEASON, UPGRADES_PER_WIN = 12, 2
+# Teile, Startwagen und Regler stehen in data/tuning.json, dieselbe Datei liest das Spiel (scripts/tuning.gd)
+SRC = json.load(open(os.path.join(ROOT, "data/tuning.json"))); DRIVE = json.load(open(os.path.join(ROOT, "data/drivetrain.json"))); SHIFT = DRIVE["schalten"]["gelb"]
+KEY = {"power_kw": "leistung", "mass_kg": "masse", "drag": "luft", "downforce": "abtrieb", "grip": "halt", "brake": "bremse", "traction": "antritt", "shift_s": "schalten"}; scale = lambda k: SHIFT if k == "shift_s" else 1.
+BASE = {k: round(SRC["basis"][g] * scale(k), 5) for k, g in KEY.items()}
+# Je Stufe: (Name, Änderungen). Stufen bauen aufeinander auf.
+PARTS = {p["name"]: [("Serienteil", {})] + [(q["name"], {k: round(q[g] * scale(k), 5) for k, g in KEY.items() if g in q}) for q in p["stufen"]] for p in SRC["teile"]}
+WING = {"downforce": SRC["regler"]["fluegel"]["abtrieb"], "drag": SRC["regler"]["fluegel"]["luft"]}  # Regler Flügel -1..1
+GEAR = SRC["regler"]["uebersetzung"]  # Regler Übersetzung -1..1: kurz (Antritt) bis lang (Endtempo)
+WINS_PER_SEASON, UPGRADES_PER_WIN = SRC["regeln"]["siege_bis_voll"], SRC["regeln"]["upgrades_pro_sieg"]
 
 line = list(csv.DictReader(open(os.path.join(ROOT, "export/unreal/track/racing_line.csv")))); K = [abs(float(r["CurvaturePerM"])) for r in line]; N = len(K)
 # Krümmung leicht glätten, sonst bestimmen einzelne Messpunkte das Kurventempo
@@ -30,18 +25,18 @@ def car(levels, wing=0., gear=0.):
     for part, lv in levels.items():
         for _, ch in PARTS[part][1:lv + 1]:
             for k, v in ch.items(): c[k] += v
-    c["downforce"] += WING["downforce"] * wing; c["drag"] += WING["drag"] * wing; c["accel"] = 1 - GEAR["accel"] * gear; c["gear"] = gear; return c
+    c["downforce"] += WING["downforce"] * wing; c["drag"] += WING["drag"] * wing; c["gear"] = gear; c["long"] = ((c["power_kw"] / c["drag"]) / (BASE["power_kw"] / BASE["drag"])) ** (1 / 3) * (1 + GEAR["laenge"] * gear); return c
 
 
 def lateral(c, v): return min(c["grip"] + c["downforce"] / c["mass_kg"] * v * v, 47.)
-def push(c, v): return min(12.5 * c["grip"] / 17. * c["accel"], c["power_kw"] * 1000 * .985 / c["mass_kg"] / max(v, 1.)) - c["drag"] / c["mass_kg"] * v * v - .15
-def stop(c, v): return min(c["brake"] + c["downforce"] / c["mass_kg"] * v * v * .85, 47.) + c["drag"] / c["mass_kg"] * v * v
+def push(c, v): return min(c["traction"], c["power_kw"] * 960 / c["mass_kg"] / max(v, 1.) * (1 - GEAR["zug"] * c["gear"] * (1 - 2 * min(v / (95 * c["long"]), 1)))) - c["drag"] / c["mass_kg"] * v * v - .15
+def stop(c, v): return c["brake"] + .004 * v * v + c["drag"] / c["mass_kg"] * v * v
 
 
 def vmax(c):
     lo, hi = 20., 150.
     for _ in range(50): m = (lo + hi) / 2; lo, hi = (m, hi) if push(c, m) > 0 else (lo, m)
-    return min(lo, 96. * (1 + GEAR["vmax"] * c["gear"]))  # Übersetzung begrenzt das Endtempo
+    return min(lo, 94.85 * c["long"])  # Übersetzung begrenzt das Endtempo
 
 
 def lap(c):
@@ -54,7 +49,7 @@ def lap(c):
         v.append(lo)
     share = lambda u, k: math.sqrt(max(0., 1 - min(1., u * u * k / lateral(c, u)) ** 2))  # Haftkreis
     for _ in range(2):
-        for i in range(N): u = v[i - 1]; v[i] = min(v[i], math.sqrt(max(1., u * u + 2 * DS * min(push(c, u), max(.0, 12.5 * share(u, K[i - 1]))))))
+        for i in range(N): u = v[i - 1]; v[i] = min(v[i], math.sqrt(max(1., u * u + 2 * DS * min(push(c, u), max(.0, c["traction"] * share(u, K[i - 1]))))))
         for i in range(N - 1, -1, -1): u = v[(i + 1) % N]; v[i] = min(v[i], math.sqrt(u * u + 2 * DS * stop(c, u) * share(u, K[(i + 1) % N])))
     shifts = 7 * sum(1 for i in range(N) if v[i] >= .8 * top > v[i - 1]) # grob: je lange Gerade einmal durchschalten
     return sum(DS / u for u in v) + shifts * c["shift_s"] * .6
@@ -93,8 +88,8 @@ for i in range(WINS_PER_SEASON):
     for _ in range(UPGRADES_PER_WIN): lv[best_next(lv)] += 1
 with open(os.path.join(OUT, "races.csv"), "w", newline="") as f: w = csv.writer(f); w.writerow(["Name", "Race", "Laps", "Opponents", "StartPosition", "FastestRivalLapS", "SlowestRivalLapS", "UpgradesForWin", "PlayerIdealLapS", "PlayerVmaxKmh"]); w.writerows(races)
 
-json.dump({"basis": BASE, "regler": {"fluegel": WING, "uebersetzung": GEAR, "bereich": [-1, 1]}, "regeln": {"upgrades_pro_sieg": UPGRADES_PER_WIN, "kosten_je_stufe": 1, "umruesten_kostenlos": True, "bei_niederlage": "Rennen wiederholen, nichts geht verloren"},
-           "lackierung": {"flaechen": ["Grundfarbe", "Akzentfarbe", "Halo", "Felgen", "Helm"], "lackarten": ["Glanz", "Metallic", "Matt", "Chrom"], "startnummer": [1, 99], "muster": ["Streifen", "Blitz", "Verlauf", "Karo", "Einfarbig"], "freischaltung": "alles von Anfang an frei"},
+json.dump({"basis": BASE, "regler": {"fluegel": WING, "uebersetzung": GEAR, "bereich": [-1, 1]}, "regeln": {"upgrades_pro_sieg": UPGRADES_PER_WIN, "kosten_je_stufe": 1, "umruesten_kostenlos": True, "gegner": SRC["gegner"], "bei_niederlage": "Rennen wiederholen, nichts geht verloren"},
+           "lackierung": {**SRC["lack"], "startnummer": [1, 99], "freischaltung": "alles von Anfang an frei"},
            "beispielwerte": {"startwagen": specs(car(zero)), "voll_ausgebaut": specs(car(full)), "voll_wenig_fluegel": specs(car(full, -1, 1)), "voll_viel_fluegel": specs(car(full, 1, -1))}}, open(os.path.join(OUT, "garage.json"), "w"), ensure_ascii=False, indent=1)
 
 # ---------------------------------------------------------------- Selbsttest
