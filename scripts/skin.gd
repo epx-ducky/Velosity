@@ -36,6 +36,19 @@ func update(t: Track, s: float, x: float, speed: float) -> void:
 	tyre.set_shader_parameter("blur", clampf(speed / 40.0, 0.0, 1.0))
 
 
+var _rest: Array[Vector3] = []
+
+
+## Radwechsel: k von 0 bis 1, alte Räder nach außen, neue hinein
+func change(wheels: Array[Node3D], k: float) -> void:
+	if _rest.is_empty(): for w in wheels: _rest.append(w.position)
+	var out := smoothstep(0.12, 0.45, k) * (1.0 - smoothstep(0.58, 0.9, k))
+	for i in 4: wheels[i].position = _rest[i] + Vector3(-1.0 if i % 2 == 0 else 1.0, 0.0, 0.0) * out * 0.75; wheels[i].visible = out < 0.98
+
+
+func compound(kind: String) -> void: var c: Array = Pit.D.sorten[kind].farbe; tyre.set_shader_parameter("band", Vector3(c[0], c[1], c[2]))
+
+
 ## Fehlende Flügel und Räder zeigen
 func wounds(c: Vehicle, wheels: Array[Node3D]) -> void:
 	for m in mats: m.set_shader_parameter("broken", Vector3(c.wing[0], c.wing[1], c.wing[2]))

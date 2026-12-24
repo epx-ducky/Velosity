@@ -13,6 +13,7 @@ uniform vec3 base = vec3(0.004, 0.016, 0.075);
 uniform vec3 accent = vec3(0.80, 0.045, 0.012);
 uniform float night = 0.0;
 uniform float plain = 0.0; // Gegner: ohne die 07 der Lackierung, sie tragen eigene Startnummern
+uniform vec3 band = vec3(0.75, 0.42, 0.01); // Farbe der Reifensorte
 uniform float blur = 0.0; // Drehunschärfe der Räder
 uniform vec4 along = vec4(0.0); // Streckenmeter, Querabstand, Mastabstand, Lampenhöhe
 varying vec3 lp;
@@ -59,7 +60,7 @@ void fragment() {
 	vec3 a = abs(n); vec2 uv = a.y > max(a.x, a.z) ? lp.xz : (a.x > a.z ? lp.zy : lp.xy);
 	if (kind == PAINT) {
 		bool side = a.x > 0.52; float f = (-lp.z + 3.1) / 6.2;
-		vec2 t = side ? vec2(f, 1.0 - ((lp.x > 0.0 ? 0.8 : 0.6) + lp.y / 6.2)) : vec2(f, 1.0 - (0.2 + (1.2 - lp.x) / 6.2));
+		vec2 t = side ? vec2(f, 1.0 - ((ln.x > 0.0 ? 0.8 : 0.6) + lp.y / 6.2)) : vec2(f, 1.0 - (0.2 + (1.2 - lp.x * (ln.y < 0.0 ? -1.0 : 1.0)) / 6.2));
 		vec3 l = to_lin(texture(livery, t).rgb); vec4 q = texture(livery_n, t);
 		float white = smoothstep(0.25, 0.6, min(l.r, min(l.g, l.b))); float red = smoothstep(0.12, 0.45, l.r - l.b); 
 		if (COLOR.r > 0.4 || plain > 0.5 && side && abs(lp.z - 1.72) < 0.17 && abs(lp.y - 0.785) < 0.085) { red = 1.0; white = 0.0; }
@@ -81,9 +82,9 @@ void fragment() {
 			vec2 q = vec2(an * -sg * 2.0, 1.0 - (r - 0.245) / 0.082); vec2 dx = vec2(fwidth(lp.y) + fwidth(lp.z), 0.0) * 0.6; vec3 k = vec3(0.0);
 			for (int i = -4; i <= 4; i++) k += textureGrad(tyre_tex, q + vec2(float(i) * 0.02 * blur, 0.0), dx, dx.yx * 6.0).rgb / 9.0;
 			k *= step(0.245, r) * step(r, 0.327);
-			c = vec3(0.020) * (0.8 + dt.b * 0.6); c = mix(c, vec3(0.62), k.r); c = mix(c, vec3(0.75, 0.42, 0.01), k.g); rough = 0.62; n = bump(n, vec3(0.0, sin(r * 900.0) * lp.y, sin(r * 900.0) * lp.z) * 0.5 * clamp(1.0 - px * 500.0, 0.0, 1.0));
+			c = vec3(0.020) * (0.8 + dt.b * 0.6); c = mix(c, vec3(0.62), k.r); c = mix(c, band, k.g); rough = 0.62; n = bump(n, vec3(0.0, sin(r * 900.0) * lp.y, sin(r * 900.0) * lp.z) * 0.5 * clamp(1.0 - px * 500.0, 0.0, 1.0));
 		} else {
-			float gr = texture(detail, vec2(lp.x * 9.0, an * 6.0)).a * 0.5 + texture(detail, vec2(lp.x * 11.0, an * 1.5)).b; float ed = smoothstep(0.55, 1.0, abs(lp.x) / 0.19);
+			/* im Stand körnig, in Fahrt längs verwischt */ float gr = mix(texture(detail, vec2(lp.x * 9.0, an * 20.0)).a * 0.5 + texture(detail, vec2(lp.x * 11.0, an * 25.0)).b, texture(detail, vec2(lp.x * 9.0, an * 6.0)).a * 0.5 + texture(detail, vec2(lp.x * 11.0, an * 1.5)).b, blur); float ed = smoothstep(0.55, 1.0, abs(lp.x) / 0.19);
 			c = vec3(0.030) * (0.55 + 0.7 * gr) * mix(1.0, 1.5, ed); rough = mix(0.58, 0.85, ed) + gr * 0.08; n = bump(n, vec3(gr - 0.5, 0.0, 0.0) * 0.25);
 		}
 		spec = 0.35;

@@ -56,6 +56,10 @@ Geschaltet wird von Hand, 8 Gänge. Die 15 Punkte am Lenkrad leuchten mit der Dr
 
 **Reifentemperatur:** Vier Felder auf dem Lenkrad, eines je Rad. Blau ist zu kalt (60 Grad: 82 % Halt), Grün richtig (90 bis 110 Grad), Rot zu heiß. Schlangenlinien, Bremsen und Kurven wärmen. Zahlen: `data/tyres.json`.
 
+**Boxenstopp:** Die Boxengasse liegt rechts neben Start und Ziel (blau auf der Karte). Vor der roten Linie den Begrenzer drücken (L, am Gamepad A), sonst gibt es 5 Sekunden Strafe. Das Auto parkt selbst in deiner Box ein, nach 2,5 Sekunden sind neue Reifen drauf, neue Flügel dauern 4 Sekunden länger. Mit T wählst du vorher die Sorte: weich, mittel oder hart. Bei 5 und 10 Runden lohnt sich ein Stopp. Zahlen: `data/pit.json`.
+
+![Radwechsel](docs/screenshots/boxenstopp.jpg)
+
 ![Startampel](docs/screenshots/start_ampel.jpg)
 
 ![Rad ab, Flügel ab](docs/screenshots/schaden_rad_ab.jpg)
@@ -111,7 +115,7 @@ Mit `-- --nobake` geht es in Sekunden, dann bleiben die alten Bodenschatten. `to
 sh tools/run.sh --headless --xr-mode off -- --novr --autopilot --test=lap
 ```
 
-Tastet die ganze Strecke auf Löcher, Stufen und Hindernisse ab, fährt zwei Runden und testet 60 Aufpralle. Weitere Tests: `--solo --test=damage` prüft die Schadensstufen, `--solo --test=tyres` die Reifentemperatur, `--fixed-fps 60` mit `--test=formation` Aufwärmrunde und Start, `--test=dodge` prüft, ob Gegner deinem Auto ausweichen, `--test=crash` prüft Zusammenstöße und Dreher (Zahlen in `data/physics.json`), `--test=race` fährt ein Rennen im Zeitraffer und zählt Überholungen und Berührungen (Fahrer in `data/drivers.json`), `--test=menu` spielt das Menü durch (mit `--bilder` und ohne `--headless` jeden Schirm als Bild nach `build/menu`), `--test=finish` fährt mit `--fixed-fps 60` und `--autopilot` ein ganzes Rennen bis zum Ergebnis, `--test=input` prüft die Tastatur, `--test=gears` Getriebe, Schaltleuchten und Belegung (mit `--json` schreibt er `drivetrain.json`). Ohne `--headless`: `--test=cockpit` speichert Cockpit- und Menübilder, `--test=fps` misst die Bildrate, `--test=spot --at=480,540 --cam=helm,nah,cockpit` speichert Bilder nach `build/spot`.
+Tastet die ganze Strecke auf Löcher, Stufen und Hindernisse ab, fährt zwei Runden und testet 60 Aufpralle. Weitere Tests: `--solo --test=damage` prüft die Schadensstufen, `--solo --test=tyres` die Reifentemperatur, `--test=pit` Boxenstopp und Verschleiß, `--fixed-fps 60` mit `--test=formation` Aufwärmrunde und Start, `--test=dodge` prüft, ob Gegner deinem Auto ausweichen, `--test=crash` prüft Zusammenstöße und Dreher (Zahlen in `data/physics.json`), `--test=race` fährt ein Rennen im Zeitraffer und zählt Überholungen und Berührungen (Fahrer in `data/drivers.json`), `--test=menu` spielt das Menü durch (mit `--bilder` und ohne `--headless` jeden Schirm als Bild nach `build/menu`), `--test=finish` fährt mit `--fixed-fps 60` und `--autopilot` ein ganzes Rennen bis zum Ergebnis, `--test=input` prüft die Tastatur, `--test=gears` Getriebe, Schaltleuchten und Belegung (mit `--json` schreibt er `drivetrain.json`). Ohne `--headless`: `--test=cockpit` speichert Cockpit- und Menübilder, `--test=fps` misst die Bildrate, `--test=spot --at=480,540 --cam=helm,nah,cockpit` speichert Bilder nach `build/spot`.
 
 Quellen und Lizenzen: [CREDITS.md](CREDITS.md)
 

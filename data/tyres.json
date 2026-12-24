@@ -9,6 +9,7 @@
  "bremse_hinten": 1.5,
  "antrieb": 0.8,
  "rutschen": 7.0,
+ "arbeit": 1.1,
  "rollen": 0.45,
  "kuehlen": 0.012,
  "aufwaermen": {"spitze": 40.0, "hinten": 50.0, "abstand": 15.0, "schlangen_weite": 2.6, "schlangen_takt": 2.6, "bremsen_takt": 7.0, "hoechstens": 260.0}

@@ -3,12 +3,23 @@ class_name Tyres extends RefCounted
 
 static var D := Prefs.data("tyres")
 var heat := [0.0, 0.0, 0.0, 0.0]
+var wear := [0.0, 0.0, 0.0, 0.0] ## 0 neu, 1 abgefahren
+var kind := "mittel"
+var _span := INF ## Meter, die der Satz bei normaler Fahrt hält
 
 
 func _init() -> void: fill(D.warm)
 
 
 func fill(t: float) -> void: heat.fill(t)
+
+
+## Neuer Satz. life: Meter, für die dauer = 1 gilt, INF ohne Verschleiß
+func fit(k: String, life: float) -> void: kind = k; wear.fill(0.0); _span = life * float(Pit.D.sorten[k].dauer)
+
+
+## Halt nach Verschleiß
+static func left(w: float) -> float: return maxf(Pit.D.halt_mindestens, 1.0 - Pit.D.verlust * w * w)
 
 
 static func hold(t: float) -> float:
@@ -20,7 +31,10 @@ static func hold(t: float) -> float:
 
 
 ## Halt des ganzen Autos, 1 = alle Reifen im Fenster
-func grip() -> float: return (hold(heat[0]) + hold(heat[1]) + hold(heat[2]) + hold(heat[3])) * 0.25
+func grip() -> float:
+	var g := 0.0
+	for i in 4: g += hold(heat[i]) * left(wear[i])
+	return g * 0.25 * float(Pit.D.sorten[kind].halt)
 
 
 ## Heißer Gummi nimmt weniger Wärme auf, dadurch pendelt sich die Temperatur ein.
@@ -30,6 +44,7 @@ func step(dt: float, v: float, lat: float, a: float, slide: bool) -> void:
 	for i in 4:
 		var outer := 0.5 + 0.35 * u * (1.0 if i % 2 == 0 else -1.0)
 		var q: float = D.rollen + D.kurve * u * u * most / 20.0 * outer * 2.0 + (D.bremse_vorn * stop if i < 2 else D.bremse_hinten * stop + D.antrieb * push) + (D.rutschen if slide else 0.0)
+		wear[i] += (0.55 + 0.45 * minf(q / D.arbeit, 3.0)) * v * dt / _span
 		heat[i] += (q * work * clampf(remap(heat[i], 60.0, 130.0, 1.5, 0.35), 0.35, 1.5) - (heat[i] - D.luft) * D.kuehlen * (0.3 + v / 60.0)) * dt
 
 

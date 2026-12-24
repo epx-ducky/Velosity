@@ -15,6 +15,8 @@ var slip := false ## Räder drehen durch oder blockieren
 var field: Field ## Rechenschritt gemeinsam mit den anderen Autos
 var _lap_s := 0.0
 var hand := false ## Autopilot lenkt nur, geschaltet wird von außen (Messfahrten)
+var limiter := false ## Tempo 80 in der Boxengasse
+var next_tyre := "mittel" ## Reifen für den nächsten Stopp
 var note := "" ## Rückmeldung zum letzten Schalten
 var note_good := false
 var note_t := 0.0

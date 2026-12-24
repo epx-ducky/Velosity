@@ -1,0 +1,22 @@
+{
+ "hinweis": "Boxenstopp. Meter: gasse und box sind Abstände von der Boxenmauer, zone und boxen zählen von der Startlinie, ein und aus von Anfang und Ende der Mauer. Zeiten in Sekunden. dauer: Anteil des Rennens (mindestens 5 Runden gerechnet), den ein Satz bei normaler Fahrt hält. halt: Faktor. verlust: Halt, der bei ganz abgefahrenem Reifen (Anteil 1) fehlt, wächst im Quadrat.",
+ "tempo": 22.2,
+ "gasse": 3.4,
+ "box": 9.4,
+ "zone": [-165.0, 150.0],
+ "boxen": [-140.0, 36.0],
+ "ein": [-210.0, -30.0],
+ "aus": [5.0, 130.0, 5.0],
+ "stopp": 2.5,
+ "streuung": 0.5,
+ "fluegel": 4.0,
+ "strafe": 5.0,
+ "neu": 65.0,
+ "verlust": 0.30,
+ "halt_mindestens": 0.5,
+ "sorten": {
+  "weich": {"name": "Weich", "halt": 1.02, "dauer": 0.42, "farbe": [0.75, 0.03, 0.02]},
+  "mittel": {"name": "Mittel", "halt": 1.0, "dauer": 0.60, "farbe": [0.75, 0.42, 0.01]},
+  "hart": {"name": "Hart", "halt": 0.985, "dauer": 0.80, "farbe": [0.70, 0.70, 0.70]}
+ }
+}

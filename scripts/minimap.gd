@@ -8,6 +8,7 @@ var car: Car
 var rivals: Array[Rival] = []
 var field: Field
 var _way: PackedVector2Array
+var _pit: PackedVector2Array
 var _f := 1.0
 var _mid := Vector2.ZERO
 var _font := ThemeDB.fallback_font
@@ -19,6 +20,8 @@ func _ready() -> void:
 	for i in range(0, track.n, 6): var p := Vector2(track.pos[i].x, track.pos[i].z); raw.append(p); box = box.expand(p)
 	raw.append(raw[0]); _mid = box.get_center(); _f = minf((SIZE.x - 40.0) / maxf(box.size.x, 1.0), (SIZE.y - 40.0) / maxf(box.size.y, 1.0))
 	size = Vector2(SIZE.x, box.size.y * _f + 40.0) # nur so hoch wie nötig, damit der Halo frei bleibt
+	var a: float = track.d.island[0]; var l: float = track.d.island[1] - a # Boxengasse, zur Lesbarkeit weiter abgesetzt als in echt
+	for k in 21: var s := a + l * k / 20.0; var i := int(fposmod(s, track.length) / track.length * track.n) % track.n; _pit.append(_at(Vector2(track.pos[i].x, track.pos[i].z)) + track.right[i] * (0.0 if k in [0, 20] else 7.0))
 	for p in raw: _way.append(_at(p))
 
 
@@ -32,6 +35,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	draw_polyline(_way, Color(0, 0, 0, 0.65), 9.0, true); draw_polyline(_way, Color(0.93, 0.95, 1.0, 0.95), 4.0, true)
+	draw_polyline(_pit, Color(0.45, 0.75, 1.0, 0.95), 2.0, true)
 	var i := int(track.start / track.length * track.n) % track.n; var c := _at(Vector2(track.pos[i].x, track.pos[i].z)); draw_line(c - track.right[i] * 9.0, c + track.right[i] * 9.0, ACCENT, 3.0, true)
 	var list := field.order() if field else ([] as Array[Vehicle]); list.reverse()
 	for v in list:

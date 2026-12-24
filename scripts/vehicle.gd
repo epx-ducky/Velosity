@@ -31,6 +31,7 @@ var worn := 0.0 ## Summe früherer Treffer
 var out_t := 0.0 ## Sekunden seit dem Ausfall
 var tyres := Tyres.new()
 var held := false ## steht fest auf dem Startplatz
+var penalty := 0.0 ## Strafsekunden
 var cap := INF ## Tempogrenze in m/s
 var pilot := Callable() ## steuert statt Fahrer: Aufwärmrunde, Einparken
 var _kick := 0.0 ## Sekunden seit einem Treffer, solange kann er zum Dreher werden
@@ -58,6 +59,13 @@ func mend() -> void: wing = [0.0, 0.0, 0.0]; bent = 0.0; pull = 0.0; out = false
 func max_yaw(v: float) -> float: return minf(maxf(v, 0.5) / 8.5, hold(v) / maxf(v, 5.0))
 
 
+## Steuert `look` Meter voraus die Querlage `side` an
+func steer_to(look: float, side: float, want: float) -> void:
+	var v := vel.length(); var p := track.point(s + look, side); var to := Vector2(p.x - position.x, p.z - position.z)
+	steer = clampf(2.0 * sin(angle_difference(yaw, to.angle())) * v / maxf(to.length(), 1.0) / max_yaw(v), -1.0, 1.0)
+	throttle = clampf((want - v) * 0.6, 0.0, 1.0); brake = clampf((v - want) * 0.5, 0.0, 1.0)
+
+
 ## Lenkt, gibt Gas und bremst entlang der Ideallinie, um `off` Meter versetzt
 func follow(off: float, want: float) -> void:
 	var v := vel.length(); var ds := track.length / track.n; var i := int(s / ds) + int((5.0 + v * 0.16) / ds); var side: float = clampf(track.d.line[i % track.n] + off, -track.half + 1.35, track.half - 1.35) if off else track.d.line[i % track.n]
@@ -73,7 +81,9 @@ func drive(_dt: float, _vl: float, _mu: float) -> float: return 0.0
 func step(dt: float) -> void:
 	var f := Vector2.from_angle(yaw); var r := Vector2(-f.y, f.x); var vl := vel.dot(f); var vs := vel.dot(r); var v := absf(vl)
 	if held: drive(dt, 0.0, 1.0); vel = Vector2.ZERO; yaw_rate = 0.0; return
-	if pilot.is_valid(): pilot.call(self, dt)
+	if pilot.is_valid():
+		pilot.call(self, dt)
+		if held: return
 	if vel.length() > cap: throttle = 0.0; brake = maxf(brake, clampf((vel.length() - cap) * 0.25, 0.0, 0.8))
 	if out: out_t += dt; throttle = 0.0; brake = 0.45; steer = pull
 	ground = track.surface(s, x); _kick = maxf(0.0, _kick - dt)
