@@ -15,7 +15,7 @@ var night := true
 var rivals: Array[Rival] = []
 var field := Field.new()
 var map := MiniMap.new()
-var view := 0 ## 0 Cockpit, 1 Helmkamera, 2 Verfolger, 3 Fernsehkamera
+var view := 0 ## Im Spiel immer 0 = Cockpit. 1 Helmkamera, 2 Verfolger und 3 Fernsehkamera nur für Bilder aus Tests
 var cam := Camera3D.new()
 var _rear := Camera3D.new()
 var goggles: Vr ## nur in der Brille
@@ -40,7 +40,6 @@ var wreck := Wreck.new()
 var form := Formation.new()
 var pit := Pit.new()
 var _night := ColorRect.new() ## alles schwarz nach dem tödlichen Aufprall
-var _view_was := -1 ## Kamera vor dem Feuerball
 var _shot := [] ## geglättete Kameraeinstellung im Hauptmenü
 const SHOTS := { ## Winkel (0 = von vorn), Höhe, Abstand, Schwenk, Blick neben das Auto, Öffnung
 	"start": [0.66, 1.0, 6.9, 0.18, -1.15, 46.0], "heck": [2.72, 1.75, 7.9, 0.14, -1.15, 50.0], "seite": [1.35, 0.9, 6.6, 0.16, -1.9, 46.0], "weit": [2.95, 6.5, 17.0, 0.10, 0.0, 52.0], "gegner": [0.80, 1.15, 6.6, 0.12, -1.5, 46.0]}
@@ -95,7 +94,7 @@ func _ready() -> void:
 ## Tastenhilfe: acht Sekunden zeigen, dann ausblenden.
 func _show_help() -> void:
 	var k := func(a: String) -> String: return Keys.label(Keys.map[a])
-	_help.text = "%s\tGas\n%s\tBremse\n%s / %s\tLenken\n%s / %s\tHoch / runter schalten, am Ende von Gelb hoch\n%s im Stand, 1. Gang\tRückwärtsgang\n%s\tKamera\n%s\tZurück auf die Strecke\n%s\tTempo 80 in der Boxengasse\n%s\tReifen für den Stopp wählen\nRücktaste\tNeustart\nF1\tTasten ändern\nH\tDiese Hilfe\nEsc\tMenü und Beenden" % [k.call("gas"), k.call("brake"), k.call("left"), k.call("right"), k.call("shift_up"), k.call("shift_down"), k.call("shift_down"), k.call("view"), k.call("reset"), k.call("limiter"), k.call("tyre")]
+	_help.text = "%s\tGas\n%s\tBremse\n%s / %s\tLenken\n%s / %s\tHoch / runter schalten, am Ende von Gelb hoch\n%s im Stand, 1. Gang\tRückwärtsgang\n%s\tZurück auf die Strecke\n%s\tTempo 80 in der Boxengasse\n%s\tReifen für den Stopp wählen\nRücktaste\tNeustart\nF1\tTasten ändern\nH\tDiese Hilfe\nEsc\tMenü und Beenden" % [k.call("gas"), k.call("brake"), k.call("left"), k.call("right"), k.call("shift_up"), k.call("shift_down"), k.call("shift_down"), k.call("reset"), k.call("limiter"), k.call("tyre")]
 	if _fade: _fade.kill()
 	_help.modulate.a = 1.0; _fade = create_tween(); _fade.tween_interval(8.0); _fade.tween_property(_help, "modulate:a", 0.0, 0.8)
 
@@ -217,7 +216,6 @@ func _hurt(what: String, _at: Vector3, _dv: float) -> void:
 	if car.dead and what != "tod": return
 	var t: String = {"vorn": "Frontflügel beschädigt: weniger Halt in Kurven", "hinten": "Heckflügel beschädigt: weniger Halt in Kurven", "aufhaengung": "Aufhängung verbogen: Auto zieht nach " + ("rechts" if car.pull > 0.0 else "links"), "aus": "Totalschaden"}.get(what, "")
 	if t: _tell(t, false, 3.0)
-	if what == "feuer" and not vr and view < 2: _view_was = view; view = 2 # von außen sieht man den Feuerball
 	if what == "tod": # im selben Bild schwarz und still, ohne Feuer und Meldung
 		car.note_t = 0.0; _night.visible = not vr; if vr: goggles.blackout(4.0)
 		for b in ["Motor", "Effekte"]: AudioServer.set_bus_mute(AudioServer.get_bus_index(b), true)
@@ -226,7 +224,6 @@ func _hurt(what: String, _at: Vector3, _dv: float) -> void:
 ## Nach einem Feuerball oder dem Schwarz zurück ins Spiel
 func _wake() -> void:
 	_night.visible = false; for b in ["Motor", "Effekte"]: AudioServer.set_bus_mute(AudioServer.get_bus_index(b), false)
-	if _view_was >= 0: view = _view_was; _view_was = -1
 
 
 ## Ausgefallene Gegner nach einer Weile bergen, beim eigenen Auto nach dem Ausrollen die Ausfallseite zeigen
@@ -254,7 +251,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		if mode == "frei" and not car.burnt: car.mend(); wreck.clear() # allein auf der Strecke repariert R das Auto
 		if not car.out: car.reset()
 	elif e.is_action_pressed("restart"): restart()
-	elif e.is_action_pressed("view") and not vr: view = (view + 1) % 4
 	elif e.is_action_pressed("help"): _show_help()
 	elif e.is_action_pressed("shift_up"): _shift(true)
 	elif e.is_action_pressed("shift_down"): _shift(false)
