@@ -16,7 +16,7 @@ Gewählt wird die Strecke im Menü unter Rennen, Strecke.
 
 ## Starten am Mac (Apple Silicon)
 
-`velosity.command` im Finder doppelklicken. Beim ersten Mal lädt das Skript Godot und das OpenXR-Plugin (nur in den Projektordner) und bereitet die Texturen vor. Das Spiel startet im Hauptmenü: Rennen (3, 5 oder 10 Runden) oder Freies Fahren. Vor der ersten Fahrt belegst du die Tasten (Enter übernimmt den Vorschlag). Esc öffnet unterwegs die Pause.
+`velosity.command` im Finder doppelklicken. Beim ersten Mal lädt das Skript Godot und das OpenXR-Plugin (nur in den Projektordner) und bereitet die Texturen vor. Das Spiel startet im Hauptmenü: Rennen (3, 5 oder 10 Runden), Freies Fahren oder Garage. Vor der ersten Fahrt belegst du die Tasten (Enter übernimmt den Vorschlag). Esc öffnet unterwegs die Pause.
 
 ![Hauptmenü](docs/screenshots/menue_1_hauptmenue.jpg)
 
@@ -107,6 +107,14 @@ adb install -r build/velosity-quest2-debug.apk
 ```
 
 Die App liegt in der Bibliothek unter „Unbekannte Quellen“.
+
+## Garage
+
+![Garage](docs/screenshots/garage_teile.jpg)
+
+Jeder Rennsieg bringt zwei Upgrades, nach zwölf Siegen sind alle 24 Stufen frei (sechs Teile mit je vier Stufen). Flügel, Übersetzung, Farben, Muster und Startnummer sind von Anfang an frei. Der Startwagen fährt wie das bisherige Auto, die Gegner werden mit jedem Sieg etwas stärker. Alle Zahlen, Namen und Farben stehen in `data/tuning.json`, der Spielstand in `user://garage.cfg`. Nach Änderungen `python3 tools/build_tuning.py` (Werte für Unreal) laufen lassen. `tools/build_logos.py` löst Schriftzüge und Startnummer aus der Lackierung.
+
+`--test=garage` prüft Spielstand, Freischalten, Rundenzeiten und Menü (`--nur=werte` oder `--nur=menue` nur einen Teil). Bei Tests setzt `--siege=12` ein voll getuntes Auto und die stärksten Gegner. Bilder ohne Strecke: `godot --path . --xr-mode off -s tests/garage_look.gd -- --test=bilder`, sie landen in `build/garage`.
 
 ## Strecke ändern
 

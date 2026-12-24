@@ -25,7 +25,7 @@ func _shot(n: String) -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/menu")); get_window().borderless = true; get_window().size = Vector2i(1920, 1080); await _wait(0.3)
 	var m: Menu = main.menu; main._to_menu(); m.home(); await _wait(0.5); _check("Hauptmenü hält das Spiel an", m.visible and get_tree().paused and _on() == "Rennen"); await _shot("1_hauptmenue")
-	await _tap(KEY_DOWN); _check("Pfeil runter: " + _on(), _on() == "Freies Fahren"); await _tap(KEY_DOWN); await _tap(KEY_ENTER); _check("Garage bleibt gesperrt", m._page.get_meta("titel") == "")
+	await _tap(KEY_DOWN); _check("Pfeil runter: " + _on(), _on() == "Freies Fahren"); await _tap(KEY_DOWN); await _tap(KEY_ENTER); await _wait(1.0); _check("Garage öffnet", m.garage.open and m._page.get_meta("titel") == "Garage"); await _tap(KEY_ESCAPE); await _wait(1.0); _check("Esc: zurück aus der Garage", not m.garage.open and m._page.get_meta("titel") == ""); _row("Garage").grab_focus()
 	await _tap(KEY_UP); await _tap(KEY_UP); await _tap(KEY_ENTER); await _wait(0.4); _check("Rennen offen: " + _on(), _on() == "Runden"); await _shot("2_rennen")
 	await _tap(KEY_RIGHT); _check("Runden rechts: 5", Prefs.get_("runden") == 5.0); await _tap(KEY_LEFT); _check("Runden links: 3", Prefs.get_("runden") == 3.0)
 	await _pad(JOY_BUTTON_DPAD_DOWN); _check("Gamepad runter: " + _on(), _on() == "Gegnerstärke"); await _pad(JOY_BUTTON_A); _check("Gamepad A: schwer", Prefs.get_("gegner_staerke") == "schwer"); await _pad(JOY_BUTTON_DPAD_LEFT); _check("Gamepad links: mittel", Prefs.get_("gegner_staerke") == "mittel")

@@ -20,6 +20,9 @@ var ground := Track.ROAD
 var loose := false ## Hinterreifen haben den Halt verloren, das Auto dreht sich
 var hits := 0
 var grip_k := 1.0 ## Seitenhalt
+var hold_flat := 17.0 ## Seitenhalt in m/s², dazu hold_wing mal Tempo². Tuning ändert beides nur am eigenen Auto
+var hold_wing := 0.0046
+var air: float = Drivetrain.DRAG ## Luftwiderstand des Autos
 var drag_k := 1.0 ## Luftwiderstand, im Windschatten kleiner
 var gone := 0.0 ## gefahrene Meter seit der Startlinie, für die Reihenfolge
 var wing := [0.0, 0.0, 0.0] ## Schaden Frontflügel links, rechts, Heckflügel, 1 = ab
@@ -46,7 +49,7 @@ func place(at_s: float, at_x := 0.0, v := 0.0) -> void:
 
 
 ## Querbeschleunigung, die das Auto in seinem Zustand hält
-func hold(v: float) -> float: return minf(17.0 + 0.0046 * v * v * lerpf(1.0, H.abtrieb_vorn, (wing[0] + wing[1]) * 0.5) * lerpf(1.0, H.abtrieb_hinten, wing[2]), 47.0) * grip_k * tyres.grip() * lerpf(1.0, H.aufhaengung_halt, bent)
+func hold(v: float) -> float: return minf(hold_flat + hold_wing * v * v * lerpf(1.0, H.abtrieb_vorn, (wing[0] + wing[1]) * 0.5) * lerpf(1.0, H.abtrieb_hinten, wing[2]), 47.0) * grip_k * tyres.grip() * lerpf(1.0, H.aufhaengung_halt, bent)
 
 
 ## Anteil des normalen Kurventempos, der mit Schaden noch geht
@@ -92,11 +95,11 @@ func step(dt: float) -> void:
 	if not loose and _kick > 0.0 and absf(vs) > P.schraeglauf_grenze * v and vel.length() > 6.0: loose = true
 	if loose: # Räder rutschen: Bremswirkung gegen die Bewegung, Drehung läuft aus, Gegenlenken hilft
 		var total := vel.length(); var side := absf(vs) / maxf(total, 0.1)
-		vel = vel.move_toward(Vector2.ZERO, (lerpf(2.0, P.rutsch_verzoegerung, side) * mu + roll + Drivetrain.DRAG * total * total) * dt)
+		vel = vel.move_toward(Vector2.ZERO, (lerpf(2.0, P.rutsch_verzoegerung, side) * mu + roll + air * total * total) * dt)
 		yaw_rate = move_toward(yaw_rate, 0.0, P.dreher_bremse * (1.0 + 12.0 / maxf(total, 3.0)) * dt) + steer * (P.gegenlenken if absf(vs) < 0.5 * absf(vl) else P.gegenlenken_quer) * dt; yaw += yaw_rate * dt
 		if total < 2.5 or side < 0.2 and absf(yaw_rate) < 0.6: loose = false
 	else:
-		a -= Drivetrain.DRAG * drag_k * vl * v + signf(vl) * minf(roll, v / dt); vl += a * dt
+		a -= air * drag_k * vl * v + signf(vl) * minf(roll, v / dt); vl += a * dt
 		var lat := hold(v) * mu * (1.0 - 0.25 * brake * float(vl > 5.0)) # Vollbremsung kostet etwas Seitenführung
 		yaw_rate = move_toward(yaw_rate, want, P.reifen_giermoment * dt) if _kick > 0.0 else lerpf(yaw_rate, want, 1.0 - exp(-dt * 11.0)); # nach einem Stoß halten die Reifen nur begrenzt dagegen
 		yaw += yaw_rate * dt
