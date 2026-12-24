@@ -98,7 +98,7 @@ Mit `-- --nobake` geht es in Sekunden, dann bleiben die alten Bodenschatten. `to
 sh tools/run.sh --headless --xr-mode off -- --novr --autopilot --test=lap
 ```
 
-Tastet die ganze Strecke auf Löcher, Stufen und Hindernisse ab, fährt zwei Runden und testet 60 Aufpralle. Weitere Tests: `--test=input` prüft die Tastatur, `--test=gears` Getriebe, Schaltleuchten und Belegung (mit `--json` schreibt er `drivetrain.json`). Ohne `--headless`: `--test=cockpit` speichert Cockpit- und Menübilder, `--test=fps` misst die Bildrate, `--test=spot --at=480,540 --cam=helm,nah,cockpit` speichert Bilder nach `build/spot`.
+Tastet die ganze Strecke auf Löcher, Stufen und Hindernisse ab, fährt zwei Runden und testet 60 Aufpralle. Weitere Tests: `--test=crash` prüft Zusammenstöße und Dreher (Zahlen in `data/physics.json`), `--test=race` fährt ein Rennen mit Gegnern im Zeitraffer, `--test=input` prüft die Tastatur, `--test=gears` Getriebe, Schaltleuchten und Belegung (mit `--json` schreibt er `drivetrain.json`). Ohne `--headless`: `--test=cockpit` speichert Cockpit- und Menübilder, `--test=fps` misst die Bildrate, `--test=spot --at=480,540 --cam=helm,nah,cockpit` speichert Bilder nach `build/spot`.
 
 Quellen und Lizenzen: [CREDITS.md](CREDITS.md)
 
