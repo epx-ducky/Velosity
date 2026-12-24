@@ -33,6 +33,7 @@ var night := false
 var _body: Node3D
 var _steer: Node3D
 var _steer_rest: Basis
+var _wheel := DriverArms.Wheel.new() ## sichtbarer Lenkwinkel, das Fahrmodell nimmt weiter steer
 var _wheels: Array[Node3D] = []
 var sound := CarSound.new()
 var _paddles: Array[Node3D] = []
@@ -121,9 +122,9 @@ func _pose(delta: float) -> void:
 	var v := vel.length(); var rough: float = [0.0, 0.9, 0.6, 1.0, 0.1][ground] * minf(v / 25.0, 1.0)
 	_shake = move_toward(_shake, 0.0, delta * 3.0)
 	jolt = (sin(s * 4.2) * 0.006 + sin(s * 9.7) * 0.004) * (rough + 0.12) * 2.0 + randf_range(-0.012, 0.012) * _shake; _body.position.y = jolt
-	_steer.basis = _steer_rest * Basis(Vector3.BACK, -steer * 1.5)
-	CarSkin.arms(_body, _steer); skin.update(track, s, x, vel.length())
-	for i in 4: _wheels[i].basis = Basis(Vector3.UP, -steer * 0.22 if i < 2 else 0.0) * Basis(Vector3.RIGHT, -_spin)
+	_wheel.follow(DriverArms.angle(steer, v), delta); _steer.basis = _steer_rest * Basis(Vector3.BACK, -_wheel.at)
+	CarSkin.arms(_body, _steer, _pull); skin.update(track, s, x, vel.length())
+	for i in 4: _wheels[i].basis = Basis(Vector3.UP, -_wheel.at / DriverArms.LOCK * 0.22 if i < 2 else 0.0) * Basis(Vector3.RIGHT, -_spin)
 
 
 func _feedback(delta: float) -> void:

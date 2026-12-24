@@ -38,7 +38,7 @@ func _add(root: Node3D, name_: String, m: Mesh, from: float, to: float) -> MeshI
 
 
 func _cars() -> void:
-	var lib: Node3D = load(GEN + "car_quest.glb").instantiate(); CarSkin.arms(lib, lib.find_child("steer")); var body := []; var all := []; var root := Node3D.new(); root.name = "gegner"; var wheels := {}
+	var lib: Node3D = load(GEN + "car_quest.glb").instantiate(); var body := []; var all := []; var root := Node3D.new(); root.name = "gegner"; var wheels := {}
 	for n: MeshInstance3D in lib.find_children("*", "MeshInstance3D", true, false):
 		var x := Transform3D.IDENTITY; var p: Node = n
 		while p != lib: x = (p as Node3D).transform * x; p = p.get_parent()
@@ -46,7 +46,8 @@ func _cars() -> void:
 		for i in n.mesh.get_surface_count():
 			var k := n.mesh.surface_get_material(i).resource_name; if wheel and k == "paint": k = "hub"
 			if k == "led": k = "plastic"
-			parts.append([n.mesh.surface_get_arrays(i), Transform3D.IDENTITY if wheel else x, CarSkin.CODES.get(k, 10)])
+			var a := n.mesh.surface_get_arrays(i); a[Mesh.ARRAY_BONES] = null; a[Mesh.ARRAY_WEIGHTS] = null # Arme in Ruhehaltung, Hände am geraden Lenkrad
+			parts.append([a, Transform3D.IDENTITY if wheel else x, CarSkin.CODES.get(k, 10)])
 		if wheel:
 			wheels[n.name] = [CarSkin.join(parts), x]
 			# In der fernen Stufe steckt das Rad am Auto: Seitenwand rechnet mit Radmitte, daher nur dunkler Gummi

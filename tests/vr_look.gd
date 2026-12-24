@@ -1,5 +1,5 @@
 extends Node
-## Blick aus der Brille als Bild, ohne Headset: -- --quest --brille --test=vr_look --schirm=home,rennen,garage,lack,steuerung,runde,ampel,pause,ergebnis. Bilder in build/vr
+## Blick aus der Brille als Bild, ohne Headset: -- --quest --brille --test=vr_look --schirm=home,rennen,lenken,garage,lack,steuerung,runde,ampel,pause,ergebnis. Bilder in build/vr
 var main: Node3D
 
 func _ready() -> void:
@@ -22,6 +22,7 @@ func _ready() -> void:
 			if k == "ampel": main.form._t = 3.2
 			else: main.form.phase = "runde"
 			await get_tree().process_frame; await get_tree().process_frame
+			if k == "lenken": main.form.stop(); main.car.set_process(false); main.car.steer = -1.0; main.car._pose(1.0)
 			if k == "pause": m.pause()
 			if k == "ergebnis": m.result([[1, "Du", "4:11.300", true, Look.ACCENT], [2, "Milo Kestrand", "+1,2 s", false, Color.BLUE]], "3 Runden in 4:11.300, schnellste Runde 1:21.234")
 		v.hands[1].global_transform = v.origin.global_transform * Transform3D(Basis(Vector3.UP, 0.25), Vector3(0.22, -0.38, -0.25)); m._page.modulate.a = 1.0; if m._slide: m._slide.kill(); m._page.position.x = 0.0

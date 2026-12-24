@@ -15,7 +15,7 @@ var tint: Array[Color] = [] ## Grundfarbe und Akzent, für abgerissene Teile
 
 
 func _init(root: Node, night: bool, base: Color, accent: Color) -> void:
-	tint = [base, accent]
+	tint = [base, accent]; if not root.has_meta("gegner"): root.set_meta("arms", DriverArms.new(root)) # zusammengefasste Gegner der Quest halten das Lenkrad starr
 	if quest and night: _quest(root, base, accent); return
 	var made := {}; var sh: Shader = load("res://shaders/car.gdshader")
 	for k: String in KINDS:
@@ -80,7 +80,11 @@ static func join(parts: Array) -> Array:
 		else: var w := PackedColorArray(); w.resize(count); w.fill(Color.WHITE); c.append_array(w)
 		var old: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var from := ix.size(); ix.append_array(old)
 		if at: for i in range(from, ix.size()): ix[i] += at
-	var o := []; o.resize(Mesh.ARRAY_MAX); o[Mesh.ARRAY_VERTEX] = v; o[Mesh.ARRAY_NORMAL] = n; o[Mesh.ARRAY_TEX_UV] = uv; o[Mesh.ARRAY_TEX_UV2] = uv2; o[Mesh.ARRAY_COLOR] = c; o[Mesh.ARRAY_INDEX] = ix; return o
+	var bones := PackedInt32Array(); var weights := PackedFloat32Array()
+	if parts.all(func(p: Array) -> bool: return p[0][Mesh.ARRAY_BONES] != null): for p: Array in parts: bones.append_array(p[0][Mesh.ARRAY_BONES]); weights.append_array(p[0][Mesh.ARRAY_WEIGHTS]) # Arme mit Skelett
+	var o := []; o.resize(Mesh.ARRAY_MAX); o[Mesh.ARRAY_VERTEX] = v; o[Mesh.ARRAY_NORMAL] = n; o[Mesh.ARRAY_TEX_UV] = uv; o[Mesh.ARRAY_TEX_UV2] = uv2; o[Mesh.ARRAY_COLOR] = c; o[Mesh.ARRAY_INDEX] = ix
+	if bones: o[Mesh.ARRAY_BONES] = bones; o[Mesh.ARRAY_WEIGHTS] = weights
+	return o
 
 
 ## Bremslicht
@@ -106,8 +110,6 @@ func wounds(c: Vehicle, wheels: Array[Node3D]) -> void:
 	for i in 4: wheels[i].visible = i != c.lost
 
 
-## Unterarme vom Ellbogen zum Handschuh ausrichten und strecken.
-static func arms(body: Node3D, steer: Node3D) -> void:
-	for a: Array in [["arm_l", -1.0], ["arm_r", 1.0]]:
-		var arm: Node3D = body.find_child(a[0]); var wrist: Vector3 = steer.transform * Vector3(a[1] * 0.188, -0.040, 0.060); var d := wrist - arm.position
-		arm.basis = Basis.looking_at(d.normalized(), Vector3.UP) * Basis.from_scale(Vector3(1, 1, d.length() / 0.26))
+## Arme des Fahrers zur Lage des Lenkrads stellen. pull: gezogene Schaltwippen links, rechts
+static func arms(body: Node3D, steer: Node3D, pull := [0.0, 0.0]) -> void:
+	(body.get_meta("arms") as DriverArms).pose(steer, pull)
