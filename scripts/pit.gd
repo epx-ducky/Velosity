@@ -13,7 +13,7 @@ var lane := 0.0 ## Querlage der Gasse und der Standplätze
 var stand := 0.0
 var _in := 0.0 ## Anfang und Ende der Mauer, gezählt ab der Startlinie
 var _out := 0.0
-var _crews: Array = []
+var _crews: Array[PitCrew] = []
 var _sign := Label3D.new()
 
 
@@ -26,9 +26,8 @@ func setup(t: Track, colours: Array[Color]) -> void:
 	for i in 8:
 		var b := box(i); var c := colours[i]
 		for q: Array in [[-3.4, 3.4, -1.7, -1.55], [-3.4, 3.4, 1.55, 1.7], [3.25, 3.4, -1.7, 1.7], [-3.4, -3.25, -1.7, 1.7]]: _strip(st, b + q[0], b + q[1], stand + q[2], stand + q[3], c)
-		var crew: Array[Node3D] = []
-		for k in 4: var m := _mechanic(c); add_child(m); crew.append(m)
-		_crews.append(crew); _place_crew(i, 0.0)
+		var crew := PitCrew.new(c, 260.0 if i == 7 else 110.0); var m := track.start + b; var f := (track.point(m + 1.0, stand) - track.point(m - 1.0, stand)).normalized(); var r := (track.point(m, stand + 1.0) - track.point(m, stand - 1.0)).normalized()
+		add_child(crew); crew.transform = Transform3D(Basis(r, r.cross(f), -f), track.point(m, stand)); _crews.append(crew)
 	st.generate_normals(); var paint := MeshInstance3D.new(); paint.mesh = st.commit(); var mat := StandardMaterial3D.new(); mat.vertex_color_use_as_albedo = true; mat.roughness = 0.6; paint.material_override = mat; paint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(paint)
 	_sign.text = "DEINE BOX\n▼"; _sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED; _sign.font = Look.strong; _sign.font_size = 96; _sign.pixel_size = 0.008; _sign.modulate = Look.ACCENT; _sign.outline_size = 20; _sign.position = track.point(track.start + box(7), stand) + Vector3.UP * 3.0; _sign.visible = false; add_child(_sign)
 
@@ -46,33 +45,11 @@ func _strip(st: SurfaceTool, s0: float, s1: float, x0: float, x1: float, c: Colo
 		for p: Vector2 in [Vector2(a, x0), Vector2(b, x0), Vector2(b, x1), Vector2(a, x0), Vector2(b, x1), Vector2(a, x1)]: st.add_vertex(track.point(p.x, p.y) + up)
 
 
-## Hockender Mechaniker mit Schlagschrauber, blickt nach -z
-static func _mechanic(c: Color) -> Node3D:
-	var suit := SurfaceTool.new(); var dark := SurfaceTool.new(); var cap := func(st: SurfaceTool, a: Vector3, b: Vector3, r: float) -> void:
-		var m := CapsuleMesh.new(); m.radius = r; m.height = a.distance_to(b) + r * 2.0; m.radial_segments = 12; m.rings = 4; var y := (b - a).normalized(); var x := y.cross(Vector3(0.3, 0.1, 0.9)).normalized(); st.append_from(m, 0, Transform3D(Basis(x, y, x.cross(y)), (a + b) * 0.5))
-	cap.call(suit, Vector3(0, 0.45, 0.12), Vector3(0, 0.88, -0.02), 0.17)
-	for s: float in [-1.0, 1.0]:
-		cap.call(suit, Vector3(0.12 * s, 0.42, 0.10), Vector3(0.20 * s, 0.48, -0.26), 0.085); cap.call(suit, Vector3(0.20 * s, 0.46, -0.27), Vector3(0.20 * s, 0.10, -0.12), 0.065); cap.call(dark, Vector3(0.20 * s, 0.05, -0.08), Vector3(0.20 * s, 0.05, -0.26), 0.055)
-		cap.call(suit, Vector3(0.21 * s, 0.86, -0.02), Vector3(0.20 * s, 0.62, -0.22), 0.06); cap.call(suit, Vector3(0.20 * s, 0.62, -0.22), Vector3(0.05 * s, 0.48, -0.46), 0.05)
-	cap.call(dark, Vector3(0, 0.46, -0.44), Vector3(0, 0.42, -0.72), 0.055); cap.call(dark, Vector3(0, 0.46, -0.46), Vector3(0, 0.28, -0.44), 0.035)
-	var head := SphereMesh.new(); head.radius = 0.14; head.height = 0.30; head.radial_segments = 16; head.rings = 8; dark.append_from(head, 0, Transform3D(Basis(), Vector3(0, 1.10, -0.07)))
-	var n := MeshInstance3D.new(); var mesh := suit.commit(); dark.commit(mesh); n.mesh = mesh; n.visibility_range_end = 170.0
-	for i in 2: var m := StandardMaterial3D.new(); m.albedo_color = (c * 0.35).linear_to_srgb() if i == 0 else Color(0.09, 0.09, 0.10); m.roughness = 0.85 if i == 0 else 0.3; n.set_surface_override_material(i, m)
-	return n
-
-
-## near 0: Mannschaft wartet mit Abstand, 1: an den Rädern
-func _place_crew(i: int, near: float) -> void:
-	for k in 4:
-		var side := -1.0 if k % 2 == 0 else 1.0; var s := track.start + box(i) + (1.75 if k < 2 else -1.75); var p := track.point(s, stand + side * lerpf(2.5, 1.72, near)); var r := track.right[int(fposmod(s, track.length) / track.length * track.n) % track.n]
-		_crews[i][k].transform = Transform3D(Basis.looking_at(Vector3(r.x, 0, r.y) * -side, Vector3.UP), p)
-
-
 ## Rennen über n Runden, 0 = freies Fahren ohne Verschleiß
 func begin(cars: Array[Vehicle], own: Car, n: int, seed_ := 0) -> void:
 	stop(); laps = n; player = own; rng.seed = seed_ if seed_ else randi()
 	for c in cars:
-		var p := {"box": 7, "phase": "", "t": 0.0, "need": 0.0, "stops": [], "fined": false, "warned": false}; var start: String = Prefs.get_("startreifen")
+		var p := {"box": 7, "phase": "", "t": 0.0, "need": 0.0, "stops": [], "fined": false, "warned": false, "ab": 99.0}; var start: String = Prefs.get_("startreifen")
 		if c is Rival:
 			var care: float = c.who.get("reifen", 0.6); p.box = cars.find(c); start = ("mittel" if rng.randf() < 0.5 else "hart") if n < 5 else "weich" if care < 0.45 else "mittel" if care < 0.85 else "hart"
 			if n >= 5: p.stops = [clampi(roundi(n * (float(Pit.D.sorten[start].dauer) * 0.85 + rng.randf_range(-0.06, 0.06))), 2, n - 1)]
@@ -85,7 +62,8 @@ func _life(c: Vehicle) -> float: return maxi(laps, 5) * track.length * ((0.92 + 
 func stop() -> void:
 	for c: Vehicle in plans:
 		if plans[c].phase != "": c.pilot = Callable(); c.held = false
-		c.cap = INF; c.penalty = 0.0; c.skin.change(c._wheels, 0.0); c.tyres.fit("mittel", INF); c.skin.compound("mittel")
+		c.cap = INF; c.penalty = 0.0; c.tyres.fit("mittel", INF); c.skin.compound("mittel")
+	for k in _crews: k.drop(); k.show_at(-1.0, 99.0)
 	if player: player.limiter = false
 	plans.clear(); _sign.visible = false
 
@@ -101,16 +79,20 @@ func advance(delta: float) -> void:
 		if inside(c) and r > D.zone[0] + 3.0 and r < D.zone[1] and v > D.tempo + 1.4 and not p.fined and p.phase in ["", "ein"]:
 			p.fined = true; c.penalty += D.strafe; if c == player: told.emit("Zu schnell in der Boxengasse: %d Sekunden Strafe" % roundi(D.strafe), false)
 		elif not inside(c) and p.phase == "": p.fined = false
+		if p.phase != "stopp" and p.ab < 90.0: # Auto ist weg: Heber zur Seite, Arme runter, Räder wegräumen
+			p.ab += delta; _crews[p.box].show_at(p.ab, p.need)
+			if p.ab > p.need + 4.0: p.ab = 99.0; _crews[p.box].drop(); _crews[p.box].show_at(-1.0, 99.0)
 		match p.phase:
 			"":
 				if c is Rival:
 					if laps and r > _in + D.ein[0] - 130.0 and r < _in + D.ein[0] - 20.0 and _wants(c, p): p.phase = "ein"; p.from = c.x; c.pilot = _guide.bind(p)
 				elif inside(c) and r > box(p.box) - 58.0 and r < box(p.box) - 12.0: p.phase = "ein"; p.from = c.x; c.pilot = _guide.bind(p)
 			"stopp":
-				p.t += delta; var k: float = minf(p.t / D.stopp, 1.0); c.skin.change(c._wheels, k); _place_crew(p.box, minf(1.0, p.t * 4.0))
+				p.t += delta; var k: float = minf(p.t / D.stopp, 1.0); var gone: bool = p.t > 0.45 and p.t < 1.40; c.position.y = p.y + _crews[p.box].show_at(p.t, p.need)
+				for i in 4: c._wheels[i].visible = not gone
 				if k > 0.5 and not p.fitted: p.fitted = true; c.tyres.fit(p.next, _life(c)); c.tyres.fill(D.neu); c.skin.compound(p.next)
 				if p.t >= p.need and _clear(c):
-					c.wing = [0.0, 0.0, 0.0]; c.skin.wounds(c, c._wheels); c.skin.change(c._wheels, 0.0); p.phase = "raus"; c.held = false; _place_crew(p.box, 0.0)
+					c.wing = [0.0, 0.0, 0.0]; c.skin.wounds(c, c._wheels); p.phase = "raus"; c.position.y = p.y; c.held = false; p.ab = p.need
 					if c == player: player.limiter = true; told.emit("%s, %.1f Sekunden. Los!" % [D.sorten[p.next].name, p.t], true)
 
 
@@ -156,7 +138,7 @@ func _guide(c: Vehicle, _dt: float, p: Dictionary) -> void:
 	c.steer_to(look, side, want)
 	if p.phase == "ein" and r > b - 3.0 and (b - r < 0.35 or v < 0.3):
 		p.phase = "stopp"; p.t = 0.0; p.fitted = false; p.next = _next(laps - roundi(c.gone / track.length)) if c is Rival else player.next_tyre; p.need = D.stopp + (rng.randf() * D.streuung if c is Rival else 0.0) + (D.fluegel if c.wing.max() > 0.0 else 0.0)
-		c.held = true; c.place(track.start + b, stand); if c == player and c.wing.max() > 0.0: told.emit("Neue Flügel, das dauert %d Sekunden länger" % roundi(D.fluegel), true)
+		c.held = true; c.place(track.start + b, stand); p.y = c.position.y; p.ab = 99.0; _crews[p.box].take(c, c._wheels, p.next); if c == player and c.wing.max() > 0.0: told.emit("Neue Flügel, das dauert %d Sekunden länger" % roundi(D.fluegel), true)
 	elif p.phase == "raus" and (c is Rival and r > _out + D.aus[1] + 5.0 or c == player and r > b + 27.0):
 		p.phase = ""; c.pilot = Callable()
 		if c is Rival: c.offset = c.x - track.at(track.d.line, c.s); c.aim = c.offset

@@ -1,5 +1,5 @@
 extends Node
-## Echte Bildrate auf diesem Rechner: -- --novr --autopilot --test=fps. Ohne VSync, 40 s Fahrt aus dem Stand.
+## Echte Bildrate auf diesem Rechner: -- --novr --autopilot --test=fps. Mit --box steht das Auto in der Box und das Rad wird dauernd gewechselt. Ohne VSync, 40 s Fahrt aus dem Stand.
 var main: Node3D
 var _t := 0.0
 var _f: PackedFloat32Array = []
@@ -13,6 +13,10 @@ func _ready() -> void:
 	get_window().grab_focus()
 
 func _process(delta: float) -> void:
+	if "--box" in OS.get_cmdline_user_args():
+		var c: Car = main.car; var pit: Pit = main.pit
+		if not c.held: c.place(main.track.start + pit.box(7), pit.stand); c.held = true; pit._crews[7].take(c, c._wheels, "weich")
+		pit._crews[7].show_at(fposmod(_t, 3.5) - 0.5, 2.5)
 	_t += delta; var now := Time.get_ticks_usec()
 	if _t > 4.0: _f.append((now - _last) / 1000.0) # Aufwärmen nicht mitzählen
 	_last = now
