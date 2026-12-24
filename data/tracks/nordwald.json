@@ -1,5 +1,6 @@
 {
  "name": "Nordwald",
+ "fertig": true,
  "beschreibung": "Schnelle Waldstrecke bei Tag, lange Kurven und Kuppen",
  "licht": "tag",
  "wetter": "trocken",
@@ -27,7 +28,9 @@
  "bremstafeln": ["Köhlerkehre", "Karussell", "Eiche", "Quelle", "Waldtor"],
  "bruecken": [{"kurve": "Hohlweg", "nach": 80, "tafeln": [2, 3]}, {"kurve": "Lichtung", "nach": 70, "tafeln": [4, 7, 5]}],
  "gelaende": {"x": [-1300, 1330], "y": [-1200, 720], "huegel": 14, "berge": 60, "fern": 300},
- "wald": {"x": [-1700, 1750], "y": [-1550, 1100], "zahl": 120000, "dichte": 0.8, "lichtung": 0.37, "rand": 5, "abstand": 6.8, "laub": 0.36},
+ "wald": {"x": [-1700, 1750], "y": [-1550, 1100], "zahl": 220000, "dichte": 0.95, "lichtung": 0.33, "rand": 4, "abstand": 7.4, "abstand_nah": 4.3, "laub": 0.36},
+ "wandfarbe": [0.30, 0.19, 0.105],
+ "dachfarbe": [0.115, 0.13, 0.105],
  "kulisse": "wald",
  "kurven": [
   {"name": "Forsthaus", "x": 720, "y": 450, "z": 40, "radius": 150, "auslauf": 40, "typ": "kies"},

@@ -248,6 +248,7 @@ def corridor():
 
 # ---------------------------------------------------------------- Bauten
 STEEL, WHITE, DARK, RED, BLUE, SAND, CONC = (.55, .57, .6), (.85, .85, .83), (.06, .065, .075), (.75, .05, .04), (.03, .16, .5), (.5, .42, .32), (.42, .42, .41)
+HOUSE, ROOF = (tuple(INFO.get(k, WHITE)) for k in ("wandfarbe", "dachfarbe"))
 ACC = (.95, .24, .05); WOOD = (.36, .22, .11)
 EXCL = []            # (x, y, r): hier keine Bäume
 STANDS = []
@@ -273,11 +274,11 @@ def stand(s0, s1, side, rows=16, roof=True, d0=5.0, col=BLUE):
     for r in range(rows): prof += [(r * .85, 1.6 + r * .46), ((r + 1) * .85, 1.6 + r * .46)]
     top = 1.6 + rows * .46; depth = rows * .85
     extrude("prop", s0, s1, prof, [CONC, CONC] + [col, CONC] * rows, side, 4, dfun=base)
-    extrude("prop", s0, s1, [(depth, -1.5), (depth + .4, -1.5), (depth + .4, top + 1.4), (depth, top + 1.4)], WHITE, side, 4, True, dfun=base)
+    extrude("prop", s0, s1, [(depth, -1.5), (depth + .4, -1.5), (depth + .4, top + 1.4), (depth, top + 1.4)], HOUSE, side, 4, True, dfun=base)
     for r in range(rows):
         extrude("crowd", s0 + 1, s1 - 1, [(r * .85 + .45, 1.6 + r * .46), (r * .85 + .55, 2.62 + r * .46)], (1, 1, 1), side, 5, dfun=base, uvs=(20.0, r * 7.31))
     if roof:
-        extrude("prop", s0 - 1, s1 + 1, [(-1.5, top + 5.6), (depth + 1, top + 3.6), (depth + 1, top + 3.95), (-1.5, top + 6.1)], [WHITE, WHITE, WHITE, ACC], side, 4, True, dfun=base)
+        extrude("prop", s0 - 1, s1 + 1, [(-1.5, top + 5.6), (depth + 1, top + 3.6), (depth + 1, top + 3.95), (-1.5, top + 6.1)], [HOUSE, HOUSE, ROOF, ACC], side, 4, True, dfun=base)
         for q in range(math.ceil(s0 / DS), int(s1 / DS), 8):
             i = q % N; o = base(i)
             beam(B("prop", i), pos(i, side * (o + depth + .2), top), pos(i, side * (o + depth + .2), top + 3.8), .35, STEEL)
@@ -285,7 +286,7 @@ def stand(s0, s1, side, rows=16, roof=True, d0=5.0, col=BLUE):
     for i0 in (s0, s1):     # Seitenwände
         i = sidx(i0); o = base(i); sg = -1 if i0 == s0 else 1
         P = [pos(i, side * o, -1.5), pos(i, side * (o + depth), -1.5), pos(i, side * (o + depth), top), pos(i, side * o, 1.6)]
-        quad(B("prop", i), P, WHITE, face=np.r_[T[i] * sg, 0])
+        quad(B("prop", i), P, HOUSE, face=np.r_[T[i] * sg, 0])
 
 
 def widen(s0, s1, side, w): E[side] = np.maximum(E[side], W[side] + w * window(s0 - 4, s1 + 4, 25))
@@ -404,15 +405,15 @@ def props():
     F = W[1][sidx(S_START)] + .6
     # Garagenzeile: Front besteht aus Pfeilern und Sturz, dahinter die Halle
     P0, P1 = GAR0, GAR1; H1, H2 = 4.6, 9.4
-    extrude("prop", P0, P1, [(F + 13, -2), (F + 14, -2), (F + 14, H2), (F + 13, H2)], WHITE, 1, 8, True)
+    extrude("prop", P0, P1, [(F + 13, -2), (F + 14, -2), (F + 14, H2), (F + 13, H2)], HOUSE, 1, 8, True)
     extrude("prop", P0, P1, [(F, 3.6), (F + .3, 3.6), (F + .3, H1), (F, H1)], [WHITE, WHITE, WHITE, WHITE], 1, 8, True)
-    extrude("prop", P0, P1, [(F - 2.2, H1), (F + 13.5, H1), (F + 13.5, H1 + .35), (F - 2.2, H1 + .35)], [CONC, WHITE, WHITE, ACC], 1, 8, True)
+    extrude("prop", P0, P1, [(F - 2.2, H1), (F + 13.5, H1), (F + 13.5, H1 + .35), (F - 2.2, H1 + .35)], [CONC, HOUSE, HOUSE, ACC], 1, 8, True)
     extrude("glass", P0 + 2, P1 - 2, [(F + 1.4, H1 + .35), (F + 1.1, H2)], (1, 1, 1), 1, 4)
-    extrude("prop", P0 - 1, P1 + 1, [(F - 3.0, H2 + .7), (F + 14.5, H2), (F + 14.5, H2 + .5), (F - 3.0, H2 + 1.1)], [WHITE, WHITE, WHITE, ACC], 1, 8, True)
+    extrude("prop", P0 - 1, P1 + 1, [(F - 3.0, H2 + .7), (F + 14.5, H2), (F + 14.5, H2 + .5), (F - 3.0, H2 + 1.1)], [HOUSE, HOUSE, ROOF, ACC], 1, 8, True)
     extrude("prop", P0, P1, [(F + .3, .03), (F + 13, .03)], (.33, .34, .35), 1, 8)
     TEAM = [(.02, .3, .32), (.6, .04, .05), (.85, .4, .03), (.05, .1, .42), (.3, .3, .32), (.03, .32, .14), (.4, .05, .35), (.75, .65, .05)]
     for g, q in enumerate(range(int(P0 / DS), int(P1 / DS) + 1, 8)):
-        i = q % n; ax = axes(i); box(B("prop", i), pos(i, F + 6.5, 1.7), ax, (6.5, .22, 2.3), WHITE)
+        i = q % n; ax = axes(i); box(B("prop", i), pos(i, F + 6.5, 1.7), ax, (6.5, .22, 2.3), HOUSE)
         if q + 8 <= int(P1 / DS):
             j = (q + 4) % n; axj = axes(j); tc = TEAM[(g // 2) % 8]
             quad(B("prop", j), [pos(j, F + 9, .03) - axj[1] * 7.6, pos(j, F + 9, .03) + axj[1] * 7.6, pos(j, F + 9, 3.6) + axj[1] * 7.6, pos(j, F + 9, 3.6) - axj[1] * 7.6], tc, face=-axj[0])
@@ -421,9 +422,9 @@ def props():
             box(B("prop", j), pos(j, F + 3.2, 3.5), axj, (2.2, 2.6, .05), (3, 3, 2.8))
         beam(B("prop", i), pos(i, F - 2, H1), pos(i, F - 2.4, H2 + .8), .16, STEEL)
     for e in (GAR0 - .5, GAR1 + .5):
-        i = sidx(e); box(B("prop", i), pos(i, F + 7, H2 / 2 - 1), axes(i), (7, .4, H2 / 2 + 1), WHITE)
+        i = sidx(e); box(B("prop", i), pos(i, F + 7, H2 / 2 - 1), axes(i), (7, .4, H2 / 2 + 1), HOUSE)
     i = sidx(GAR1 + 16); ax = axes(i)            # Turm der Rennleitung
-    box(B("prop", i), pos(i, F + 8, 8), ax, (4.5, 5, 10), WHITE); box(B("glass", i), pos(i, F + 7.5, 20), ax, (6, 6.5, 2.0), (1, 1, 1))
+    box(B("prop", i), pos(i, F + 8, 8), ax, (4.5, 5, 10), HOUSE); box(B("glass", i), pos(i, F + 7.5, 20), ax, (6, 6.5, 2.0), (1, 1, 1))
     box(B("prop", i), pos(i, F + 7.5, 22.4), ax, (7, 7.5, .4), ACC); box(B("prop", i), pos(i, F + 7.5, 17.8), ax, (6.6, 7, .25), WHITE)
     beam(B("prop", i), pos(i, F + 8, 22), pos(i, F + 8, 34), .3, STEEL)
     # Fahrerlager: Trucks und Motorhomes
@@ -572,15 +573,15 @@ def trees():
     if not m: return np.zeros((0, 7))
     x = rng.uniform(*WD["x"], m); y = rng.uniform(*WD["y"], m); i, d, _ = nearest(x, y)
     a = np.abs(d) - np.where(d > 0, E[1][i], E[-1][i]); wood = fbm(x, y, 1 / 150, 3, 5)
-    p = np.where(wood > .54, .62, .035) * sstep(1500, 500, a) + np.where((a < 45) & (wood > .42), .3, 0); GAP = WD.get("abstand", 6.5)
+    p = np.where(wood > .54, .62, .035) * sstep(1500, 500, a) + np.where((a < 45) & (wood > .42), .3, 0); GAP = WD.get("abstand", 6.5); rim = WD.get("abstand_nah", GAP)
     if "dichte" in WD: p = np.where(wood > WD.get("lichtung", .36), WD["dichte"], .02) * sstep(1600, 700, a)
     if "grenze" in WD: p = p * sstep(WD["grenze"] + 25, WD["grenze"] - 25, height(x, y))
     keep = (a > WD.get("rand", 13)) & (rng.random(len(x)) < p)
     for ex, ey, r in EXCL: keep &= np.hypot(x - ex, y - ey) > r
-    x, y, wood = x[keep], y[keep], wood[keep]; cell = {}; sel = []
+    x, y, wood = x[keep], y[keep], wood[keep]; need = np.where(a[keep] < 95, rim, GAP); cell = {}; sel = []
     for k in range(len(x)):          # Mindestabstand 6,5 m
         c = (int(x[k] // GAP), int(y[k] // GAP))
-        if any(math.hypot(x[k] - x[j], y[k] - y[j]) < GAP for u in (-1, 0, 1) for w in (-1, 0, 1) for j in cell.get((c[0] + u, c[1] + w), ())): continue
+        if any(math.hypot(x[k] - x[j], y[k] - y[j]) < min(need[k], need[j]) for u in (-1, 0, 1) for w in (-1, 0, 1) for j in cell.get((c[0] + u, c[1] + w), ())): continue
         cell.setdefault(c, []).append(k); sel.append(k)
     x, y = x[sel], y[sel]; z = height(x, y); kind = (fbm(x, y, 1 / 260, 2, 9) + rng.normal(0, .07, len(x)) > WD.get("laub", .52)).astype(int)
     return np.c_[x, y, z - .15, rng.uniform(0, 6.283, len(x)), rng.uniform(.75, 1.35, len(x)), kind, rng.random(len(x))]
