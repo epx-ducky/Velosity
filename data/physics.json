@@ -15,5 +15,7 @@
  "gegenlenken_quer": 0.8,
  "rutsch_verzoegerung": 10.0,
  "nachwirkung": 0.6,
- "wand_rueckprall": 0.25
+ "wand_rueckprall": 0.25,
+ "windschatten": 0.38,
+ "windschatten_laenge": 55.0
 }

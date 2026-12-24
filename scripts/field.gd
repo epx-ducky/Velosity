@@ -27,8 +27,28 @@ func _parts(dt: float) -> int:
 
 
 func tick(dt: float) -> void:
+	_tow()
 	for c in cars: c.step(dt)
 	solve(dt)
+
+
+## Windschatten: hinter einem Auto sinkt der Luftwiderstand, für alle gleich
+func _tow() -> void:
+	var p := Vehicle.P
+	for a in cars:
+		var best := 0.0
+		if a.vel.length_squared() > 900.0:
+			for b in cars:
+				var gap := fposmod(b.s - a.s, a.track.length) - 5.5
+				if b != a and gap > -1.0 and gap < p.windschatten_laenge and b.vel.length_squared() > 900.0: best = maxf(best, (1.0 - maxf(gap, 0.0) / p.windschatten_laenge) * clampf(1.0 - (absf(b.x - a.x) - 0.7) / 1.6, 0.0, 1.0))
+		a.drag_k = 1.0 - p.windschatten * best
+
+
+## Reihenfolge, Führender zuerst
+func order() -> Array[Vehicle]: var o := cars.duplicate(); o.sort_custom(func(a: Vehicle, b: Vehicle) -> bool: return a.gone > b.gone); return o
+
+
+func rank(c: Vehicle) -> int: return order().find(c) + 1
 
 
 func solve(dt: float) -> void:

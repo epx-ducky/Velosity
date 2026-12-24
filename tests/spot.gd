@@ -9,16 +9,18 @@ func _arg(k: String, def: String) -> String:
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/spot")); main.set_process(false); main.car.set_process(false); var tr: Track = main.track; var car: Car = main.car
-	var pre := "quest" if main.quest else "ultra"; get_window().borderless = true; get_window().size = Vector2i(1920, 1080); (main._hud as Label).visible = false
+	var pre := "quest" if main.quest else "ultra"; get_window().borderless = true; get_window().size = Vector2i(1920, 1080); (main._hud as Label).visible = false; main._help.visible = false
 	for at: String in _arg("at", "900").split(","):
 		for c: String in _arg("cam", "helm").split(","):
 			var s := tr.start + float(at); car.place(s, tr.at(tr.d.line, s)); car._feedback(0.016)
-			for i in main.rivals.size(): main.rivals[i].place(s + [15.0, 27.0, 62.0][i], main.rivals[i].lane(s + [15.0, 27.0, 62.0][i]), 60.0)
+			for i in 3: main.rivals[i].place(s + [15.0, 27.0, 62.0][i], main.rivals[i].lane(s + [15.0, 27.0, 62.0][i]), 60.0)
 			for i in 14: # ein paar Bilder Fahrt, damit Unschärfe und zeitliche Glättung stimmen
 				var ds := 70.0 / 60.0; s += ds; car.place(s, tr.at(tr.d.line, s)); car.vel = Vector2.from_angle(car.yaw) * 70.0; car._spin = s / 0.36; car._pose(0.016); car._feedback(0.016)
-				for r: Rival in main.rivals: r.go = true; r.vel = Vector2.from_angle(r.yaw) * 70.0; r.step(1.0 / 60.0); r.show_pose(0.016)
+				for r: Rival in main.rivals.slice(0, 3): r.go = true; r.vel = Vector2.from_angle(r.yaw) * 70.0; r.step(1.0 / 60.0); r.show_pose(0.016)
 				car.show_helmet(c != "cockpit"); var cam: Camera3D = main.cam; main.view = {"cockpit": 0, "helm": 1, "hinten": 2}.get(c, 1); main._camera(1.0)
 				var g := car.global_transform
+				if c == "gegner": var h: Transform3D = main.rivals[1].global_transform; cam.global_position = h * Vector3(-1.9, 1.5, -4.6); cam.look_at(h * Vector3(0, 0.4, -1.0)); cam.fov = 50.0
+				if c == "finne": var h: Transform3D = main.rivals[2].global_transform; cam.global_position = h * Vector3(3.4, 1.3, 2.4); cam.look_at(h * Vector3(0, 0.6, 0.8)); cam.fov = 45.0
 				if c == "nah": cam.global_position = g * Vector3(3.0, 1.35, -4.3); cam.look_at(g * Vector3(0, 0.45, -0.3)); cam.fov = 50.0
 				if c == "seite": cam.global_position = g * Vector3(4.2, 0.9, 0.3); cam.look_at(g * Vector3(0, 0.5, 0.0)); cam.fov = 60.0
 				if c == "heck": cam.global_position = g * Vector3(-2.4, 1.3, 4.9); cam.look_at(g * Vector3(0, 0.5, 0.0)); cam.fov = 52.0

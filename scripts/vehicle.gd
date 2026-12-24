@@ -18,6 +18,7 @@ var loose := false ## Hinterreifen haben den Halt verloren, das Auto dreht sich
 var hits := 0
 var grip_k := 1.0 ## Seitenhalt
 var drag_k := 1.0 ## Luftwiderstand, im Windschatten kleiner
+var gone := 0.0 ## gefahrene Meter seit der Startlinie, für die Reihenfolge
 var _kick := 0.0 ## Sekunden seit einem Treffer, solange kann er zum Dreher werden
 var _shake := 0.0
 var _spin := 0.0
@@ -34,7 +35,7 @@ func max_yaw(v: float) -> float: return minf(maxf(v, 0.5) / 8.5, Track.grip(v) *
 
 ## Lenkt, gibt Gas und bremst entlang der Ideallinie, um `off` Meter versetzt
 func follow(off: float, want: float) -> void:
-	var v := vel.length(); var ds := track.length / track.n; var i := int(s / ds) + int((5.0 + v * 0.16) / ds); var side: float = clampf(track.d.line[i % track.n] + off, -5.7, 5.7) if off else track.d.line[i % track.n]
+	var v := vel.length(); var ds := track.length / track.n; var i := int(s / ds) + int((5.0 + v * 0.16) / ds); var side: float = clampf(track.d.line[i % track.n] + off, -track.half + 1.35, track.half - 1.35) if off else track.d.line[i % track.n]
 	var c := track.pos[i % track.n]; var to: Vector2 = Vector2(c.x, c.z) + track.right[i % track.n] * side - Vector2(position.x, position.z)
 	steer = clampf(2.0 * sin(angle_difference(yaw, to.angle())) * v / maxf(to.length(), 1.0) / max_yaw(v), -1.0, 1.0)
 	throttle = clampf((want - v) * 0.6, 0.0, 1.0); brake = clampf((v - want) * 0.5, 0.0, 1.0)
@@ -61,7 +62,7 @@ func step(dt: float) -> void:
 		yaw_rate = move_toward(yaw_rate, want, P.reifen_giermoment * dt) if _kick > 0.0 else lerpf(yaw_rate, want, 1.0 - exp(-dt * 11.0)); # nach einem Stoß halten die Reifen nur begrenzt dagegen
 		yaw += yaw_rate * dt
 		vel = f * vl + r * move_toward(vs, 0.0, lat * 1.25 * dt)
-	var p := Vector2(position.x, position.z) + vel * dt; var old_x := x; var q := track.locate(p, int(s / track.length * track.n)); s = q.x; x = q.y; position = Vector3(p.x, position.y, p.y)
+	var p := Vector2(position.x, position.z) + vel * dt; var old_x := x; var old_s := s; var q := track.locate(p, int(s / track.length * track.n)); s = q.x; x = q.y; gone += wrapf(s - old_s, -track.length * 0.5, track.length * 0.5); position = Vector3(p.x, position.y, p.y)
 	walls(old_x); position.y = track.height(s, x); _spin += vel.dot(Vector2.from_angle(yaw)) * dt / 0.36
 
 
@@ -92,7 +93,7 @@ func struck(dv: float, _wall: bool) -> void: hits += 1; _shake = clampf(dv * 0.1
 
 ## Auto ohne eigene Physik verschieben (Auflösen von Überschneidungen)
 func shove(d: Vector2) -> void:
-	position += Vector3(d.x, 0, d.y); var r := track.right[int(s / track.length * track.n) % track.n]; x += d.dot(r); s = fposmod(s + d.dot(Vector2(r.y, -r.x)), track.length)
+	position += Vector3(d.x, 0, d.y); var r := track.right[int(s / track.length * track.n) % track.n]; x += d.dot(r); var ds := d.dot(Vector2(r.y, -r.x)); gone += ds; s = fposmod(s + ds, track.length)
 
 
 ## Aufrichten nach der Fahrbahn, Blick nach yaw

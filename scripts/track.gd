@@ -21,7 +21,7 @@ func _init() -> void:
 		right.append(Vector2(d.right[i * 2], d.right[i * 2 + 1]))
 	for k: String in ["bank", "line", "wall_r", "wall_l", "band_r", "band_l", "type_r", "type_l", "kerb_r", "kerb_l", "island", "light_rect", "sun"]:
 		d[k] = PackedFloat32Array(d[k])
-	_plan_speed()
+	speed = plan()
 
 
 ## Größte Querbeschleunigung auf Asphalt (mechanischer Grip plus Abtrieb), m/s²
@@ -34,17 +34,23 @@ func line_point(i: int) -> Vector2:
 	return Vector2(pos[i].x, pos[i].z) + right[i] * d.line[i]
 
 
-func _plan_speed() -> void:
-	speed.resize(n)
-	var ds := length / n
+## Spur, die `off` Meter neben der Ideallinie liegt und auf der Fahrbahn bleibt
+func lane(at_s: float, off: float) -> float: return clampf(at(d.line, at_s) + off, -half + 1.35, half - 1.35) if off else at(d.line, at_s)
+
+
+## Tempoplan einer Spur. corner und brake: Können des Fahrers, 1 = Autopilot
+func plan(off := 0.0, corner := 1.0, brake := 1.0) -> PackedFloat32Array:
+	var out := PackedFloat32Array(); out.resize(n); var ds := length / n; var way := PackedVector2Array(); way.resize(n)
+	for i in n: way[i] = Vector2(pos[i].x, pos[i].z) + right[i] * (clampf(d.line[i] + off, -half + 1.35, half - 1.35) if off else d.line[i])
 	for i in n:
-		var a := line_point(i - 5); var b := line_point(i); var c := line_point(i + 5)
+		var a := way[posmod(i - 5, n)]; var b := way[i]; var c := way[(i + 5) % n]
 		var k := absf((b - a).angle_to(c - b)) / maxf((c - a).length() * 0.5, 0.1)
-		speed[i] = clampf(sqrt(13.0 / maxf(k - 0.0036, 13.0 / 8100.0)), 8.0, 90.0)
+		out[i] = clampf(sqrt(13.0 / maxf(k - 0.0036, 13.0 / 8100.0)) * corner, 8.0, 90.0)
 	for r in 2:
 		for q in range(n - 1, -1, -1): # rückwärts: rechtzeitig bremsen
-			var v := speed[(q + 1) % n]
-			speed[q] = minf(speed[q], sqrt(v * v + 2.0 * ds * (14.0 + 0.003 * v * v)))
+			var v := out[(q + 1) % n]
+			out[q] = minf(out[q], sqrt(v * v + 2.0 * ds * (14.0 + 0.003 * v * v) * brake))
+	return out
 
 
 ## Nächster Punkt der Mittellinie. x = Streckenmeter, y = Querabstand (rechts positiv)

@@ -2,6 +2,7 @@ class_name Menu extends CanvasLayer
 ## Tastenbelegung vor der ersten Fahrt und Pausenmenü (Esc). Hält das Spiel an, solange etwas offen ist.
 
 signal restart
+signal level_changed
 signal keys_changed
 
 var car: Car
@@ -54,6 +55,8 @@ func pause() -> void:
 	_button("Tasten ändern", bind)
 	_toggle("Schaltung: " + ("Automatik" if car.gears.auto else "Manuell"), func() -> void: car.gears.auto = not car.gears.auto; Prefs.put("schaltung", "automatik" if car.gears.auto else "manuell"))
 	_toggle("Schalthinweise: " + ("An" if Prefs.get_("schalthinweise") else "Aus"), func() -> void: Prefs.put("schalthinweise", not Prefs.get_("schalthinweise")))
+	var levels: Array = Prefs.data("drivers").staerke.keys(); _toggle("Gegner: " + (Prefs.get_("gegner_staerke") as String).capitalize(), func() -> void: Prefs.put("gegner_staerke", levels[(levels.find(Prefs.get_("gegner_staerke")) + 1) % levels.size()]); level_changed.emit())
+	_toggle("Minikarte: " + ("An" if Prefs.get_("minikarte") else "Aus"), func() -> void: Prefs.put("minikarte", not Prefs.get_("minikarte")))
 	_toggle("Vollbild: " + ("An" if Prefs.get_("vollbild") else "Aus"), func() -> void: Prefs.put("vollbild", not Prefs.get_("vollbild")); Prefs.screen(get_window()))
 	_button("Motorsound: " + CarSound.NAMES[CarSound.choice], sounds)
 	_button("Neustart", func() -> void: close(); restart.emit())

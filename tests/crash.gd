@@ -76,7 +76,7 @@ func _spins() -> void:
 	for v: float in [40.0, 70.0]:
 		for dv: float in [2.0, 5.0, 10.0]:
 			for where: Array in [["hinten", -2.6], ["Mitte", 0.0], ["vorn", 2.6]]:
-				var f := Field.new(); var r: Rival = main.rivals[0]; r.field = f; r.offset = 0.0; r.pace = 1.0; r.place(at, r.lane(at), v); r.go = true
+				var f := Field.new(); var r: Rival = main.rivals[0]; r.field = f; r.drive_as(r.who, 1.0, 1); r.place(at, r.lane(at), v); r.go = true
 				# Der Rammende zeigt fast parallel und trifft mit der Nase (Kontakt am vorderen Kasten)
 				var c := Vehicle.new(); c.track = t; add_child(c); c.place(at + where[1] - 2.2, r.x - (1.985 if where[1] else 1.79), v); c.vel += t.right[int(at / t.length * t.n)] * dv; f.cars.assign([r, c])
 				var most := 0.0; var line := ""; var before := c.vel.length(); var back := -1.0

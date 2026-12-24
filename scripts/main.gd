@@ -13,6 +13,7 @@ var vr := false
 var night := true
 var rivals: Array[Rival] = []
 var field := Field.new()
+var map := MiniMap.new()
 var view := 0 ## 0 Cockpit, 1 Helmkamera, 2 Verfolger, 3 Fernsehkamera
 var cam := Camera3D.new()
 var _rear := Camera3D.new()
@@ -49,10 +50,13 @@ func _ready() -> void:
 	_help.tab_stops = PackedFloat32Array([200.0]); _help.add_theme_font_size_override("font_size", 20); _help.add_theme_stylebox_override("normal", box); layer.add_child(_help)
 	_help.position = Vector2(28, 80); _show_help()
 	_dash.car = car; _dash.dots = true; _dash.size = Dash.SIZE; _dash.scale = Vector2.ONE * 0.42; layer.add_child(_dash); _dash.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); _dash.position = get_viewport().get_visible_rect().size - Dash.SIZE * 0.42 - Vector2(24, 24)
+	map.track = track; map.car = car; map.rivals = rivals; map.field = field if rivals else null
+	if vr or quest: _map_panel()
+	else: layer.add_child(map); map.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_KEEP_SIZE, 20)
 	layer.add_child(_note); _note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); _note.offset_left = -300; _note.offset_right = 300; _note.offset_top = 120; _note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_note.add_theme_font_size_override("font_size", 40); _note.add_theme_constant_override("outline_size", 10); _note.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	if not vr and not quest and not "--test" in " ".join(_args) and Engine.get_write_movie_path() == "": Prefs.screen(get_window())
-	menu.car = car; add_child(menu); menu.restart.connect(restart); menu.keys_changed.connect(_show_help); Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	menu.car = car; add_child(menu); menu.restart.connect(restart); menu.level_changed.connect(_strength); menu.keys_changed.connect(_show_help); Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	if not asked and not vr and not "--autopilot" in _args and not "--test" in " ".join(_args): menu.bind()
 	for a in _args:
 		if a.begins_with("--test="): var t: Node = load("res://tests/%s.gd" % a.get_slice("=", 1)).new(); t.set("main", self); add_child(t)
@@ -85,22 +89,44 @@ func _mirrors() -> void:
 	for m in car.skin.mats: m.set_shader_parameter("rear", vp.get_texture()); m.set_shader_parameter("has_rear", 1.0)
 
 
+## In der Brille ist die Karte eine kleine Tafel im Cockpit, keine Einblendung vor den Augen
+func _map_panel() -> void:
+	var vp := SubViewport.new(); vp.size = Vector2i(MiniMap.SIZE); vp.disable_3d = true; vp.transparent_bg = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp); vp.add_child(map)
+	var q := MeshInstance3D.new(); var m := QuadMesh.new(); m.size = Vector2(0.13, 0.13); q.mesh = m; var k := StandardMaterial3D.new(); k.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; k.albedo_texture = vp.get_texture(); k.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	q.material_override = k; q.position = Vector3(0.27, 0.60, -0.52); q.rotation = Vector3(-0.35, -0.35, 0); q.name = "Karte"; car.add_child(q)
+
+
 func aim_mirrors() -> void: _rear.global_transform = car.global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.95, 2.9))
 
 
 func _rivals() -> void:
-	field.cars.append(car); car.field = field
-	var looks := [[Color(0.10, 0.006, 0.004), Color(0.75, 0.75, 0.72)], [Color(0.42, 0.43, 0.45), Color(0.02, 0.33, 0.30)], [Color(0.006, 0.06, 0.035), Color(0.80, 0.50, 0.02)]]
-	for i in 3:
-		var r := Rival.new(); r.setup(track, night, "car_quest", looks[i][0], looks[i][1]); r.pace = 0.90 - 0.025 * i; r.offset = [0.0, 0.5, -0.4][i]; add_child(r); rivals.append(r); field.cars.append(r); r.field = field; _blob(r)
-	_grid()
+	var data := Prefs.data("drivers"); field.cars.append(car); car.field = field
+	for w: Dictionary in data.fahrer:
+		var r := Rival.new(); r.who = w; r.setup(track, night, "car_quest", Color(w.farbe[0], w.farbe[1], w.farbe[2]), Color(w.akzent[0], w.akzent[1], w.akzent[2])); add_child(r); rivals.append(r); field.cars.append(r); r.field = field; _blob(r)
+	_strength(); _grid()
 
 
+## Können der Gegner nach Einstellung, Zufall je Rennen neu
+func _strength() -> void:
+	var level: String = Prefs.get_("gegner_staerke"); var seed_ := int(Time.get_unix_time_from_system())
+	for a in _args:
+		if a.begins_with("--seed="): seed_ = int(a.get_slice("=", 1))
+		if a.begins_with("--staerke="): level = a.get_slice("=", 1)
+	for r in rivals: r.drive_as(r.who, Prefs.data("drivers").staerke[level], seed_)
+
+
+## Startplätze hinter der Linie, versetzt links und rechts. Platz 0 steht vorn.
+func _slot(c: Vehicle, i: int) -> void:
+	c.place(track.start - 10.5 - 8.0 * i, -3.1 if i % 2 == 0 else 3.1); c.gone = -10.5 - 8.0 * i
+
+
+## Das eigene Auto startet hinten, davor die Gegner
 func _grid() -> void:
-	for i in rivals.size(): var at := car.s + 26.0 + 16.0 * i; rivals[i].place(at, rivals[i].lane(at)); rivals[i].go = false
+	for i in rivals.size(): _slot(rivals[i], i); rivals[i].go = false; rivals[i].offset = rivals[i].x - track.at(track.d.line, rivals[i].s)
+	_slot(car, rivals.size())
 
 
-func restart() -> void: car.place(track.start - 10.5, -3.1); car.lap_on = false; _grid()
+func restart() -> void: _grid(); car.lap_on = false
 
 
 func recenter() -> void: XRServer.center_on_hmd(XRServer.RESET_BUT_KEEP_TILT, false)
@@ -150,8 +176,9 @@ func _process(delta: float) -> void:
 	world.shade_car(car.position, delta); world.follow(car.position); car.show_helmet(view != 0)
 	if vr: aim_mirrors()
 	else: _camera(delta); world.post(cam, car, rivals, delta)
+	map.visible = Prefs.get_("minikarte")
 	_dash.visible = view != 0; _note.text = car.note; _note.modulate = Color(Dash.GREEN if car.note_good else Dash.YELLOW, clampf(car.note_t * 3.0, 0.0, 1.0))
-	_hud.text = "Runde %s   Letzte %s   Beste %s" % [Car.clock(car.lap_time) if car.lap_on else "ab Startlinie", _t(car.last_lap), _t(car.best_lap)]
+	_hud.text = ("Platz %d / %d   " % [field.rank(car), field.cars.size()] if rivals else "") + "Runde %s   Letzte %s   Beste %s" % [Car.clock(car.lap_time) if car.lap_on else "ab Startlinie", _t(car.last_lap), _t(car.best_lap)]
 
 
 func _t(v: float) -> String: return Car.clock(v) if v > 0.0 else "–"

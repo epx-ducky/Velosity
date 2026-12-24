@@ -2,5 +2,7 @@
  "schaltung": "manuell",
  "schalthinweise": true,
  "vollbild": true,
+ "gegner_staerke": "mittel",
+ "minikarte": true,
  "motorsound": "B2"
 }

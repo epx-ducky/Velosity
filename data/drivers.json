@@ -1,0 +1,13 @@
+{
+ "hinweis": "Gegner. gerade, kurve, bremsen: Faktoren um 1 (Motorleistung, Kurventempo, Bremsweg). linie: Meter neben der Ideallinie, plus ist rechts. aggressiv und verteidigung 0 bis 1. fehler: Fehler je Runde ohne Druck. reaktion in Sekunden. reifen 0 bis 1: schont die Reifen. Farben in linearem RGB.",
+ "staerke": {"leicht": 0.90, "mittel": 0.95, "schwer": 1.0},
+ "fahrer": [
+  {"name": "Milo Kestrand", "nummer": 14, "farbe": [0.10, 0.006, 0.004], "akzent": [0.75, 0.75, 0.72], "gerade": 1.00, "kurve": 1.010, "bremsen": 1.05, "linie": 0.0, "aggressiv": 0.85, "verteidigung": 0.6, "fehler": 0.25, "reaktion": 0.20, "reifen": 0.4},
+  {"name": "Ines Vautrelle", "nummer": 22, "farbe": [0.42, 0.43, 0.45], "akzent": [0.02, 0.33, 0.30], "gerade": 0.97, "kurve": 1.025, "bremsen": 1.00, "linie": 0.2, "aggressiv": 0.45, "verteidigung": 0.7, "fehler": 0.10, "reaktion": 0.22, "reifen": 0.9},
+  {"name": "Torvald Brisk", "nummer": 31, "farbe": [0.006, 0.06, 0.035], "akzent": [0.80, 0.50, 0.02], "gerade": 1.06, "kurve": 0.980, "bremsen": 0.95, "linie": -0.3, "aggressiv": 0.7, "verteidigung": 0.9, "fehler": 0.30, "reaktion": 0.28, "reifen": 0.5},
+  {"name": "Sada Okirune", "nummer": 5, "farbe": [0.55, 0.20, 0.01], "akzent": [0.02, 0.02, 0.03], "gerade": 0.99, "kurve": 1.005, "bremsen": 1.10, "linie": 0.3, "aggressiv": 0.95, "verteidigung": 0.4, "fehler": 0.45, "reaktion": 0.20, "reifen": 0.3},
+  {"name": "Leopold Farrant", "nummer": 48, "farbe": [0.02, 0.10, 0.42], "akzent": [0.80, 0.80, 0.78], "gerade": 1.02, "kurve": 0.990, "bremsen": 0.98, "linie": -0.2, "aggressiv": 0.3, "verteidigung": 0.5, "fehler": 0.12, "reaktion": 0.30, "reifen": 0.8},
+  {"name": "Nuria Caldesol", "nummer": 77, "farbe": [0.45, 0.02, 0.16], "akzent": [0.85, 0.60, 0.05], "gerade": 0.98, "kurve": 1.000, "bremsen": 1.02, "linie": 0.4, "aggressiv": 0.6, "verteidigung": 0.8, "fehler": 0.20, "reaktion": 0.24, "reifen": 0.7},
+  {"name": "Casimir Dolen", "nummer": 63, "farbe": [0.30, 0.42, 0.02], "akzent": [0.03, 0.03, 0.04], "gerade": 1.04, "kurve": 0.970, "bremsen": 0.97, "linie": 0.0, "aggressiv": 0.5, "verteidigung": 0.3, "fehler": 0.35, "reaktion": 0.32, "reifen": 0.6}
+ ]
+}

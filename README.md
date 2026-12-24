@@ -1,6 +1,6 @@
 # Velosity
 
-VR-Rennspiel für die Meta Quest 2 und PC, gebaut mit Godot 4.8. Stand: eine Formel-Strecke bei Nacht, ein Auto, drei einfache Gegner, Rundenzeit.
+VR-Rennspiel für die Meta Quest 2 und PC, gebaut mit Godot 4.8. Stand: eine Formel-Strecke bei Nacht, sieben Gegner mit eigenem Fahrstil, feste Kollisionen, Minikarte, Rundenzeit.
 
 ![Nachtrennen, Helmkamera](docs/screenshots/ultra_540_helm.jpg)
 
@@ -60,7 +60,7 @@ Ein Lenkrad ist noch nicht eingebunden. Rundenzeit, Tempo und Gang stehen auf de
 | Licht | gebacken (Bodenkarte und Eckpunkte) | Echtzeitlicht und Schatten |
 | Extras | Foveation Stufe 3, dynamisch | Spiegelungen auf dem Asphalt (SSR), SSAO, Nebel im Licht, Bewegungsunschärfe, echte Rückspiegel |
 
-**Gemessen auf einem Mac mini (M4 Pro, 16 GPU-Kerne):** Ultra, Vollbild 1920 × 1080 ohne Hochskalierung, drei Gegner, 40 Sekunden Fahrt: im Schnitt 74 FPS, 1-%-Wert 68 FPS. Für die Quest 2 gibt es noch keine Messung auf dem Gerät.
+**Mit acht Autos (Mac mini M4 Pro, Fenster 1920 × 1080, Ultra):** im Schnitt 72 FPS, 1-%-Wert 66 FPS. **Ältere Messung mit drei Gegnern:** Ultra, Vollbild 1920 × 1080 ohne Hochskalierung, drei Gegner, 40 Sekunden Fahrt: im Schnitt 74 FPS, 1-%-Wert 68 FPS. Für die Quest 2 gibt es noch keine Messung auf dem Gerät.
 
 **DLSS:** Läuft auf der Quest 2 nicht. Es braucht einen PC mit NVIDIA-RTX-Karte und ist hier nicht eingebaut.
 
@@ -98,7 +98,7 @@ Mit `-- --nobake` geht es in Sekunden, dann bleiben die alten Bodenschatten. `to
 sh tools/run.sh --headless --xr-mode off -- --novr --autopilot --test=lap
 ```
 
-Tastet die ganze Strecke auf Löcher, Stufen und Hindernisse ab, fährt zwei Runden und testet 60 Aufpralle. Weitere Tests: `--test=crash` prüft Zusammenstöße und Dreher (Zahlen in `data/physics.json`), `--test=race` fährt ein Rennen mit Gegnern im Zeitraffer, `--test=input` prüft die Tastatur, `--test=gears` Getriebe, Schaltleuchten und Belegung (mit `--json` schreibt er `drivetrain.json`). Ohne `--headless`: `--test=cockpit` speichert Cockpit- und Menübilder, `--test=fps` misst die Bildrate, `--test=spot --at=480,540 --cam=helm,nah,cockpit` speichert Bilder nach `build/spot`.
+Tastet die ganze Strecke auf Löcher, Stufen und Hindernisse ab, fährt zwei Runden und testet 60 Aufpralle. Weitere Tests: `--test=dodge` prüft, ob Gegner deinem Auto ausweichen, `--test=crash` prüft Zusammenstöße und Dreher (Zahlen in `data/physics.json`), `--test=race` fährt ein Rennen im Zeitraffer und zählt Überholungen und Berührungen (Fahrer in `data/drivers.json`), `--test=input` prüft die Tastatur, `--test=gears` Getriebe, Schaltleuchten und Belegung (mit `--json` schreibt er `drivetrain.json`). Ohne `--headless`: `--test=cockpit` speichert Cockpit- und Menübilder, `--test=fps` misst die Bildrate, `--test=spot --at=480,540 --cam=helm,nah,cockpit` speichert Bilder nach `build/spot`.
 
 Quellen und Lizenzen: [CREDITS.md](CREDITS.md)
 
