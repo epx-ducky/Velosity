@@ -47,6 +47,8 @@ sh tools/run.sh --xr-mode off --rendering-method gl_compatibility -- --quest
 
 Geschaltet wird von Hand, 8 Gänge. Die 15 Punkte am Lenkrad leuchten mit der Drehzahl: grün, rot, gelb. **Sobald Gelb leuchtet, hochschalten.** Danach bleiben etwa 0,3 s bis zum Begrenzer (9.600 U/min). Runterschalten, das den Motor über 10.000 U/min drehen würde, wird mit einem kurzen Ton verweigert. Werte: `scripts/drivetrain.gd` und `export/unreal/tuning/drivetrain.json`. Die Tastenbelegung liegt im Spielstand (`user://tasten.cfg`) und gilt nach Tastenposition.
 
+Im Pausenmenü (Esc) lässt sich der **Motorsound** wechseln: B2 (Loops, Standard) und D (nur echte Aufnahme, laufend neu aus kurzen Stücken zusammengesetzt, `scripts/grain_engine.gd`). E erscheint nur, wenn eigene, lizenzierte Sounds in `private_audio/` liegen; der Ordner wird nie veröffentlicht. Beim Start wählen: `-- --motor=D`.
+
 Ein Lenkrad ist noch nicht eingebunden. Rundenzeit, Tempo und Gang stehen auf dem Lenkraddisplay.
 
 ## Grafikprofile

@@ -5,6 +5,8 @@ class_name CarSound extends Node
 const DIR := "res://assets/audio/"
 const LOAD: Array[int] = [4580, 5130, 5350, 6040, 6270, 6900]
 const COAST: Array[int] = [4470, 5240, 5870, 6210, 6700]
+static var choice := "B2" ## Motorsound: B2 = Loops, D und E = Körner echter Aufnahmen
+var _grain: GrainEngine
 var _gas := 0.0
 var _banks: Array = [] ## je Zustand: [Drehzahlen, Abspieler]
 var _wind := _player("wind_loop", true)
@@ -19,6 +21,8 @@ var _hard := _player("impact_heavy", false)
 
 
 func _init() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--motor=") and arg.substr(8) in choices(): choice = arg.substr(8)
 	if AudioServer.get_bus_index("Motor") < 0: # etwas Raum um den Motor, Begrenzer gegen Übersteuern
 		AudioServer.add_bus(); AudioServer.set_bus_name(1, "Motor"); var rv := AudioEffectReverb.new(); rv.room_size = 0.35; rv.damping = 0.6; rv.wet = 0.14; rv.dry = 1.0; rv.predelay_msec = 20.0; AudioServer.add_bus_effect(1, rv)
 		var lim := AudioEffectHardLimiter.new(); lim.ceiling_db = -1.0; AudioServer.add_bus_effect(0, lim)
@@ -50,7 +54,24 @@ func _make(f: Callable, sec: float) -> AudioStreamPlayer:
 	st.data = b; var p := AudioStreamPlayer.new(); p.stream = st; add_child(p); return p
 
 
-func shift(up: bool) -> void: _vol(_thump, 0.55 if up else 0.4); _thump.pitch_scale = randf_range(0.93, 1.07) * (1.0 if up else 0.88); _thump.play()
+## Wählbare Motorsounds. E (gekaufte Sounds) gibt es nur, wenn die Dateien lokal da sind.
+static func choices() -> Array[String]:
+	var a: Array[String] = ["B2"]
+	for k: String in ["D", "E"]:
+		if FileAccess.file_exists(GrainEngine.BANK[k] + ".json") and ResourceLoader.exists(GrainEngine.BANK[k] + ".wav") or FileAccess.file_exists(GrainEngine.BANK[k] + ".wav"): a.append(k)
+	return a
+
+
+## Körnermotor passend zur Auswahl, null bei B2 und solange er noch lädt
+func _grains() -> GrainEngine:
+	if _grain and _grain.kind != choice: _grain.queue_free(); _grain = null
+	if not _grain and choice != "B2": _grain = GrainEngine.new(choice); _grain.bus = "Motor"; add_child(_grain)
+	return _grain if _grain and _grain.sounding else null
+
+
+func shift(up: bool) -> void:
+	if _grain: _grain.pop(0.3 if up else 0.25); return # D und E ohne gerechneten Schaltschlag
+	_vol(_thump, 0.55 if up else 0.4); _thump.pitch_scale = randf_range(0.93, 1.07) * (1.0 if up else 0.88); _thump.play()
 
 
 func deny() -> void: _vol(_beep, 0.5); _beep.play()
@@ -65,10 +86,15 @@ func update(delta: float, g: Drivetrain, gas: float, v: float, ground: int, sque
 	var rpm := g.rpm; var on := gas if g.cut <= 0.0 and g.bounce <= 0.0 else 0.0
 	_gas = move_toward(_gas, on, delta * (30.0 if on < _gas else 18.0))
 	_next_pop -= delta # Knallen im Schub
-	if gas < 0.05 and rpm > 6300.0 and _next_pop < 0.0: _next_pop = randf_range(0.05, 0.35); _vol(_pop, randf_range(0.06, 0.2)); _pop.pitch_scale = randf_range(0.7, 1.2); _pop.play()
+	if gas < 0.05 and rpm > 6300.0 and _next_pop < 0.0: 
+		_next_pop = randf_range(0.05, 0.35)
+		if _grain: _grain.pop(randf_range(0.1, 0.35))
+		else: _vol(_pop, randf_range(0.06, 0.2)); _pop.pitch_scale = randf_range(0.7, 1.2); _pop.play()
 	var loud := 0.8 * (0.75 + 0.45 * (rpm - Drivetrain.IDLE) / (Drivetrain.LIMIT - Drivetrain.IDLE))
+	var gr := _grains()
+	if gr: gr.rpm = rpm; gr.on = on > 0.35; gr.level = loud * (0.8 + 0.2 * _gas if on > 0.35 else 1.0)
 	for k in 2:
-		var rates: Array[int] = _banks[k][0]; var players: Array[AudioStreamPlayer] = _banks[k][1]; var side := sqrt(_gas) if k == 0 else sqrt(1.0 - _gas); var at := 0.0
+		var rates: Array[int] = _banks[k][0]; var players: Array[AudioStreamPlayer] = _banks[k][1]; var side := 0.0 if gr else sqrt(_gas) if k == 0 else sqrt(1.0 - _gas); var at := 0.0
 		for i in rates.size() - 1: at += clampf(log(rpm / rates[i]) / log(float(rates[i + 1]) / rates[i]), 0.0, 1.0)
 		for i in rates.size(): players[i].pitch_scale = rpm / rates[i]; _vol(players[i], side * loud * cos(minf(absf(at - i), 1.0) * PI * 0.5))
 	_vol(_wind, (v / 95.0) ** 1.6 * 0.6); _wind.pitch_scale = 0.7 + v / 110.0

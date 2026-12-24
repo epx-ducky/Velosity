@@ -45,6 +45,8 @@ func pause() -> void:
 	_button("Weiterfahren", close).grab_focus()
 	_button("Tasten ändern", bind)
 	_button("Schaltung: " + ("Automatik" if car.gears.auto else "Manuell"), func() -> void: car.gears.auto = not car.gears.auto; pause(); (_list.get_child(3) as Button).grab_focus())
+	var snd := CarSound.choices()
+	_button("Motorsound: " + CarSound.choice, func() -> void: CarSound.choice = snd[(snd.find(CarSound.choice) + 1) % snd.size()]; pause(); (_list.get_child(4) as Button).grab_focus())
 	_button("Neustart", func() -> void: close(); restart.emit())
 	_button("Spiel beenden", func() -> void: get_tree().quit())
 
