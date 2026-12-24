@@ -2,7 +2,7 @@ class_name Vehicle extends Node3D
 ## Fahrmodell für jedes Auto auf der Strecke, eigenes wie Gegner: Tempo, Querlage, Gieren, Schleudern, Wände. Zahlen: data/physics.json
 
 signal bump(strength: float)
-signal broke(what: String, at: Vector3, dv: float) ## "funken", "vorn", "hinten", "aufhaengung", "rad" oder "aus", Ort im Auto
+signal broke(what: String, at: Vector3, dv: float) ## "funken", "vorn", "hinten", "aufhaengung", "rad", "aus", "feuer" oder "tod", Ort im Auto
 
 static var P := Prefs.data("physics")
 static var H := Prefs.data("damage")
@@ -30,6 +30,8 @@ var wing := [0.0, 0.0, 0.0] ## Schaden Frontflügel links, rechts, Heckflügel, 
 var bent := 0.0 ## verbogene Aufhängung 0 bis 1
 var pull := 0.0 ## dadurch Zug zur Seite, plus ist rechts
 var out := false ## Rennen vorbei
+var burnt := false ## Feuerball an der Bande
+var dead := false ## frontal mit Höchsttempo in die Bande
 var lost := -1 ## abgerissenes Rad, Reihenfolge fl fr rl rr
 var worn := 0.0 ## Summe früherer Treffer
 var out_t := 0.0 ## Sekunden seit dem Ausfall
@@ -57,7 +59,7 @@ func hold(v: float) -> float: return minf(hold_flat + hold_wing * v * v * lerpf(
 func pace(v: float) -> float: return sqrt(hold(v) / Track.grip(v))
 
 
-func mend() -> void: wing = [0.0, 0.0, 0.0]; bent = 0.0; pull = 0.0; out = false; lost = -1; worn = 0.0; out_t = 0.0; tyres.fill(Tyres.D.warm)
+func mend() -> void: wing = [0.0, 0.0, 0.0]; bent = 0.0; pull = 0.0; out = false; burnt = false; dead = false; lost = -1; worn = 0.0; out_t = 0.0; tyres.fill(Tyres.D.warm)
 
 
 func max_yaw(v: float) -> float: return minf(maxf(v, 0.5) / 8.5, hold(v) / maxf(v, 5.0))
@@ -123,11 +125,22 @@ func walls(old_x: float) -> bool:
 	if absf(lim - x) < 0.0001: return false
 	var r := track.right[int(s / track.length * track.n) % track.n]; var side := signf(x - lim); var into := vel.dot(r) * side; position += Vector3(r.x, 0, r.y) * (lim - x); x = lim
 	if into > 0.0:
+		var fast := vel.length(); var was := out
 		vel -= r * side * into * (1.0 + P.wand_rueckprall); vel *= 1.0 - minf(0.5, into * 0.035); var along := Vector2(r.y, -r.x).angle(); var off := angle_difference(yaw, along)
 		if absf(off) > PI * 0.5: off = angle_difference(yaw, along + PI)
 		yaw += off * minf(0.12, into * 0.03); yaw_rate *= 0.7 # Leitplanke richtet das Auto aus
 		if into > 0.6: struck(into * 1.25, true, Vector2(r.x, r.y) * side)
+		if not was and harm >= 1.0 and fast * 3.6 >= H.bande.feuer_ab and into * 1.25 >= H.aus_ab: _blast(into * 1.25, fast, into / fast, Vector2(r.x, r.y) * side)
 	return true
+
+
+## Mit hohem Tempo in die Bande: Feuerball und Totalschaden, fast frontal mit Höchsttempo ist es das Ende. square: 1 = genau frontal
+func _blast(dv: float, fast: float, square: float, toward: Vector2) -> void:
+	burnt = true; dead = fast * 3.6 >= H.bande.tod_ab and square >= sin(deg_to_rad(H.bande.tod_winkel)); vel *= 0.45; bent = 1.0; worn += dv
+	for k in 3: if wing[k] < 1.0: _snap(k, 1.0, Vector3([-0.6, 0.6, 0.0][k], 0.85 if k == 2 else 0.2, 2.4 if k == 2 else -2.7), dv)
+	if not out: # in Runde 1 zählt der Aufprall sonst nur zum Teil
+		var f := Vector2.from_angle(yaw); lost = int(toward.dot(Vector2(-f.y, f.x)) > 0.0); out = true; out_t = 0.0; broke.emit("rad", Vector3(0.8 if lost else -0.8, 0.36, -1.75), dv); broke.emit("aus", Vector3(0, 0.3, -2.6), dv)
+	broke.emit("tod" if dead else "feuer", Vector3(0, 0.5, -0.6), dv)
 
 
 ## Treffer: dv = Tempoänderung in m/s

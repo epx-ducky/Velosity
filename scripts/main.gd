@@ -39,6 +39,8 @@ var _orbit := 0.0
 var wreck := Wreck.new()
 var form := Formation.new()
 var pit := Pit.new()
+var _night := ColorRect.new() ## alles schwarz nach dem tödlichen Aufprall
+var _view_was := -1 ## Kamera vor dem Feuerball
 var _shot := [] ## geglättete Kameraeinstellung im Hauptmenü
 const SHOTS := { ## Winkel (0 = von vorn), Höhe, Abstand, Schwenk, Blick neben das Auto, Öffnung
 	"start": [0.66, 1.0, 6.9, 0.18, -1.15, 46.0], "heck": [2.72, 1.75, 7.9, 0.14, -1.15, 50.0], "seite": [1.35, 0.9, 6.6, 0.16, -1.9, 46.0], "weit": [2.95, 6.5, 17.0, 0.10, 0.0, 52.0], "gegner": [0.80, 1.15, 6.6, 0.12, -1.5, 46.0]}
@@ -80,6 +82,7 @@ func _ready() -> void:
 	if not vr and not quest and not "--test" in " ".join(_args) and Engine.get_write_movie_path() == "": Prefs.screen(get_window())
 	world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels()
 	menu.car = car; menu.world = world; menu.stage = _showcase; menu.hud = null if vr else _layer; menu.holder = self
+	var dark := CanvasLayer.new(); dark.layer = 9; add_child(dark); dark.add_child(_night); _night.color = Color.BLACK; _night.set_anchors_preset(Control.PRESET_FULL_RECT); _night.mouse_filter = Control.MOUSE_FILTER_IGNORE; _night.visible = false
 	if vr: goggles.adopt(_hud, _note, form.panel)
 	else: add_child(menu)
 	menu.begin.connect(begin); menu.leave.connect(_to_menu); menu.other_track.connect(func() -> void: back = true; get_tree().reload_current_scene()); menu.look_changed.connect(func() -> void: world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels())
@@ -146,7 +149,7 @@ func _slot(c: Vehicle, i: int) -> void:
 func _grid() -> void:
 	for i in rivals.size(): _slot(rivals[i], i); rivals[i].go = false; rivals[i].offset = rivals[i].x - track.at(track.d.line, rivals[i].s)
 	_slot(car, rivals.size()); form.stop(); pit.stop()
-	wreck.clear(); car.mend(); Vehicle.harm = Vehicle.H.stufe[Prefs.get_("schaden")]; Vehicle.mild = track.corner_after_start(int(Vehicle.H.start_bis_kurve)) + 60.0 if mode == "rennen" else -INF
+	_wake(); wreck.clear(); car.mend(); Vehicle.harm = Vehicle.H.stufe[Prefs.get_("schaden")]; Vehicle.mild = track.corner_after_start(int(Vehicle.H.start_bis_kurve)) + 60.0 if mode == "rennen" else -INF
 	for r in rivals: r.mend()
 
 
@@ -213,16 +216,26 @@ func _race(delta: float) -> void:
 func _hurt(what: String, _at: Vector3, _dv: float) -> void:
 	var t: String = {"vorn": "Frontflügel beschädigt: weniger Halt in Kurven", "hinten": "Heckflügel beschädigt: weniger Halt in Kurven", "aufhaengung": "Aufhängung verbogen: Auto zieht nach " + ("rechts" if car.pull > 0.0 else "links"), "aus": "Totalschaden"}.get(what, "")
 	if t: _tell(t, false, 3.0)
+	if what == "feuer" and not vr and view < 2: _view_was = view; view = 2 # von außen sieht man den Feuerball
+	if what == "tod":
+		_night.visible = not vr; if vr: goggles.blackout(3.0)
+		for b in ["Motor", "Effekte"]: AudioServer.set_bus_mute(AudioServer.get_bus_index(b), true)
+
+
+## Nach einem Feuerball oder dem Schwarz zurück ins Spiel
+func _wake() -> void:
+	_night.visible = false; for b in ["Motor", "Effekte"]: AudioServer.set_bus_mute(AudioServer.get_bus_index(b), false)
+	if _view_was >= 0: view = _view_was; _view_was = -1
 
 
 ## Ausgefallene Gegner nach einer Weile bergen, beim eigenen Auto nach dem Ausrollen die Ausfallseite zeigen
 func _losses() -> void:
 	for r in rivals:
 		if r.out and r.visible and r.out_t > Vehicle.H.bergen_nach and mode == "rennen": field.cars.erase(r); r.visible = false; wreck.drop(r)
-	if not car.out or car.out_t < 2.5 or car.vel.length() > 1.0 and car.out_t < 6.0: return
+	if not car.out or car.out_t < (3.6 if car.burnt and not car.dead else 2.5) or car.vel.length() > 1.0 and car.out_t < (3.6 if car.burnt else 6.0): return
 	if quest and not vr:
 		if car.out_t > 5.0: restart()
-	elif not _test: menu.retired(mode)
+	elif not _test: menu.retired(mode, "tod" if car.dead else "feuer" if car.burnt else "")
 
 
 ## Beste selbst gefahrene Runde je Strecke merken
@@ -237,7 +250,7 @@ func _shift(up: bool) -> void: car.gears.shift(up, car.vel.dot(Vector2.from_angl
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("reset"):
-		if mode == "frei": car.mend(); wreck.clear() # allein auf der Strecke repariert R das Auto
+		if mode == "frei" and not car.burnt: car.mend(); wreck.clear() # allein auf der Strecke repariert R das Auto
 		if not car.out: car.reset()
 	elif e.is_action_pressed("restart"): restart()
 	elif e.is_action_pressed("view") and not vr: view = (view + 1) % 4

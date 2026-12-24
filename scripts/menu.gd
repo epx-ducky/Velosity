@@ -177,7 +177,7 @@ func race() -> void:
 	_pick("Gegnerstärke", "Wie schnell und wie sicher die sieben Gegner fahren", LEVELS, Prefs.get_("gegner_staerke"), func(v: String) -> void: Prefs.put("gegner_staerke", v); level_changed.emit())
 	_pick("Schaltung", "Von Hand geschaltet bist du schneller, wenn du am Ende von Gelb hochschaltest", {"manuell": "Manuell", "automatik": "Automatik"}, "automatik" if car.gears.auto else "manuell", func(v: String) -> void: car.gears.auto = v == "automatik"; Prefs.put("schaltung", v))
 	_go("Strecke", "Strecke wählen, gewählt ist " + tr.name, tracks); _go("Starterliste", "Wer mitfährt und wie", starters)
-	_pick("Schaden", "Realistisch: harte Treffer beenden das Rennen. Leicht: halb so schlimm", {"realistisch": "Realistisch", "leicht": "Leicht", "aus": "Aus"}, Prefs.get_("schaden"), func(v: String) -> void: Prefs.put("schaden", v))
+	_pick("Schaden", "Realistisch: harte Treffer beenden das Rennen, ab 180 km/h in die Bande brennt es. Leicht: halb so schlimm", {"realistisch": "Realistisch", "leicht": "Leicht", "aus": "Aus"}, Prefs.get_("schaden"), func(v: String) -> void: Prefs.put("schaden", v))
 	_onoff("Aufwärmrunde", "Eine Runde hinter dem Feld: Schlangenlinien und Bremsen wärmen die Reifen vor", "aufwaermrunde"); _pick("Startreifen", "Weich hat mehr Halt, ist aber schneller abgefahren. Bei 5 und 10 Runden lohnt sich ein Stopp", {"weich": "Weich", "mittel": "Mittel", "hart": "Hart"}, Prefs.get_("startreifen"), func(v: String) -> void: Prefs.put("startreifen", v))
 	_gap(6.0); _go("Rennen starten", "%s, du startest von Platz 8" % tr.name, _start.bind("rennen"), true).lead = true
 	var c := _card(tr); c.disabled = true; c.position = Vector2(_screen().x - 96 - 338, 90); _side.add_child(c)
@@ -252,9 +252,9 @@ func controls(back: Callable, go := Callable()) -> void:
 		for i in Vr.HELP.size(): var y := i * 48.0; Look.slab(p, Rect2(0, y, 1180, 43), Color(Look.INK, 0.78)); Look.write(p, Look.semi, Vr.HELP[i][0], Rect2(34, y, 470, 43), 29, Look.ACCENT); Look.write(p, Look.text, Vr.HELP[i][1], Rect2(520, y, 640, 43), 28, Color.WHITE))
 
 
-## Totalschaden: Rennen vorbei
-func retired(mode: String) -> void:
-	at_home = false; _open("Ausgeschieden", "Totalschaden, das Auto fährt nicht mehr", Callable(), 224.0)
+## Totalschaden: Rennen vorbei. how: "feuer" nach dem Feuerball, "tod" nach dem Frontalaufprall mit Höchsttempo
+func retired(mode: String, how := "") -> void:
+	var text: Array = {"tod": ["Du bist tot", "Frontal in die Bande, das überlebt keiner"], "feuer": ["Rennen vorbei", "Mit Vollgas in die Bande, vom Auto ist nichts übrig"]}.get(how, ["Ausgeschieden", "Totalschaden, das Auto fährt nicht mehr"]); at_home = false; _open(text[0], text[1], Callable(), 224.0)
 	_go("Neu starten", "Heiles Auto, alle zurück in die Startaufstellung" if mode == "rennen" else "Heiles Auto, zurück an den Start", func() -> void: _cut(func() -> void: close(); restart.emit(); _page.visible = false), true).grab_focus()
 	_go("Hauptmenü", "Schaden lässt sich unter Rennen auf leicht oder aus stellen", func() -> void: _cut(func() -> void: leave.emit(); home()), true, "back")
 
