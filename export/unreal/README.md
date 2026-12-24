@@ -38,6 +38,7 @@ Die CSV haben als erste Spalte `Name` und passen damit für Data Tables.
 - WAV, 48 kHz, 16 Bit, mono. `engine_last_*` unter Gas, `engine_schub_*` ohne Gas, Zahl = Drehzahl je Minute, Tabelle in `engine_loops.csv`.
 - Mischung in MetaSounds: Tonhöhe = Drehzahl / Drehzahl der Datei, zwischen zwei Nachbarn mit gleicher Leistung überblenden, Last und Schub über das Gaspedal. Tauglich von etwa 4.000 bis 10.000 je Minute.
 - Wiederholen: alles mit `loop` im Namen und alle `engine_*`. `kerb_loop` hat 24 Schläge je Sekunde.
+- **`engine_b_last_*` und `engine_b_schub_*` sind die gewünschte Fassung** (tiefer und rauer, aus `tools/build_engine_b.py`), gleiche Drehzahlen und Längen wie `engine_*`. Hörprobe: `docs/audio/motor-b2.mp3`.
 - Der Motor ist ein Ferrari-250-GTO-V12, kein Formel-1-Motor. `passby_f1_v8_*` sind echte Formel-1-V8 von 2012, mit Publikum.
 
 ## Garage und Meisterschaft (`tuning/`)
