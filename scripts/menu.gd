@@ -156,7 +156,8 @@ func race() -> void:
 	_pick("Gegnerstärke", "Wie schnell und wie sicher die sieben Gegner fahren", LEVELS, Prefs.get_("gegner_staerke"), func(v: String) -> void: Prefs.put("gegner_staerke", v); level_changed.emit())
 	_pick("Schaltung", "Von Hand geschaltet bist du schneller, wenn du am Ende von Gelb hochschaltest", {"manuell": "Manuell", "automatik": "Automatik"}, "automatik" if car.gears.auto else "manuell", func(v: String) -> void: car.gears.auto = v == "automatik"; Prefs.put("schaltung", v))
 	_go("Strecke", "Strecke wählen, gewählt ist " + tr.name, tracks); _go("Starterliste", "Wer mitfährt und wie", starters)
-	_later("Aufwärmrunde", "Reifen vor dem Start auf Temperatur bringen: kommt noch"); _later("Schaden", "Realistisch, leicht oder aus: kommt noch"); _later("Startreifen", "Weich, mittel oder hart: kommt mit dem Boxenstopp")
+	_pick("Schaden", "Realistisch: harte Treffer beenden das Rennen. Leicht: halb so schlimm", {"realistisch": "Realistisch", "leicht": "Leicht", "aus": "Aus"}, Prefs.get_("schaden"), func(v: String) -> void: Prefs.put("schaden", v))
+	_later("Aufwärmrunde", "Reifen vor dem Start auf Temperatur bringen: kommt noch"); _later("Startreifen", "Weich, mittel oder hart: kommt mit dem Boxenstopp")
 	_gap(6.0); _go("Rennen starten", "%s, du startest von Platz 8" % tr.name, _start.bind("rennen"), true).lead = true
 	var c := _card(tr); c.disabled = true; c.position = Vector2(_screen().x - 96 - 338, 90); _side.add_child(c)
 
@@ -213,6 +214,13 @@ func pause() -> void:
 	_go("Einstellungen", "Tasten, Grafik, Lautstärke und Motorsound", settings, true)
 	_go("Hauptmenü", "Die laufende Fahrt wird beendet", func() -> void: _cut(func() -> void: leave.emit(); home()), true, "back")
 	_go("Beenden", "Spiel schließen", func() -> void: get_tree().quit(), true)
+
+
+## Totalschaden: Rennen vorbei
+func retired(mode: String) -> void:
+	at_home = false; _open("Ausgeschieden", "Totalschaden, das Auto fährt nicht mehr", Callable(), 224.0)
+	_go("Neu starten", "Heiles Auto, alle zurück in die Startaufstellung" if mode == "rennen" else "Heiles Auto, zurück an den Start", func() -> void: _cut(func() -> void: close(); restart.emit(); _page.visible = false), true).grab_focus()
+	_go("Hauptmenü", "Schaden lässt sich unter Rennen auf leicht oder aus stellen", func() -> void: _cut(func() -> void: leave.emit(); home()), true, "back")
 
 
 ## Ergebnis nach der letzten Runde. rows: [Platz, Name, Zeit oder Rückstand, bin ich es, Farbe]

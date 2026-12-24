@@ -42,4 +42,7 @@ func _ready() -> void:
 	main._clock = 251.3; for i in 7: main.rivals[i].gone = main.track.length * 3.0 - 20.0 - 31.0 * i
 	main.car.gone = main.track.length * 3.0; main.car.best_lap = 81.234; main._finish[main.rivals[2]] = 247.9; main._finish[main.rivals[0]] = 249.4; await _wait(0.2); _check("Ziel: %s" % m._page.get_meta("titel"), m._page.get_meta("titel") == "Platz 3" and get_tree().paused); await _shot("8_ergebnis")
 	_row("Noch einmal").pressed.emit(); await _wait(1.0); _check("noch einmal: 3 Runden", main.laps == 3 and not m.visible and main._finish.is_empty())
+	_check("Schaden wirkt ab Start", Vehicle.harm == 1.0); main._test = false; main.car.struck(22.0, true, Vector2.from_angle(main.car.yaw)); await _wait(3.4); _check("Totalschaden: Ausfallseite", m._page.get_meta("titel") == "Ausgeschieden" and get_tree().paused); await _shot("9_ausgeschieden")
+	_row("Neu starten").pressed.emit(); await _wait(1.0); _check("neu gestartet mit heilem Auto", not main.car.out and main.car.lost == -1 and not m.visible and main.car._wheels.all(func(w: Node3D) -> bool: return w.visible)); main.rivals[3].struck(22.0, true, Vector2.RIGHT); main.rivals[3].out_t = 20.0; await _wait(0.3); _check("ausgefallener Gegner geborgen", main.field.cars.size() == 7 and not main.rivals[3].visible)
+	main.restart(); _check("Neustart bringt ihn zurück", main.field.cars.size() == 8 and main.rivals[3].visible and not main.rivals[3].out)
 	print("MENUE ", "FEHLER" if _bad else "OK"); get_tree().quit(_bad)

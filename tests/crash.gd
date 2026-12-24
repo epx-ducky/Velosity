@@ -8,7 +8,7 @@ var at := 0.0
 
 
 func _ready() -> void:
-	main.set_process(false); main.car.set_process(false); t = main.track
+	Vehicle.harm = 0.0; main.set_process(false); main.car.set_process(false); t = main.track
 	var best := 0.0
 	for i in range(0, t.n, 10): # ruhigste Gerade
 		var low := INF; var turn := 0.0

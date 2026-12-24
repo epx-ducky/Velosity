@@ -8,10 +8,11 @@ var mats: Array[ShaderMaterial] = []
 var tyre: ShaderMaterial
 var leds := ShaderMaterial.new()
 var tail := StandardMaterial3D.new()
+var tint: Array[Color] = [] ## Grundfarbe und Akzent, für abgerissene Teile
 
 
 func _init(root: Node, night: bool, base: Color, accent: Color) -> void:
-	var made := {}; var sh: Shader = load("res://shaders/car.gdshader")
+	tint = [base, accent]; var made := {}; var sh: Shader = load("res://shaders/car.gdshader")
 	for k: String in KINDS:
 		var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("kind", KINDS[k]); m.set_shader_parameter("night", float(night))
 		m.set_shader_parameter("base", Vector3(base.r, base.g, base.b)); m.set_shader_parameter("accent", Vector3(accent.r, accent.g, accent.b))
@@ -33,6 +34,12 @@ func update(t: Track, s: float, x: float, speed: float) -> void:
 	var fr := Basis(r, Vector3.UP, f).transposed(); var gap: float = t.length / roundf(t.length / 54.0) * 2.0
 	for m in mats: m.set_shader_parameter("frame", fr); m.set_shader_parameter("along", Vector4(fposmod(s, gap), x, gap, 21.5))
 	tyre.set_shader_parameter("blur", clampf(speed / 40.0, 0.0, 1.0))
+
+
+## Fehlende Flügel und Räder zeigen
+func wounds(c: Vehicle, wheels: Array[Node3D]) -> void:
+	for m in mats: m.set_shader_parameter("broken", Vector3(c.wing[0], c.wing[1], c.wing[2]))
+	for i in 4: wheels[i].visible = i != c.lost
 
 
 ## Unterarme vom Ellbogen zum Handschuh ausrichten und strecken.

@@ -66,10 +66,14 @@ func planned(at_s: float, off: float) -> float:
 func place(at_s: float, at_x := 0.0, v := 0.0) -> void: super(at_s, at_x, v); _dir = 1.0; _turn = -9.0; _stuck = 0.0; aim = who.linie; offset = aim; _seen.clear(); _side.clear(); _limit = INF; _slip_t = 0.0; _held = 0.0; show_pose(1.0)
 
 
+func mend() -> void: super(); skin.wounds(self, _wheels)
+
+
 func step(dt: float) -> void: _think(dt); super(dt)
 
 
 func _think(dt: float) -> void:
+	if out: return
 	if not go: throttle = 0.0; brake = 1.0; steer = 0.0; return
 	var v := vel.length(); var off := angle_difference(track.heading(s), yaw); _stuck = 0.0 if v > 4.0 else _stuck + dt
 	if loose: # kleinen Wackler gegenlenken und abfangen, sonst Bremse und stehen bleiben
@@ -85,6 +89,7 @@ func _think(dt: float) -> void:
 	var want := planned(s, offset)
 	if _slip_t > 1.4: want *= 1.10 # zu spät gebremst
 	elif _slip_t > 0.0: want *= 0.92
+	if worn > 0.0: want *= pace(want)
 	follow(offset, minf(want, _limit))
 
 

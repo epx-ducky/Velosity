@@ -2,8 +2,11 @@ class_name Vehicle extends Node3D
 ## Fahrmodell für jedes Auto auf der Strecke, eigenes wie Gegner: Tempo, Querlage, Gieren, Schleudern, Wände. Zahlen: data/physics.json
 
 signal bump(strength: float)
+signal broke(what: String, at: Vector3, dv: float) ## "funken", "vorn", "hinten", "aufhaengung", "rad" oder "aus", Ort im Auto
 
 static var P := Prefs.data("physics")
+static var H := Prefs.data("damage")
+static var harm := 1.0 ## Schadensstufe, 0 = aus
 var track: Track
 var throttle := 0.0
 var brake := 0.0
@@ -19,6 +22,13 @@ var hits := 0
 var grip_k := 1.0 ## Seitenhalt
 var drag_k := 1.0 ## Luftwiderstand, im Windschatten kleiner
 var gone := 0.0 ## gefahrene Meter seit der Startlinie, für die Reihenfolge
+var wing := [0.0, 0.0, 0.0] ## Schaden Frontflügel links, rechts, Heckflügel, 1 = ab
+var bent := 0.0 ## verbogene Aufhängung 0 bis 1
+var pull := 0.0 ## dadurch Zug zur Seite, plus ist rechts
+var out := false ## Rennen vorbei
+var lost := -1 ## abgerissenes Rad, Reihenfolge fl fr rl rr
+var worn := 0.0 ## Summe früherer Treffer
+var out_t := 0.0 ## Sekunden seit dem Ausfall
 var _kick := 0.0 ## Sekunden seit einem Treffer, solange kann er zum Dreher werden
 var _shake := 0.0
 var _spin := 0.0
@@ -30,7 +40,18 @@ func place(at_s: float, at_x := 0.0, v := 0.0) -> void:
 	position = track.point(s, x)
 
 
-func max_yaw(v: float) -> float: return minf(maxf(v, 0.5) / 8.5, Track.grip(v) * grip_k / maxf(v, 5.0))
+## Querbeschleunigung, die das Auto in seinem Zustand hält
+func hold(v: float) -> float: return minf(17.0 + 0.0046 * v * v * lerpf(1.0, H.abtrieb_vorn, (wing[0] + wing[1]) * 0.5) * lerpf(1.0, H.abtrieb_hinten, wing[2]), 47.0) * grip_k * lerpf(1.0, H.aufhaengung_halt, bent)
+
+
+## Anteil des normalen Kurventempos, der mit Schaden noch geht
+func pace(v: float) -> float: return sqrt(hold(v) / Track.grip(v))
+
+
+func mend() -> void: wing = [0.0, 0.0, 0.0]; bent = 0.0; pull = 0.0; out = false; lost = -1; worn = 0.0; out_t = 0.0
+
+
+func max_yaw(v: float) -> float: return minf(maxf(v, 0.5) / 8.5, hold(v) / maxf(v, 5.0))
 
 
 ## Lenkt, gibt Gas und bremst entlang der Ideallinie, um `off` Meter versetzt
@@ -47,9 +68,10 @@ func drive(_dt: float, _vl: float, _mu: float) -> float: return 0.0
 
 func step(dt: float) -> void:
 	var f := Vector2.from_angle(yaw); var r := Vector2(-f.y, f.x); var vl := vel.dot(f); var vs := vel.dot(r); var v := absf(vl)
+	if out: out_t += dt; throttle = 0.0; brake = 0.45; steer = pull
 	ground = track.surface(s, x); _kick = maxf(0.0, _kick - dt)
-	var mu: float = [1.0, 0.95, 0.5, 0.42, 0.92][ground]; var roll: float = minf([0.15, 0.4, 3.0, 9.0, 0.3][ground], 2.0 + vel.length() * 0.7) # langsam kommt man aus dem Kies wieder heraus
-	var a := drive(dt, vl, mu); var want := steer * max_yaw(v) * mu * signf(vl) * (1.0 - 0.2 * brake)
+	var mu: float = [1.0, 0.95, 0.5, 0.42, 0.92][ground]; var roll: float = minf([0.15, 0.4, 3.0, 9.0, 0.3][ground], 2.0 + vel.length() * 0.7) + (H.schleifen_rollen if out else H.aufhaengung_rollen * bent) # langsam kommt man aus dem Kies wieder heraus
+	var a := drive(dt, vl, mu); var want := clampf(steer + pull * float(not out), -1.0, 1.0) * max_yaw(v) * mu * signf(vl) * (1.0 - 0.2 * brake)
 	if not loose and _kick > 0.0 and absf(vs) > P.schraeglauf_grenze * v and vel.length() > 6.0: loose = true
 	if loose: # Räder rutschen: Bremswirkung gegen die Bewegung, Drehung läuft aus, Gegenlenken hilft
 		var total := vel.length(); var side := absf(vs) / maxf(total, 0.1)
@@ -58,7 +80,7 @@ func step(dt: float) -> void:
 		if total < 2.5 or side < 0.2 and absf(yaw_rate) < 0.6: loose = false
 	else:
 		a -= Drivetrain.DRAG * drag_k * vl * v + signf(vl) * minf(roll, v / dt); vl += a * dt
-		var lat := Track.grip(v) * grip_k * mu * (1.0 - 0.25 * brake * float(vl > 5.0)) # Vollbremsung kostet etwas Seitenführung
+		var lat := hold(v) * mu * (1.0 - 0.25 * brake * float(vl > 5.0)) # Vollbremsung kostet etwas Seitenführung
 		yaw_rate = move_toward(yaw_rate, want, P.reifen_giermoment * dt) if _kick > 0.0 else lerpf(yaw_rate, want, 1.0 - exp(-dt * 11.0)); # nach einem Stoß halten die Reifen nur begrenzt dagegen
 		yaw += yaw_rate * dt
 		vel = f * vl + r * move_toward(vs, 0.0, lat * 1.25 * dt)
@@ -83,12 +105,38 @@ func walls(old_x: float) -> bool:
 		vel -= r * side * into * (1.0 + P.wand_rueckprall); vel *= 1.0 - minf(0.5, into * 0.035); var along := Vector2(r.y, -r.x).angle(); var off := angle_difference(yaw, along)
 		if absf(off) > PI * 0.5: off = angle_difference(yaw, along + PI)
 		yaw += off * minf(0.12, into * 0.03); yaw_rate *= 0.7 # Leitplanke richtet das Auto aus
-		if into > 0.6: struck(into * 1.25, true)
+		if into > 0.6: struck(into * 1.25, true, Vector2(r.x, r.y) * side)
 	return true
 
 
 ## Treffer: dv = Tempoänderung in m/s
-func struck(dv: float, _wall: bool) -> void: hits += 1; _shake = clampf(dv * 0.1, _shake, 1.0); bump.emit(minf(1.0, dv * 0.1))
+func struck(dv: float, _wall: bool, toward: Vector2) -> void:
+	_hurt(dv, toward); hits += 1; _shake = clampf(dv * 0.1, _shake, 1.0); bump.emit(minf(1.0, dv * 0.1))
+
+
+## Schaden aus einem Treffer, toward zeigt vom Auto zum Hindernis
+func _hurt(dv: float, toward: Vector2) -> void:
+	var f := Vector2.from_angle(yaw); var ahead := toward.normalized().dot(f); var right_ := toward.normalized().dot(Vector2(-f.y, f.x)); var side := int(right_ > 0.0)
+	if absf(ahead) < 0.35 and vel.length() > 5.0 and vel.dot(f) > 0.0: ahead = 0.36 # seitlich an die Wand: vorn trifft es zuerst
+	var at := Vector3(0.9 * clampf(right_ * 2.0, -1.0, 1.0), 0.3, -2.6 if ahead > 0.35 else 2.4 if ahead < -0.35 else 0.0)
+	if dv > 1.2: broke.emit("funken", at, dv)
+	if out or harm <= 0.0: return
+	var hit: float = dv * harm * (H.heck if ahead < -0.35 else 1.0); var sum: float = hit + worn * H.merken
+	if hit < H.fluegel_ab: return # Streifen schadet nicht
+	worn += hit - H.fluegel_ab * 0.5; var bad: float = clampf(remap(sum, H.fluegel_ab, H.aufhaengung_ab, 0.4, 1.0), 0.4, 1.0)
+	if ahead > 0.35:
+		for k in 2:
+			if k == side or absf(right_) < 0.45: _snap(k, bad, Vector3(0.6 if k else -0.6, 0.2, -2.7), dv)
+	elif ahead < -0.35: _snap(2, bad, Vector3(0.0, 0.85, 2.4), dv)
+	if sum >= H.aufhaengung_ab:
+		var was := bent; bent = clampf(maxf(bent, remap(sum, H.aufhaengung_ab, H.aus_ab, 0.45, 1.0)), 0.0, 1.0); pull = H.aufhaengung_zug * bent * (1.0 if side else -1.0)
+		if was == 0.0: broke.emit("aufhaengung", at, dv)
+	if sum >= H.aus_ab: lost = side + (2 if ahead < -0.35 else 0); out = true; out_t = 0.0; broke.emit("rad", Vector3(0.8 if side else -0.8, 0.36, 1.75 if ahead < -0.35 else -1.75), dv); broke.emit("aus", at, dv)
+
+
+func _snap(k: int, bad: float, at: Vector3, dv: float) -> void:
+	var was: float = wing[k]; wing[k] = minf(1.0, was + bad)
+	if was < 0.6 and wing[k] >= 0.6 or was == 0.0: broke.emit("hinten" if k == 2 else "vorn", at, dv)
 
 
 ## Auto ohne eigene Physik verschieben (Auflösen von Überschneidungen)

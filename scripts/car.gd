@@ -73,8 +73,11 @@ func _process(delta: float) -> void:
 	_pose(delta); _feedback(delta)
 
 
+func mend() -> void: super(); skin.wounds(self, _wheels)
+
+
 func _drive() -> void:
-	follow(0.0, track.speed[(int(s / track.length * track.n) + 1) % track.n])
+	var want := track.speed[(int(s / track.length * track.n) + 1) % track.n]; follow(0.0, want * (pace(want) if worn > 0.0 else 1.0))
 
 
 func drive(dt: float, vl: float, mu: float) -> float:

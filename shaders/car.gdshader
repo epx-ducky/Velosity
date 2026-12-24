@@ -20,7 +20,12 @@ varying vec3 ln;
 varying vec3 wn;
 varying vec3 wpos;
 
-void vertex() { lp = VERTEX; ln = NORMAL; wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+uniform vec3 broken = vec3(0.0); // Frontflügel links, rechts, Heckflügel: ab 0.6 abgerissen
+
+void vertex() {
+	if (VERTEX.z < -2.4 && VERTEX.y < 0.34 && abs(VERTEX.x) > 0.19 && (VERTEX.x < 0.0 ? broken.x : broken.y) >= 0.6) VERTEX = vec3(sign(VERTEX.x) * 0.18, 0.2, -2.45); // Stumpf an der Nase
+	if (VERTEX.z > 2.12 && VERTEX.y > 0.5 && broken.z >= 0.6) VERTEX = vec3(0.0, 0.55, 2.2);
+	lp = VERTEX; ln = NORMAL; wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float h31(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }

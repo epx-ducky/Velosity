@@ -1,0 +1,88 @@
+class_name Wreck extends Node3D
+## Sichtbare Folgen von Treffern: Funken, Splitter, abgerissene Flügel und Räder, Rauch. Höchstens MOST Teile gleichzeitig.
+
+const MOST := 60
+var track: Track
+var cam: Camera3D
+var _bits: Array = [] ## [Knoten, Tempo, Drehung, Alter, halbe Höhe, rollt, Streckenpunkt]
+var _smoke := {} ## Auto -> Rauchfahne
+var _glow := StandardMaterial3D.new()
+var _puff := StandardMaterial3D.new()
+
+
+func _ready() -> void:
+	_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; _glow.albedo_color = Color(6.0, 2.6, 0.7); _glow.vertex_color_use_as_albedo = true
+	_puff.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; _puff.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; _puff.vertex_color_use_as_albedo = true; _puff.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var g := GradientTexture2D.new(); g.fill = GradientTexture2D.FILL_RADIAL; g.fill_from = Vector2(0.5, 0.5); g.fill_to = Vector2(0.5, 0.0); var c := Gradient.new(); c.set_color(0, Color(1, 1, 1, 0.55)); c.set_color(1, Color(1, 1, 1, 0.0)); g.gradient = c; _puff.albedo_texture = g
+
+
+func watch(c: Vehicle, skin: CarSkin, wheels: Array[Node3D]) -> void: c.broke.connect(_broke.bind(c, skin, wheels))
+
+
+func _broke(what: String, at: Vector3, dv: float, c: Vehicle, skin: CarSkin, wheels: Array[Node3D]) -> void:
+	if what not in ["funken", "aus"]: skin.wounds(c, wheels)
+	if cam and cam.global_position.distance_to(c.global_position) > 260.0: return
+	var p := c.global_transform * at; var v := Vector3(c.vel.x, 0, c.vel.y)
+	match what:
+		"funken": _sparks(p, v, clampi(int(dv * 9.0), 10, 90))
+		"vorn", "hinten":
+			var base: Color = skin.tint[0]; var accent: Color = skin.tint[1]
+			if what == "vorn": _part(Vector3(0.72, 0.03, 0.34), accent, p, v * 0.75, c)
+			else: _part(Vector3(0.94, 0.03, 0.30), base, p, v * 0.7, c); _part(Vector3(0.03, 0.42, 0.5), accent, p + c.global_basis.x * 0.45, v * 0.65, c)
+			for i in clampi(int(dv), 4, 12): _part(Vector3(randf_range(0.05, 0.22), 0.012, randf_range(0.04, 0.16)), accent if i % 3 == 0 else base if i % 3 == 1 else Color(0.02, 0.02, 0.022), p, v * randf_range(0.5, 0.9), c)
+		"rad":
+			var w: Node3D = wheels[c.lost].duplicate(); w.visible = true; add_child(w); w.global_transform = Transform3D(c.global_basis, p); _push([w, v * 0.8 + c.global_basis.x * signf(at.x) * randf_range(2.0, 5.0) + Vector3.UP * randf_range(2.0, 4.5), Vector3.ZERO, 0.0, 0.34, true, _at(c)])
+		"aus": _trail(c)
+
+
+func _at(c: Vehicle) -> int: return int(c.s / track.length * track.n)
+
+
+func _push(b: Array) -> void:
+	_bits.append(b)
+	if _bits.size() > MOST: (_bits.pop_front()[0] as Node3D).queue_free()
+
+
+func _part(size: Vector3, colour: Color, p: Vector3, v: Vector3, c: Vehicle) -> void:
+	var n := MeshInstance3D.new(); var m := BoxMesh.new(); m.size = size; n.mesh = m; var k := StandardMaterial3D.new(); k.albedo_color = colour.linear_to_srgb(); k.roughness = 0.35; k.metallic = 0.3; n.material_override = k; n.layers = World.CARS; add_child(n)
+	n.global_transform = Transform3D(c.global_basis.rotated(Vector3.UP, randf() * TAU), p); _push([n, v + Vector3(randf_range(-3, 3), randf_range(1.0, 5.0), randf_range(-3, 3)), Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9)), 0.0, maxf(size.y * 0.5, 0.012), false, _at(c)])
+
+
+func _sparks(p: Vector3, v: Vector3, n: int) -> void:
+	var e := CPUParticles3D.new(); var m := BoxMesh.new(); m.size = Vector3(0.008, 0.008, 0.11); m.material = _glow; e.mesh = m; e.amount = n; e.lifetime = 0.7; e.one_shot = true; e.explosiveness = 0.9; e.particle_flag_align_y = false; e.direction = Vector3.UP; e.spread = 75.0; e.initial_velocity_min = 2.0; e.initial_velocity_max = 9.0; e.gravity = Vector3(0, -9.8, 0); e.scale_amount_min = 0.4
+	var g := Gradient.new(); g.set_color(0, Color.WHITE); g.set_color(1, Color(0.5, 0.08, 0.0)); e.color_ramp = g; e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(e); e.global_position = p; e.direction = (v * 0.08 + Vector3.UP).normalized(); e.emitting = true; e.finished.connect(e.queue_free)
+
+
+## Rauch am ausgefallenen Auto
+func _trail(c: Vehicle) -> void:
+	if _smoke.has(c): return
+	var e := CPUParticles3D.new(); var m := QuadMesh.new(); m.size = Vector2.ONE * 1.1; m.material = _puff; e.mesh = m; e.amount = 64; e.lifetime = 2.6; e.local_coords = false; e.direction = Vector3.UP; e.spread = 18.0; e.initial_velocity_min = 0.8; e.initial_velocity_max = 2.0; e.gravity = Vector3(0.4, 0.5, 0); e.angle_max = 360.0
+	var s := Curve.new(); s.add_point(Vector2(0, 0.35)); s.add_point(Vector2(1, 1.0)); s.max_value = 4.0; s.set_point_value(1, 3.4); e.scale_amount_curve = s; var g := Gradient.new(); g.set_color(0, Color(0.16, 0.16, 0.17, 0.7)); g.set_color(1, Color(0.24, 0.24, 0.26, 0.0)); e.color_ramp = g; e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	c.add_child(e); e.position = Vector3(0, 0.5, 1.6); _smoke[c] = e
+
+
+## Geborgenes Auto raucht nicht mehr
+func drop(c: Vehicle) -> void:
+	if _smoke.has(c): (_smoke[c] as Node3D).queue_free(); _smoke.erase(c)
+
+
+## Alles wegräumen, vor jedem Start
+func clear() -> void:
+	for b: Array in _bits: (b[0] as Node3D).queue_free()
+	for c: Vehicle in _smoke: (_smoke[c] as Node3D).queue_free()
+	_bits.clear(); _smoke.clear()
+
+
+func _process(delta: float) -> void:
+	for b: Array in _bits:
+		var n: Node3D = b[0]; b[3] += delta
+		if b[1] == Vector3.ZERO: continue
+		b[1].y -= 9.81 * delta; n.global_position += b[1] * delta; var p := n.global_position; var a := track.locate(Vector2(p.x, p.z), b[6]); b[6] = int(a.x / track.length * track.n); var floor_: float = track.height(a.x, a.y) + b[4]
+		var side := track.right[int(a.x / track.length * track.n) % track.n]; var lim_r := track.at(track.d.wall_r, a.x) - 0.3; var lim_l := -track.at(track.d.wall_l, a.x) + 0.3
+		if a.y > lim_r and b[1].dot(Vector3(side.x, 0, side.y)) > 0.0 or a.y < lim_l and b[1].dot(Vector3(side.x, 0, side.y)) < 0.0: var r := Vector3(side.x, 0, side.y); b[1] -= r * b[1].dot(r) * 1.4 # Leitplanke
+		if b[5]: n.rotate_object_local(Vector3.RIGHT, -Vector2(b[1].x, b[1].z).length() / 0.36 * delta)
+		else: var w: Vector3 = b[2]; n.rotate(w.normalized() if w.length() > 0.01 else Vector3.UP, w.length() * delta)
+		if p.y < floor_:
+			n.global_position.y = floor_; b[1].y = absf(b[1].y) * 0.38 if b[1].y < -1.0 else 0.0; var slow := (1.6 if b[5] else 9.0) * delta; var flat := Vector2(b[1].x, b[1].z).move_toward(Vector2.ZERO, slow); b[1].x = flat.x; b[1].z = flat.y
+			if not b[5]: b[2] *= 0.5; if b[1].y == 0.0: n.global_basis = n.global_basis.orthonormalized().slerp(Basis(Vector3.UP, n.global_rotation.y), minf(1.0, delta * 10.0))
+			if flat.length() < 0.15 and b[1].y == 0.0: b[1] = Vector3.ZERO; if b[5]: n.rotate_object_local(Vector3.BACK, PI * 0.5); n.global_position.y += -b[4] + 0.19 # Rad kippt um

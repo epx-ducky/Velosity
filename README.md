@@ -50,6 +50,10 @@ sh tools/run.sh --xr-mode off --rendering-method gl_compatibility -- --quest
 
 Geschaltet wird von Hand, 8 Gänge. Die 15 Punkte am Lenkrad leuchten mit der Drehzahl: 5 grün, 5 gelb, 5 rot. **Am Ende von Gelb hochschalten, wenn Punkt 10 leuchtet.** Rot heißt zu spät, die Leistung fällt, am Begrenzer (9.600 U/min) blinkt alles rot. Gutes Schalten von Hand unterbricht den Schub nur 0,03 s, die Automatik 0,15 s: auf der Runde kostet sie rund 1,5 s (`--test=shift` misst das nach). Runterschalten, das den Motor über 10.000 U/min drehen würde, wird mit einem kurzen Ton verweigert. Werte: `data/drivetrain.json` und `export/unreal/tuning/drivetrain.json`. Die Tastenbelegung liegt im Spielstand (`user://tasten.cfg`) und gilt nach Tastenposition.
 
+**Schaden:** Harte Treffer brechen Flügel ab (weniger Halt), verbiegen die Aufhängung (das Auto zieht zur Seite und wird langsamer) und beenden im schlimmsten Fall das Rennen. Leichtes Streifen kostet nichts. Im Menü unter Rennen: realistisch, leicht oder aus. Alle Grenzwerte stehen in `data/damage.json`.
+
+![Rad ab, Flügel ab](docs/screenshots/schaden_rad_ab.jpg)
+
 In den Einstellungen lassen sich Grafik (Ultra, Hoch, Mittel), Lautstärken und **Motorsound** wählen, der Sound wird dabei kurz angespielt. Standard ist B2 (Loops). E erscheint nur, wenn eigene, lizenzierte Sounds in `private_audio/` liegen; der Ordner wird nie veröffentlicht. Beim Start wählen: `-- --motor=E`.
 
 Ein Lenkrad ist noch nicht eingebunden. Rundenzeit, Tempo und Gang stehen auf dem Lenkraddisplay.
@@ -101,7 +105,7 @@ Mit `-- --nobake` geht es in Sekunden, dann bleiben die alten Bodenschatten. `to
 sh tools/run.sh --headless --xr-mode off -- --novr --autopilot --test=lap
 ```
 
-Tastet die ganze Strecke auf Löcher, Stufen und Hindernisse ab, fährt zwei Runden und testet 60 Aufpralle. Weitere Tests: `--test=dodge` prüft, ob Gegner deinem Auto ausweichen, `--test=crash` prüft Zusammenstöße und Dreher (Zahlen in `data/physics.json`), `--test=race` fährt ein Rennen im Zeitraffer und zählt Überholungen und Berührungen (Fahrer in `data/drivers.json`), `--test=menu` spielt das Menü durch (mit `--bilder` und ohne `--headless` jeden Schirm als Bild nach `build/menu`), `--test=finish` fährt mit `--fixed-fps 60` und `--autopilot` ein ganzes Rennen bis zum Ergebnis, `--test=input` prüft die Tastatur, `--test=gears` Getriebe, Schaltleuchten und Belegung (mit `--json` schreibt er `drivetrain.json`). Ohne `--headless`: `--test=cockpit` speichert Cockpit- und Menübilder, `--test=fps` misst die Bildrate, `--test=spot --at=480,540 --cam=helm,nah,cockpit` speichert Bilder nach `build/spot`.
+Tastet die ganze Strecke auf Löcher, Stufen und Hindernisse ab, fährt zwei Runden und testet 60 Aufpralle. Weitere Tests: `--solo --test=damage` prüft die Schadensstufen, `--test=dodge` prüft, ob Gegner deinem Auto ausweichen, `--test=crash` prüft Zusammenstöße und Dreher (Zahlen in `data/physics.json`), `--test=race` fährt ein Rennen im Zeitraffer und zählt Überholungen und Berührungen (Fahrer in `data/drivers.json`), `--test=menu` spielt das Menü durch (mit `--bilder` und ohne `--headless` jeden Schirm als Bild nach `build/menu`), `--test=finish` fährt mit `--fixed-fps 60` und `--autopilot` ein ganzes Rennen bis zum Ergebnis, `--test=input` prüft die Tastatur, `--test=gears` Getriebe, Schaltleuchten und Belegung (mit `--json` schreibt er `drivetrain.json`). Ohne `--headless`: `--test=cockpit` speichert Cockpit- und Menübilder, `--test=fps` misst die Bildrate, `--test=spot --at=480,540 --cam=helm,nah,cockpit` speichert Bilder nach `build/spot`.
 
 Quellen und Lizenzen: [CREDITS.md](CREDITS.md)
 

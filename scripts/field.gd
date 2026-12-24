@@ -121,7 +121,7 @@ func _impulse(a: Vehicle, b: Vehicle, n: Vector2, at: Vector2) -> void:
 	var t := Vector2(-n.y, n.x); var slide := rel.dot(t); var imp := n * j - t * signf(slide) * minf(absf(slide) * 0.5, j * Vehicle.P.reibung)
 	_take(a, -imp, ra, hard); _take(b, imp, rb, hard)
 	if fresh: contacts += 1; log_.append([a, b, j])
-	if fresh or j > 1.0: a.struck(j, false); b.struck(j, false)
+	if fresh or j > 1.0: a.struck(j, false, ra); b.struck(j, false, rb)
 
 
 ## Stoß am Kontaktpunkt: hinten seitlich bricht das Heck aus, vorn schiebt das Auto eher zur Seite

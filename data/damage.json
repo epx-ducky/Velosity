@@ -1,0 +1,16 @@
+{
+ "hinweis": "Schaden nach Tempoänderung beim Aufprall in m/s. stufe: Faktor auf jeden Aufprall je Einstellung. Frühere Treffer zählen mit dem Anteil 'merken' mit. abtrieb: Rest des Abtriebs bei ganz verlorenem Flügel.",
+ "stufe": {"realistisch": 1.0, "leicht": 0.5, "aus": 0.0},
+ "fluegel_ab": 4.0,
+ "aufhaengung_ab": 9.0,
+ "aus_ab": 16.0,
+ "merken": 0.35,
+ "heck": 0.7,
+ "abtrieb_vorn": 0.55,
+ "abtrieb_hinten": 0.6,
+ "aufhaengung_halt": 0.72,
+ "aufhaengung_zug": 0.16,
+ "aufhaengung_rollen": 2.2,
+ "schleifen_rollen": 5.5,
+ "bergen_nach": 14.0
+}

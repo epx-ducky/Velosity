@@ -25,6 +25,7 @@ var _note := Label.new()
 var menu := Menu.new()
 var _dash := Dash.new()
 var _args := OS.get_cmdline_user_args()
+var _test := "--test" in " ".join(_args)
 var _tv := Vector3.INF
 var _fade: Tween
 var _layer := CanvasLayer.new()
@@ -34,6 +35,7 @@ var _timed := false ## Rennen aus dem Menü mit Ziel
 var _clock := 0.0 ## Rennzeit seit dem Losfahren
 var _finish := {} ## Auto -> Zeit im Ziel
 var _orbit := 0.0
+var wreck := Wreck.new()
 var _shot := [] ## geglättete Kameraeinstellung im Hauptmenü
 const SHOTS := { ## Winkel (0 = von vorn), Höhe, Abstand, Schwenk, Blick neben das Auto, Öffnung
 	"start": [0.66, 1.0, 6.9, 0.18, -1.15, 46.0], "heck": [2.72, 1.75, 7.9, 0.14, -1.15, 50.0], "seite": [1.35, 0.9, 6.6, 0.16, -1.9, 46.0], "weit": [2.95, 6.5, 17.0, 0.10, 0.0, 52.0], "gegner": [0.80, 1.15, 6.6, 0.12, -1.5, 46.0]}
@@ -48,6 +50,8 @@ func _ready() -> void:
 	car.track = track; car.night = night; car.model = "car_quest" if quest else "car"; add_child(car); car.place(track.start - 10.5, -3.1); _blob(car)
 	if night: _mirrors()
 	if "--solo" not in _args: _rivals()
+	wreck.track = track; wreck.cam = cam; add_child(wreck); wreck.watch(car, car.skin, car._wheels); car.broke.connect(_hurt)
+	for r in rivals: wreck.watch(r, r.skin, r._wheels)
 	car.autopilot = "--autopilot" in _args
 	car.lap_done.connect(func(t: float, best: bool) -> void: print("RUNDE %s%s" % [Car.clock(t), " (Bestzeit)" if best else ""]); _keep_best(t))
 	car.bump.connect(_rumble)
@@ -137,9 +141,11 @@ func _slot(c: Vehicle, i: int) -> void:
 func _grid() -> void:
 	for i in rivals.size(): _slot(rivals[i], i); rivals[i].go = false; rivals[i].offset = rivals[i].x - track.at(track.d.line, rivals[i].s)
 	_slot(car, rivals.size())
+	wreck.clear(); car.mend(); Vehicle.harm = Vehicle.H.stufe[Prefs.get_("schaden")]
+	for r in rivals: r.mend()
 
 
-func restart() -> void: laps = int(Prefs.get_("runden")) if _timed else 0; _grid(); car.lap_on = false; _clock = 0.0; _finish.clear(); _strength(); car.autopilot = car.autopilot and mode != "rennen" or "--autopilot" in _args
+func restart() -> void: laps = int(Prefs.get_("runden")) if _timed else 0; _field(mode == "rennen"); _grid();  car.lap_on = false; _clock = 0.0; _finish.clear(); _strength(); car.autopilot = car.autopilot and mode != "rennen" or "--autopilot" in _args
 
 
 ## Aus dem Menü losfahren
@@ -177,8 +183,26 @@ func _race(delta: float) -> void:
 	if not _finish.has(car): return
 	var list := field.order(); list.sort_custom(func(a: Vehicle, b: Vehicle) -> bool: return _finish.get(a, INF) < _finish.get(b, INF) if _finish.has(a) or _finish.has(b) else a.gone > b.gone); var rows := []
 	for i in list.size():
-		var c := list[i]; var t: String = "+%d m" % maxi(1, int(car.gone - c.gone)) if not _finish.has(c) else Car.clock(_finish[c]) if i == 0 else "+%.1f s" % (_finish[c] - _finish[list[0]]); rows.append([i + 1, (c as Rival).who.name if c is Rival else "Du", t.replace(".", ",") if i else t, c == car, (c as Rival).colour if c is Rival else Look.ACCENT])
+		var c := list[i]; var t: String = "Ausgefallen" if c.out else "+%d m" % maxi(1, int(car.gone - c.gone)) if not _finish.has(c) else Car.clock(_finish[c]) if i == 0 else "+%.1f s" % (_finish[c] - _finish[list[0]]); rows.append([i + 1, (c as Rival).who.name if c is Rival else "Du", t.replace(".", ",") if i else t, c == car, (c as Rival).colour if c is Rival else Look.ACCENT])
+	for r in rivals:
+		if r not in field.cars: rows.append([rows.size() + 1, r.who.name, "Ausgefallen", false, r.colour])
 	laps = 0; menu.result(rows, "%d Runden in %s, schnellste Runde %s" % [int(Prefs.get_("runden")), Car.clock(_finish[car]), _t(car.best_lap)])
+
+
+## Meldung zum eigenen Schaden
+func _hurt(what: String, _at: Vector3, _dv: float) -> void:
+	var t: String = {"vorn": "Frontflügel beschädigt: weniger Halt in Kurven", "hinten": "Heckflügel beschädigt: weniger Halt in Kurven", "aufhaengung": "Aufhängung verbogen: Auto zieht nach " + ("rechts" if car.pull > 0.0 else "links"), "aus": "Totalschaden"}.get(what, "")
+	if t: car.note = t; car.note_good = false; car.note_t = 3.0
+
+
+## Ausgefallene Gegner nach einer Weile bergen, beim eigenen Auto nach dem Ausrollen die Ausfallseite zeigen
+func _losses() -> void:
+	for r in rivals:
+		if r.out and r.visible and r.out_t > Vehicle.H.bergen_nach and mode == "rennen": field.cars.erase(r); r.visible = false; wreck.drop(r)
+	if not car.out or car.out_t < 2.5 or car.vel.length() > 1.0 and car.out_t < 6.0: return
+	if vr or quest:
+		if car.out_t > 5.0: restart()
+	elif not _test: menu.retired(mode)
 
 
 ## Beste selbst gefahrene Runde je Strecke merken
@@ -193,7 +217,7 @@ func recenter() -> void: XRServer.center_on_hmd(XRServer.RESET_BUT_KEEP_TILT, fa
 
 func _button(b: String, hand: String) -> void:
 	if b == "grip_click": _shift(hand == "right_hand")                    # Griffe schalten: rechts hoch, links runter
-	elif hand == "right_hand" and b == "ax_button": car.reset()             # A
+	elif hand == "right_hand" and b == "ax_button" and not car.out: car.reset()             # A
 	elif hand == "right_hand" and b == "by_button": restart() # B
 	elif hand == "left_hand" and b == "ax_button": recenter()            # X
 	elif hand == "left_hand" and b == "by_button": car.autopilot = not car.autopilot # Y
@@ -207,7 +231,9 @@ func _shift(up: bool) -> void: car.gears.shift(up, car.vel.dot(Vector2.from_angl
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed("reset"): car.reset()
+	if e.is_action_pressed("reset"):
+		if mode == "frei": car.mend(); wreck.clear() # allein auf der Strecke repariert R das Auto
+		if not car.out: car.reset()
 	elif e.is_action_pressed("restart"): restart()
 	elif e.is_action_pressed("view"): view = (view + 1) % 4
 	elif e.is_action_pressed("help"): _show_help()
@@ -237,8 +263,9 @@ func _process(delta: float) -> void:
 	else: _camera(delta); world.post(cam, car, rivals if mode == "rennen" else ([] as Array[Rival]), delta)
 	map.visible = Prefs.get_("minikarte")
 	if laps: _race(delta)
+	_losses()
 	_dash.visible = view != 0; _note.text = car.note; _note.modulate = Color(Dash.GREEN if car.note_good else Dash.YELLOW, clampf(car.note_t * 3.0, 0.0, 1.0))
-	_hud.text = ("Platz %d / %d   " % [field.rank(car), field.cars.size()] if rivals and mode == "rennen" else "") + ("%d von %d   " % [clampi(int(car.gone / track.length) + 1, 1, laps), laps] if laps else "") + "Runde %s   Letzte %s   Beste %s" % [Car.clock(car.lap_time) if car.lap_on else "ab Startlinie", _t(car.last_lap), _t(car.best_lap)]
+	_hud.text = ("Platz %d / %d   " % [field.rank(car), rivals.size() + 1] if rivals and mode == "rennen" else "") + ("%d von %d   " % [clampi(int(car.gone / track.length) + 1, 1, laps), laps] if laps else "") + "Runde %s   Letzte %s   Beste %s" % [Car.clock(car.lap_time) if car.lap_on else "ab Startlinie", _t(car.last_lap), _t(car.best_lap)]
 
 
 func _t(v: float) -> String: return Car.clock(v) if v > 0.0 else "–"
