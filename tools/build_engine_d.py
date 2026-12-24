@@ -1,4 +1,4 @@
-"""Motorsound aus Körnern echter Aufnahmen, ohne gerechnete Töne. Aufruf: python3 tools/build_engine_d.py [e] (braucht numpy, ffmpeg)
+"""Motorsound aus Körnern echter Aufnahmen, ohne gerechnete Töne. D (GTO) klang zu dumpf und ist nicht mehr im Spiel, E nutzt denselben Weg. Aufruf: python3 tools/build_engine_d.py [e] (braucht numpy, ffmpeg)
 D: Ferrari-V12 aus .tools/audio/gto.ogg (CC BY 4.0) -> assets/audio/engine_d.{wav,json}, docs/audio/motor-d.mp3
 E: gekaufte Ocular-Sounds aus private_audio/src_*.wav -> private_audio/engine_e.{wav,json}, motor-e.mp3 (bleibt lokal, nie veröffentlichen)
 Ein Korn = einige Arbeitsspiele, auf gleichbleibende Drehzahl gezogen, beginnt immer in derselben Zündphase. CarSound setzt sie im Spiel genauso zusammen wie play() hier."""

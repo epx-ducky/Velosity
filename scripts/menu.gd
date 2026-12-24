@@ -12,6 +12,9 @@ var _wait_axis := "" ## Achse muss erst zurück, bevor sie wieder zählt
 var _root := PanelContainer.new()
 var _list := VBoxContainer.new()
 var _msg := Label.new()
+var _demo: CarSound ## Hörprobe im Menü
+var _demo_g: Drivetrain
+var _demo_t := 0.0
 
 
 func _ready() -> void:
@@ -31,8 +34,8 @@ func _button(t: String, f: Callable) -> Button:
 
 
 ## Umschalter: ändert etwas, zeichnet das Menü neu und bleibt auf derselben Zeile
-func _toggle(t: String, f: Callable) -> void:
-	var i := _list.get_child_count(); _button(t, func() -> void: f.call(); pause(); (_list.get_child(i) as Button).grab_focus()).name = t.get_slice(":", 0)
+func _toggle(t: String, f: Callable, page := pause) -> Button:
+	var i := _list.get_child_count(); return _button(t, func() -> void: f.call(); page.call(); (_list.get_child(i) as Button).grab_focus())
 
 
 func _clear() -> void:
@@ -52,10 +55,30 @@ func pause() -> void:
 	_toggle("Schaltung: " + ("Automatik" if car.gears.auto else "Manuell"), func() -> void: car.gears.auto = not car.gears.auto; Prefs.put("schaltung", "automatik" if car.gears.auto else "manuell"))
 	_toggle("Schalthinweise: " + ("An" if Prefs.get_("schalthinweise") else "Aus"), func() -> void: Prefs.put("schalthinweise", not Prefs.get_("schalthinweise")))
 	_toggle("Vollbild: " + ("An" if Prefs.get_("vollbild") else "Aus"), func() -> void: Prefs.put("vollbild", not Prefs.get_("vollbild")); Prefs.screen(get_window()))
-	var snd := CarSound.choices()
-	_toggle("Motorsound: " + CarSound.choice, func() -> void: CarSound.choice = snd[(snd.find(CarSound.choice) + 1) % snd.size()]; Prefs.put("motorsound", CarSound.choice))
+	_button("Motorsound: " + CarSound.NAMES[CarSound.choice], sounds)
 	_button("Neustart", func() -> void: close(); restart.emit())
 	_button("Spiel beenden", func() -> void: get_tree().quit())
+
+
+## Alle vorhandenen Motorsounds zur Wahl, jeder Klick spielt ihn kurz an
+func sounds() -> void:
+	_clear(); _label("Motorsound", 44)
+	for k in CarSound.choices(): _toggle(("●  " if k == CarSound.choice else "     ") + CarSound.NAMES[k], func() -> void: CarSound.choice = k; Prefs.put("motorsound", k); _preview(), sounds).name = k
+	_label("Anklicken zum Anhören. Der gewählte Sound gilt sofort.", 22, Color(0.62, 0.67, 0.75))
+	_button("Zurück", pause)
+
+
+## Kurzes Hochdrehen und Gaswegnehmen mit dem gewählten Sound, auch bei angehaltenem Spiel
+func _preview() -> void:
+	if is_instance_valid(_demo): _demo.queue_free()
+	_demo = CarSound.new(); add_child(_demo); _demo_t = -0.3; _demo_g = Drivetrain.new()
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(_demo): return
+	_demo_t += delta; var on := _demo_t < 1.9; _demo_g.rpm = clampf(5200.0 + 2300.0 * _demo_t, 5200.0, 9500.0) if on else 9500.0 - 2600.0 * (_demo_t - 1.9)
+	_demo.update(delta, _demo_g, 1.0 if on else 0.0, 0.0, Track.ROAD, 0.0)
+	if _demo_t > 3.0 or not visible: _demo.queue_free()
 
 
 # ------------------------------------------------------------ Belegung

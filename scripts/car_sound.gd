@@ -5,7 +5,8 @@ class_name CarSound extends Node
 const DIR := "res://assets/audio/"
 const LOAD: Array[int] = [4580, 5130, 5350, 6040, 6270, 6900]
 const COAST: Array[int] = [4470, 5240, 5870, 6210, 6700]
-static var choice := "B2" ## Motorsound: B2 = Loops, D und E = Körner echter Aufnahmen
+const NAMES := {"B2": "B2  V12 aus Loops", "E": "E  Rennmotor (Ocular Sounds)"}
+static var choice := "B2" ## Motorsound: B2 = Loops, sonst Körner echter Aufnahmen
 var _grain: GrainEngine
 var _gas := 0.0
 var _banks: Array = [] ## je Zustand: [Drehzahlen, Abspieler]
@@ -55,10 +56,10 @@ func _make(f: Callable, sec: float) -> AudioStreamPlayer:
 	st.data = b; var p := AudioStreamPlayer.new(); p.stream = st; add_child(p); return p
 
 
-## Wählbare Motorsounds. E (gekaufte Sounds) gibt es nur, wenn die Dateien lokal da sind.
+## Wählbare Motorsounds, Namen in NAMES. E (gekaufte Sounds) gibt es nur, wenn die Dateien lokal da sind.
 static func choices() -> Array[String]:
 	var a: Array[String] = ["B2"]
-	for k: String in ["D", "E"]:
+	for k: String in GrainEngine.BANK:
 		if FileAccess.file_exists(GrainEngine.BANK[k] + ".json") and ResourceLoader.exists(GrainEngine.BANK[k] + ".wav") or FileAccess.file_exists(GrainEngine.BANK[k] + ".wav"): a.append(k)
 	return a
 
@@ -71,7 +72,7 @@ func _grains() -> GrainEngine:
 
 
 func shift(up: bool) -> void:
-	if _grain: _grain.pop(0.3 if up else 0.25); return # D und E ohne gerechneten Schaltschlag
+	if _grain: _grain.pop(0.3 if up else 0.25); return # ohne gerechneten Schaltschlag
 	_vol(_thump, 0.55 if up else 0.4); _thump.pitch_scale = randf_range(0.93, 1.07) * (1.0 if up else 0.88); _thump.play()
 
 

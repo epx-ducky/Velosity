@@ -1,10 +1,10 @@
 extends Node
-## Körnermotor D und E: -- --novr --solo --test=grain. Umschalten im Menü, Tonfluss, Nachstimmung, Wiederholung, Klicks, Rechenzeit.
+## Körnermotor: -- --novr --solo --test=grain. Umschalten im Menü, Tonfluss, Nachstimmung, Wiederholung, Klicks, Rechenzeit.
 var main: Node3D
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS; var ok := true; var kinds := CarSound.choices(); print("GRAIN Auswahl ", kinds); ok = ok and kinds.has("D")
+	process_mode = Node.PROCESS_MODE_ALWAYS; var ok := true; var kinds := CarSound.choices(); print("GRAIN Auswahl ", kinds)
 	await get_tree().create_timer(1.0).timeout
 	for k: String in kinds.slice(1):
 		var e := GrainEngine.new(k); e._movie = true; add_child(e); e._movie = false; e.stream_paused = true # ohne eigenen Füller, hier von Hand
@@ -19,7 +19,9 @@ func _ready() -> void:
 		var us := (Time.get_ticks_usec() - t) / (6000 * 128 / 44100.0) / 1000.0; var good := worst < 0.06 and repeat == 0 and peak < 1.0 and peak > 0.1 and is_finite(peak) and quiet == 0 and us < 200.0; ok = ok and good
 		print("GRAIN %s: %d Körner gehört, größte Nachstimmung %.1f %%, Wiederholung %d, Spitze %.2f, größter Sprung %.2f, stille Stücke %d, %.0f ms Rechenzeit je Sekunde Ton (mit Prüfung) %s" % [k, n, worst * 100, repeat, peak, jump, quiet, us, "gut" if good else "FEHLER"]); e.queue_free()
 	for k: String in kinds.slice(1) + ["B2"]: # über den Menüknopf
-		main.menu.pause(); (main.menu._list.get_node("Motorsound") as Button).pressed.emit(); main.menu.close(); await get_tree().create_timer(1.0).timeout
+		main.menu.pause(); main.menu.sounds(); (main.menu._list.get_node(k) as Button).pressed.emit(); var loud := 0.0
+		for _i in 40: await get_tree().create_timer(0.05).timeout; loud = maxf(loud, db_to_linear(AudioServer.get_bus_peak_volume_left_db(0, 0)))
+		ok = ok and loud > 0.1; print("GRAIN Hörprobe %s: Spitze %.1f dB" % [k, linear_to_db(loud)]); main.menu.close(); await get_tree().create_timer(1.0).timeout
 		var s: CarSound = main.car.sound; var loops := 0; var skips := s._grain._pb.get_skips() if s._grain else 0 # Aussetzer beim Laden zählen nicht
 		await get_tree().create_timer(4.0).timeout; skips = (s._grain._pb.get_skips() if s._grain else 0) - skips
 		for b: Array in s._banks:

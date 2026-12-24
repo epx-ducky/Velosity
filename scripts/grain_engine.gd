@@ -2,8 +2,8 @@ class_name GrainEngine extends AudioStreamPlayer
 ## Motorton aus kurzen Körnern einer echten Aufnahme (tools/build_engine_d.py). Sucht laufend zufällig Körner nahe der
 ## Drehzahl, nie dasselbe kurz hintereinander, und blendet sie im Takt der Zündung über. Rechnet in einem eigenen Thread.
 
-const BANK := {"D": "res://assets/audio/engine_d", "E": "res://private_audio/engine_e"}
-const GAIN := {"D": 0.87, "E": 0.93} ## gleich laut wie B2
+const BANK := {"E": "res://private_audio/engine_e"}
+const GAIN := {"E": 0.93} ## gleich laut wie B2
 var kind: String
 var rpm := 4000.0
 var on := false ## Last oder Schub
