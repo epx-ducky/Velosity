@@ -245,7 +245,7 @@ const SKY_YAW := 0.6283 ## Sonne im Panorama bei u = 0,600
 
 ## Quest: Das Auto hat keine Echtzeitschatten und wird stattdessen mit dem gebackenen Licht gedimmt.
 func shade_car(p: Vector3, delta: float) -> void:
-	if not quest: return
+	if _light_img == null: return # nur das ältere Abendlicht
 	var r: PackedFloat32Array = track.d.light_rect; var u := Vector2((p.x - r[0]) / r[2], (p.z - r[1]) / r[3]).clampf(0.0, 0.999)
 	var vis := _light_img.get_pixel(int(u.x * _light_img.get_width()), int(u.y * _light_img.get_height())).r
 	sun.light_energy = lerpf(sun.light_energy, 0.25 + 2.35 * vis, 1.0 - exp(-delta * 14.0))

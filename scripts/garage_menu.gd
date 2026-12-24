@@ -13,9 +13,9 @@ func _init(menu: Menu) -> void: m = menu
 
 ## Garage betreten und die Strecke solange ausblenden
 func enter() -> void:
-	if not room: room = Garage.new(); m.get_parent().add_child(room)
+	if not room: room = Garage.new(); (m.holder if m.holder else m.get_parent()).add_child(room)
 	if not open: _cam = m.get_viewport().get_camera_3d(); open = true
-	room.visible = true; room.quality(Prefs.get_("grafik")); room.dress(); room.cam.make_current(); room.advance(0.0)
+	room.visible = true; room.quality(Prefs.get_("grafik")); room.dress(); room.advance(0.0); if not m.vr: room.cam.make_current()
 	if m.world: m.world.visible = false
 	home()
 
@@ -24,7 +24,7 @@ func enter() -> void:
 func leave() -> void:
 	open = false; room.visible = false
 	if m.world: m.world.visible = true
-	if is_instance_valid(_cam): _cam.make_current()
+	if is_instance_valid(_cam) and not m.vr: _cam.make_current()
 	Tuning.apply(m.car); Tuning.dress(m.car.skin, m.car._body); m.home()
 
 
@@ -68,7 +68,7 @@ func _look(r: PartRow) -> void:
 	room.shot = r.id; var p := Tuning.part(r.id); var have: int = Tuning.owned[r.id]; var on: int = Tuning.fitted[r.id]; var now_: String = p.stufen[on - 1].name if on else "Serienteil"
 	r.hint = "%s. Eingebaut: %s." % [p.zweck, now_]; r.accessibility_name = "%s, Stufe %d von %d" % [p.name, on, Tuning.TOP]
 	if have < Tuning.TOP:
-		var up := Tuning.fitted.duplicate(); up[r.id] = have + 1; _specs(Tuning.specs(Tuning.car(up), m.car.track)); r.hint += "  Nächste Stufe: %s, %s" % [p.stufen[have].name, "Enter schaltet frei" if Tuning.points() else "dafür brauchst du einen Rennsieg"]
+		var up := Tuning.fitted.duplicate(); up[r.id] = have + 1; _specs(Tuning.specs(Tuning.car(up), m.car.track)); r.hint += "  Nächste Stufe: %s, %s" % [p.stufen[have].name, ("Klick schaltet frei" if m.vr else "Enter schaltet frei") if Tuning.points() else "dafür brauchst du einen Rennsieg"]
 	else: _specs()
 	m._hint.text = r.hint
 

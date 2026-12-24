@@ -18,8 +18,7 @@ var map := MiniMap.new()
 var view := 0 ## 0 Cockpit, 1 Helmkamera, 2 Verfolger, 3 Fernsehkamera
 var cam := Camera3D.new()
 var _rear := Camera3D.new()
-var origin := XROrigin3D.new()
-var _hands: Array[XRController3D] = []
+var goggles: Vr ## nur in der Brille
 var _hud := Label.new()
 var _help := Label.new()
 var _note := Label.new()
@@ -61,7 +60,7 @@ func _ready() -> void:
 	add_child(form); form.setup(track, night); form.panel.visible = false; form.started.connect(func() -> void: car.lap_on = false; car._half_way = false; _tell("Los!", true, 1.2))
 	car.autopilot = "--autopilot" in _args
 	car.lap_done.connect(func(t: float, best: bool) -> void: print("RUNDE %s%s" % [Car.clock(t), " (Bestzeit)" if best else ""]); _keep_best(t))
-	car.bump.connect(_rumble)
+	car.bump.connect(func(v: float) -> void: if vr: goggles.rumble(v))
 	_start_vr()
 	if vr: view = 0
 	cam.near = 0.03; cam.far = 9000.0; cam.fov = 72.0; add_child(cam); cam.current = not vr
@@ -80,9 +79,12 @@ func _ready() -> void:
 	_note.add_theme_font_size_override("font_size", 40); _note.add_theme_constant_override("outline_size", 10); _note.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	if not vr and not quest and not "--test" in " ".join(_args) and Engine.get_write_movie_path() == "": Prefs.screen(get_window())
 	world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels()
-	menu.car = car; menu.world = world; menu.stage = _showcase; menu.hud = null if vr else _layer; add_child(menu); menu.begin.connect(begin); menu.leave.connect(_to_menu); menu.other_track.connect(func() -> void: back = true; get_tree().reload_current_scene()); menu.look_changed.connect(func() -> void: world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels())
+	menu.car = car; menu.world = world; menu.stage = _showcase; menu.hud = null if vr else _layer; menu.holder = self
+	if vr: goggles.adopt(_hud, _note, form.panel)
+	else: add_child(menu)
+	menu.begin.connect(begin); menu.leave.connect(_to_menu); menu.other_track.connect(func() -> void: back = true; get_tree().reload_current_scene()); menu.look_changed.connect(func() -> void: world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels())
 	menu.restart.connect(restart); menu.level_changed.connect(_strength); menu.keys_changed.connect(_show_help); Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
-	if not vr and not quest and not "--autopilot" in _args and not "--test" in " ".join(_args): _to_menu(); (menu.race if back else menu.home).call(); back = false
+	if (vr or not quest) and not "--autopilot" in _args and not "--test" in " ".join(_args): _to_menu(); (menu.race if back else menu.home).call(); back = false
 	for a in _args:
 		if a.begins_with("--test="): var t: Node = load("res://tests/%s.gd" % a.get_slice("=", 1)).new(); t.set("main", self); add_child(t)
 
@@ -96,15 +98,10 @@ func _show_help() -> void:
 
 
 func _start_vr() -> void:
-	var xr := XRServer.find_interface("OpenXR") as OpenXRInterface
-	if "--novr" in _args or xr == null or not (xr.is_initialized() or xr.initialize()): return
-	vr = true; get_viewport().use_xr = true; DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	origin.position = EYE; car.add_child(origin); var head := XRCamera3D.new(); head.near = 0.03; head.far = 9000.0; origin.add_child(head)
-	for h: String in ["left_hand", "right_hand"]:
-		var c := XRController3D.new(); c.tracker = h; origin.add_child(c); _hands.append(c); c.button_pressed.connect(_button.bind(h))
-	xr.session_begun.connect(func() -> void:
-		if quest: xr.display_refresh_rate = 72.0; Engine.physics_ticks_per_second = 72)
-	xr.session_focussed.connect(recenter); xr.pose_recentered.connect(recenter)
+	var xr := XRServer.find_interface("OpenXR") as OpenXRInterface if not Vr.fake else null
+	if not Vr.fake and ("--novr" in _args or xr == null or not (xr.is_initialized() or xr.initialize())): return
+	vr = true; goggles = Vr.new(); add_child(goggles); goggles.start(self, xr)
+	if xr: get_viewport().use_xr = true; DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 
 
 ## Echtes Rückspiegelbild: eine Kamera hinter dem Auto, beide Spiegel zeigen je eine Hälfte.
@@ -171,7 +168,7 @@ func _tell(t: String, good: bool, sec: float) -> void: car.note = t; car.note_go
 ## Aus dem Menü losfahren
 func begin(kind: String) -> void:
 	mode = kind; _timed = kind == "rennen"; view = 0; car.last_lap = 0.0; car.best_lap = 0.0; car._best_marks = PackedFloat32Array()
-	_field(kind == "rennen"); restart(); _show_help(); cam.current = true
+	_field(kind == "rennen"); restart(); _show_help(); cam.current = not vr
 
 
 ## Gegner auf die Strecke stellen oder ganz wegnehmen
@@ -223,7 +220,7 @@ func _losses() -> void:
 	for r in rivals:
 		if r.out and r.visible and r.out_t > Vehicle.H.bergen_nach and mode == "rennen": field.cars.erase(r); r.visible = false; wreck.drop(r)
 	if not car.out or car.out_t < 2.5 or car.vel.length() > 1.0 and car.out_t < 6.0: return
-	if vr or quest:
+	if quest and not vr:
 		if car.out_t > 5.0: restart()
 	elif not _test: menu.retired(mode)
 
@@ -235,21 +232,6 @@ func _keep_best(t: float) -> void:
 	if t < b.get(id, INF): b[id] = t; Prefs.put("bestzeiten", b)
 
 
-func recenter() -> void: XRServer.center_on_hmd(XRServer.RESET_BUT_KEEP_TILT, false)
-
-
-func _button(b: String, hand: String) -> void:
-	if b == "grip_click": _shift(hand == "right_hand")                    # Griffe schalten: rechts hoch, links runter
-	elif hand == "right_hand" and b == "ax_button" and not car.out: car.reset()             # A
-	elif hand == "right_hand" and b == "by_button": restart() # B
-	elif hand == "left_hand" and b == "ax_button": recenter()            # X
-	elif hand == "left_hand" and b == "by_button": car.autopilot = not car.autopilot # Y
-
-
-func _rumble(strength: float) -> void:
-	for h in _hands: h.trigger_haptic_pulse("haptic", 0.0, strength, 0.12, 0.0)
-
-
 func _shift(up: bool) -> void: car.gears.shift(up, car.vel.dot(Vector2.from_angle(car.yaw)))
 
 
@@ -258,14 +240,14 @@ func _unhandled_input(e: InputEvent) -> void:
 		if mode == "frei": car.mend(); wreck.clear() # allein auf der Strecke repariert R das Auto
 		if not car.out: car.reset()
 	elif e.is_action_pressed("restart"): restart()
-	elif e.is_action_pressed("view"): view = (view + 1) % 4
+	elif e.is_action_pressed("view") and not vr: view = (view + 1) % 4
 	elif e.is_action_pressed("help"): _show_help()
 	elif e.is_action_pressed("shift_up"): _shift(true)
 	elif e.is_action_pressed("shift_down"): _shift(false)
 	elif e.is_action_pressed("limiter"): car.limiter = not car.limiter
 	elif e.is_action_pressed("tyre"): var k: Array = Pit.D.sorten.keys(); car.next_tyre = k[(k.find(car.next_tyre) + 1) % k.size()]; _tell("Nächster Stopp: %s" % Pit.D.sorten[car.next_tyre].name, true, 1.6)
 	elif e.is_action_pressed("menu"): menu.pause()
-	elif e.is_action_pressed("keys"): menu.bind()
+	elif e.is_action_pressed("keys") and not vr: menu.bind()
 	elif e.is_action_pressed("auto"): car.autopilot = not car.autopilot
 
 
@@ -273,13 +255,10 @@ func _process(delta: float) -> void:
 	if not car.autopilot:
 		var gas := Input.get_action_strength("gas"); var brk := Input.get_action_strength("brake"); var st := Input.get_axis("left", "right")
 		if vr:
-			gas = maxf(gas, _hands[1].get_float("trigger")); brk = maxf(brk, _hands[0].get_float("trigger"))
-			var x := _hands[0].get_vector2("primary").x
-			if absf(_hands[1].get_vector2("primary").x) > absf(x): x = _hands[1].get_vector2("primary").x
-			if absf(x) > 0.08: st = signf(x) * ((absf(x) - 0.08) / 0.92) ** 1.5
+			gas = maxf(gas, goggles.value("trigger", 1)); brk = maxf(brk, goggles.value("trigger", 0)); if goggles.steering(): st = goggles.steering()
 		car.throttle = move_toward(car.throttle, gas, delta * 6.0); car.brake = move_toward(car.brake, brk, delta * 7.0) # Tasten weich, Trigger kaum verzögert
 		car.steer = move_toward(car.steer, st, delta * (3.2 if absf(st) > absf(car.steer) else 5.0))
-	if vr and car.ground != Track.ROAD and car.vel.length() > 8.0: _rumble(0.25 if car.ground == Track.KERB else 0.12)
+	if vr and car.ground != Track.ROAD and car.vel.length() > 8.0: goggles.rumble(0.25 if car.ground == Track.KERB else 0.12)
 	var before := form.phase; var parked := car.pilot.is_valid(); form.advance(delta)
 	if form.phase in ["", "los"]: pit.advance(delta)
 	if form.phase == "ampel" and before == "runde": form.panel.visible = true; _tell("Startaufstellung", true, 2.0)

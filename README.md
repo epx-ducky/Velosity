@@ -47,15 +47,17 @@ sh tools/run.sh --xr-mode off --rendering-method gl_compatibility -- --quest
 | Lenken | Thumbstick, links oder rechts | A / D oder Pfeile | linker Stick |
 | Hochschalten / Runterschalten | Griff rechts / links | E / Q | RB / LB |
 | Rückwärts | im Stand im 1. Gang runterschalten | Q | LB |
-| Zurück auf die Strecke (Runde ungültig) | A | R | X |
-| Neustart in der Startaufstellung | B | Rücktaste | |
-| Sitzposition zentrieren | X | | |
-| Autopilot an / aus | Y | P | |
+| Zurück auf die Strecke (Runde ungültig) | B | R | X |
+| Neustart in der Startaufstellung | Pause | Rücktaste | |
+| Tempo 80 in der Boxengasse | A | L | A |
+| Reifen für den Stopp | X | T | Steuerkreuz hoch |
+| Sitzposition zentrieren | Pause | | |
+| Autopilot an / aus | Pause | P | |
 | Tastenhilfe zeigen | | H | |
 | Kamera: Cockpit, Helm, Verfolger, Fernsehen | | C | Y |
 | Tasten ändern | | F1 | |
-| Pause | | Esc | Start |
-| Menü bedienen | | Pfeiltasten, Enter, Esc oder Maus | Steuerkreuz, A, B |
+| Pause | Y oder Menütaste | Esc | Start |
+| Menü bedienen | zeigen und Trigger, oder Stick, A, B | Pfeiltasten, Enter, Esc oder Maus | Steuerkreuz, A, B |
 
 Geschaltet wird von Hand, 8 Gänge. Die 15 Punkte am Lenkrad leuchten mit der Drehzahl: 5 grün, 5 gelb, 5 rot. **Am Ende von Gelb hochschalten, wenn Punkt 10 leuchtet.** Rot heißt zu spät, die Leistung fällt, am Begrenzer (9.600 U/min) blinkt alles rot. Gutes Schalten von Hand unterbricht den Schub nur 0,03 s, die Automatik 0,15 s: auf der Runde kostet sie rund 1,5 s (`--test=shift` misst das nach). Runterschalten, das den Motor über 10.000 U/min drehen würde, wird mit einem kurzen Ton verweigert. Werte: `data/drivetrain.json` und `export/unreal/tuning/drivetrain.json`. Die Tastenbelegung liegt im Spielstand (`user://tasten.cfg`) und gilt nach Tastenposition.
 
@@ -82,7 +84,7 @@ Ein Lenkrad ist noch nicht eingebunden. Rundenzeit, Tempo und Gang stehen auf de
 | | Quest 2 | Ultra (Mac, PC) |
 |---|---|---|
 | Renderer | Compatibility | Forward+ |
-| Szene | Abend, noch nicht im Nacht-Look | Nacht unter 84 Flutlichtmasten |
+| Szene | gleiche Stimmung wie Ultra, Autos und Strecke vereinfacht | Nacht unter 84 Flutlichtmasten |
 | Licht | gebacken (Bodenkarte und Eckpunkte) | Echtzeitlicht und Schatten |
 | Extras | Foveation Stufe 3, dynamisch | Spiegelungen auf dem Asphalt (SSR), SSAO, Nebel im Licht, Bewegungsunschärfe, echte Rückspiegel |
 
@@ -100,13 +102,17 @@ Ein Lenkrad ist noch nicht eingebunden. Rundenzeit, Tempo und Gang stehen auf de
 sh tools/setup.sh android
 ```
 
-Danach fehlt noch das Android SDK. Lade die [Command-line Tools](https://developer.android.com/studio#command-line-tools-only), lies und akzeptiere [Googles Lizenz](https://developer.android.com/studio/terms) und trage SDK- und JDK-Pfad (`.tools/jdk/…/Contents/Home`) in den Godot-Editoreinstellungen ein. Das Export-Preset heißt „Quest 2“.
+Danach fehlt noch das Android SDK. Lade die [Command-line Tools](https://developer.android.com/studio#command-line-tools-only), lies und akzeptiere [Googles Lizenz](https://developer.android.com/studio/terms) und trage SDK- und JDK-Pfad (`.tools/jdk/…/Contents/Home`) in den Godot-Editoreinstellungen ein. Das Export-Preset heißt „Quest 2“. In `android/build/*.gradle` muss die Zeile mit `central.sonatype.com` weg, wenn der Host nicht erreichbar ist.
+
+Vorher bei neuen Strecken `python3 tools/build_quest_light.py [strecke]` und bei neuen Auto-, Mechaniker- oder Palmenmodellen `sh tools/run.sh --headless --xr-mode off -s tools/build_quest.gd` laufen lassen, danach importieren.
 
 ```bash
-adb install -r build/velosity-quest2-debug.apk
+adb install -r build/velosity-quest2.apk
 ```
 
 Die App liegt in der Bibliothek unter „Unbekannte Quellen“.
+
+**Brille ohne Headset ansehen:** `-- --quest --brille` zeigt den Blick des Fahrers und die Tafeln am Bildschirm. `--test=vr` spielt Menü, Garage, Start und Schaltung mit vorgetäuschten Controllern durch, `--test=vr_look --schirm=home,pause,ampel` speichert Bilder nach `build/vr`, `--headless … --test=cpu` misst die Rechenzeit je Bild. Alles für die Brille steht in `scripts/vr.gd`. Die echte Bildrate zeigt die Pausenseite in der Brille.
 
 ## Garage
 

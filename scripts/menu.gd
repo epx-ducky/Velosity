@@ -16,6 +16,8 @@ const GREY := Color(0.62, 0.67, 0.75)
 var car: Car
 var world: Node3D ## Strecke, in der Garage ausgeblendet
 var garage := GarageMenu.new(self)
+var vr: Vr ## Brille: andere Bedienhinweise, keine Tasten und kein Fenster
+var holder: Node ## hier hängt der Raum der Garage
 var hud: CanvasLayer ## Anzeigen der Fahrt, weg solange das Menü offen ist
 var stage := Callable() ## führt im Hauptmenü die Kamera ums Auto
 var shot := "start" ## gewünschte Kameraeinstellung
@@ -69,7 +71,7 @@ func _clear() -> void:
 
 ## Neue Seite: Überschrift, darunter die Zeilen, weich von links herein
 func _open(title: String, sub: String, back: Callable, top := 250.0) -> void:
-	var fresh := title != str(_page.get_meta("titel", "")); _page.set_meta("titel", title); binding = -1; _back = back; _clear(); _hint.text = ""; _dim.visible = not at_home; _show(true)
+	var fresh := title != str(_page.get_meta("titel", "")); _page.set_meta("titel", title); binding = -1; _back = back; _clear(); _hint.text = ""; _dim.visible = not at_home or vr != null; _dim.color.a = 0.92 if vr else 0.5; _show(true)
 	var logo := title == ""; var mark := Control.new(); mark.position = Vector2(96, 92); _page.add_child(mark); mark.draw.connect(func() -> void: Look.slab(mark, Rect2(0, 0, 40, 92 if logo else 64), Look.ACCENT); Look.slab(mark, Rect2(30, 0, 27, 92 if logo else 64), Color(Look.ACCENT, 0.45)))
 	var h := Look.label("VELOSITY" if logo else title.to_upper(), Look.bold, 118 if logo else 78); h.position = Vector2(164, 66 if logo else 76); _page.add_child(h)
 	var s := Look.label(sub, Look.text, 27, Look.SOFT); _sub = s; s.position = Vector2(170 if logo else 168, 198 if logo else 166); _page.add_child(s)
@@ -84,6 +86,7 @@ func _screen() -> Vector2: return get_viewport().get_visible_rect().size
 
 
 func _show_keys() -> void:
+	if vr: _keys.text = "Zeigen oder Stick  Auswählen      Trigger oder A  Bestätigen" + ("      B  Zurück" if _back else ""); return
 	_keys.text = "Steuerkreuz  Auswählen      A  Bestätigen" + ("      B  Zurück" if _back else "") if _pad else "Pfeiltasten  Auswählen und ändern      Enter  Bestätigen" + ("      Esc  Zurück" if _back else "")
 
 
@@ -143,7 +146,7 @@ func home() -> void:
 	_go("Rennen", "Runden, Gegner und Strecke wählen, dann ab in die Startaufstellung", race, true).grab_focus()
 	_go("Freies Fahren", "Allein auf der Strecke, ohne Rundenziel", _start.bind("frei"), true)
 	_go("Garage", ("%d Upgrades frei: " % Tuning.points() if Tuning.points() > 1 else "") + "Auto gestalten, tunen und Werte ansehen", _garage, true)
-	_go("Einstellungen", "Tasten, Grafik, Lautstärke und Motorsound", settings, true)
+	_go("Einstellungen", _about(), settings, true)
 	_go("Beenden", "Spiel schließen", func() -> void: get_tree().quit(), true); _version()
 
 
@@ -153,13 +156,17 @@ func _version() -> void:
 	_page.add_child(l); l.position = _screen() - Vector2(l.get_minimum_size().x + 40.0, 54.0)
 
 
+func _about() -> String: return "Lautstärke, Motorsound und Steuerung" if vr else "Tasten, Grafik, Lautstärke und Motorsound"
+
+
 func _garage() -> void:
 	if absf(_wipe_x) >= 1.0: _cut(garage.enter)
 
 
 func _start(kind: String) -> void:
 	if binding >= 0 or absf(_wipe_x) < 1.0: return
-	if not FileAccess.file_exists(Keys.FILE) and Prefs._own: _after = _start.bind(kind); Keys.write(); bind(); return # vor der allerersten Fahrt Tasten wählen
+	if vr and not Prefs.get_("vr_hilfe"): Prefs.put("vr_hilfe", true); controls(home, _start.bind(kind)); return # vor der ersten Fahrt die Controller erklären
+	if not vr and not FileAccess.file_exists(Keys.FILE) and Prefs._own: _after = _start.bind(kind); Keys.write(); bind(); return # vor der allerersten Fahrt Tasten wählen
 	_cut(func() -> void: close(); begin.emit(kind); _page.visible = false)
 
 
@@ -184,7 +191,7 @@ func tracks() -> void:
 	for d in TrackInfo.all():
 		var c := _card(d); c.disabled = not d.fertig; row.add_child(c)
 		if d.fertig: c.pressed.connect(func() -> void: _play("ok"); Prefs.put("strecke", d.id); if d.id != car.track.info.id: _switch(d) else: race()); if c.chosen: c.grab_focus()
-	_hint.text = "Enter übernimmt die Strecke." + ("" if TrackInfo.all().all(func(t: Dictionary) -> bool: return t.fertig) else " Die anderen Kurse sind entworfen und werden noch gebaut.")
+	_hint.text = ("Trigger oder A" if vr else "Enter") + " übernimmt die Strecke." + ("" if TrackInfo.all().all(func(t: Dictionary) -> bool: return t.fertig) else " Die anderen Kurse sind entworfen und werden noch gebaut.")
 
 
 func _switch(d: Dictionary) -> void:
@@ -215,25 +222,34 @@ func _driver(i: int, w: Dictionary) -> void:
 func settings() -> void:
 	if at_home: shot = "seite"
 	_open("Einstellungen", "Gilt sofort und wird gespeichert", home if at_home else pause, 224.0)
-	_go("Tasten belegen", "Tastatur und Gamepad, alle Fahrtasten nacheinander", bind).grab_focus()
-	_pick("Grafik", "Hoch und Mittel laufen flüssiger, Ultra sieht am besten aus", GRAPHICS, Prefs.get_("grafik"), func(v: String) -> void: Prefs.put("grafik", v); look_changed.emit())
-	_onoff("Vollbild", "Aus: Fenster, das auf den Bildschirm passt", "vollbild", func() -> void: Prefs.screen(get_window()))
+	if vr: _go("Steuerung", "Was welcher Knopf macht", controls.bind(settings)).grab_focus()
+	else: _go("Tasten belegen", "Tastatur und Gamepad, alle Fahrtasten nacheinander", bind).grab_focus()
+	if not vr: _pick("Grafik", "Hoch und Mittel laufen flüssiger, Ultra sieht am besten aus", GRAPHICS, Prefs.get_("grafik"), func(v: String) -> void: Prefs.put("grafik", v); look_changed.emit())
+	if not vr: _onoff("Vollbild", "Aus: Fenster, das auf den Bildschirm passt", "vollbild", func() -> void: Prefs.screen(get_window()))
 	var steps := {}
 	for i in 11: steps[float(i * 10)] = "%d %%" % (i * 10)
 	for a: Array in [["Lautstärke gesamt", "laut_gesamt"], ["Lautstärke Motor", "laut_motor"], ["Lautstärke Effekte", "laut_effekte"]]: _pick(a[0], "Wind, Reifen, Randsteine und Stöße" if a[1] == "laut_effekte" else "0 % ist stumm", steps, float(Prefs.get_(a[1])), func(v: float) -> void: Prefs.put(a[1], v); look_changed.emit())
 	var names := {}
 	for k in CarSound.choices(): names[k] = CarSound.NAMES[k]
 	_pick("Motorsound", "Beim Umschalten hörst du den Motor kurz hochdrehen", names, CarSound.choice, func(k: String) -> void: CarSound.choice = k; Prefs.put("motorsound", k); _preview()).name = "motorsound"
-	_onoff("Schalthinweise", "Sagt nach jedem Gang, ob du zu früh oder zu spät geschaltet hast", "schalthinweise"); _onoff("Minikarte", "Streckenkarte oben rechts", "minikarte")
+	_onoff("Schalthinweise", "Sagt nach jedem Gang, ob du zu früh oder zu spät geschaltet hast", "schalthinweise"); _onoff("Minikarte", "Streckenkarte rechts oben" if vr else "Streckenkarte oben rechts", "minikarte")
 
 
 func pause() -> void:
-	at_home = false; _open("Pause", "", close, 224.0)
+	at_home = false; _open("Pause", vr.speed() if vr else "", close, 224.0)
 	_go("Weiterfahren", "Zurück ins Auto", close, true).grab_focus()
 	_go("Neustart", "Alle zurück in die Startaufstellung", func() -> void: _cut(func() -> void: close(); restart.emit(); _page.visible = false), true)
-	_go("Einstellungen", "Tasten, Grafik, Lautstärke und Motorsound", settings, true)
+	_go("Einstellungen", _about(), settings, true)
 	_go("Hauptmenü", "Die laufende Fahrt wird beendet", func() -> void: _cut(func() -> void: leave.emit(); home()), true, "back")
+	if vr: _go("Sitz zentrieren", "Geradeaus schauen, dann bestätigen", func() -> void: vr.recenter(); close()); _pick("Autopilot", "Das Auto fährt selbst. Ein Sieg zählt dann nicht", {false: "Aus", true: "An"}, car.autopilot, func(on: bool) -> void: car.autopilot = on)
 	_go("Beenden", "Spiel schließen", func() -> void: get_tree().quit(), true)
+
+
+## Knöpfe der Controller
+func controls(back: Callable, go := Callable()) -> void:
+	_open("Steuerung", "So fährst du mit den Controllern", back, 224.0); _go("Losfahren" if go else "Zurück", "Diese Seite findest du auch unter Einstellungen", go if go else back, true).grab_focus()
+	var p := Control.new(); p.position = Vector2(96, 330); _side.add_child(p); p.draw.connect(func() -> void:
+		for i in Vr.HELP.size(): var y := i * 48.0; Look.slab(p, Rect2(0, y, 1180, 43), Color(Look.INK, 0.78)); Look.write(p, Look.semi, Vr.HELP[i][0], Rect2(34, y, 470, 43), 29, Look.ACCENT); Look.write(p, Look.text, Vr.HELP[i][1], Rect2(520, y, 640, 43), 28, Color.WHITE))
 
 
 ## Totalschaden: Rennen vorbei
