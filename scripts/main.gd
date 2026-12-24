@@ -62,7 +62,7 @@ func _ready() -> void:
 	add_child(form); form.setup(track, night); form.panel.visible = false; form.started.connect(func() -> void: car.lap_on = false; car._half_way = false; _tell("Los!", true, 1.2))
 	car.autopilot = "--autopilot" in _args
 	car.lap_done.connect(func(t: float, best: bool) -> void: print("RUNDE %s%s" % [Car.clock(t), " (Bestzeit)" if best else ""]); _keep_best(t))
-	car.bump.connect(func(v: float) -> void: if vr: goggles.rumble(v))
+	car.bump.connect(func(v: float) -> void: if vr: goggles.knock(v))
 	_start_vr()
 	if vr: view = 0
 	cam.near = 0.03; cam.far = 9000.0; cam.fov = 72.0; add_child(cam); cam.current = not vr
@@ -271,7 +271,6 @@ func _process(delta: float) -> void:
 			gas = maxf(gas, goggles.value("trigger", 1)); brk = maxf(brk, goggles.value("trigger", 0)); if goggles.steering(): st = goggles.steering()
 		car.throttle = move_toward(car.throttle, gas, delta * 6.0); car.brake = move_toward(car.brake, brk, delta * 7.0) # Tasten weich, Trigger kaum verzögert
 		car.steer = move_toward(car.steer, st, delta * (3.2 if absf(st) > absf(car.steer) else 5.0))
-	if vr and car.ground != Track.ROAD and car.vel.length() > 8.0: goggles.rumble(0.25 if car.ground == Track.KERB else 0.12)
 	var before := form.phase; var parked := car.pilot.is_valid(); form.advance(delta)
 	if form.phase in ["", "los"]: pit.advance(delta)
 	if form.phase == "ampel" and before == "runde": form.panel.visible = true; _tell("Startaufstellung", true, 2.0)
@@ -281,7 +280,7 @@ func _process(delta: float) -> void:
 		r.show_pose(delta)
 	world.shade_car(car.position, delta); world.follow(car.position); car.show_helmet(view != 0)
 	if vr: aim_mirrors()
-	else: _camera(delta); world.post(cam, car, rivals if mode == "rennen" else ([] as Array[Rival]), delta)
+	else: _camera(delta); world.post(cam, car, rivals if mode == "rennen" else ([] as Array[Rival]), delta, car.rush if view < 3 else 0.0)
 	map.visible = Prefs.get_("minikarte")
 	if laps: _race(delta)
 	_losses()
@@ -293,14 +292,19 @@ func _process(delta: float) -> void:
 func _t(v: float) -> String: return Car.clock(v) if v > 0.0 else "–"
 
 
+## Zittern der Kamera, wächst mit dem Tempo
+func _tremble(much: float) -> Transform3D:
+	var b := car.buzz * much; return Transform3D(Basis.from_euler(Vector3(b.y * 0.0030, b.x * 0.0016, b.z * 0.0034)), Vector3(b.x * 0.002, b.z * 0.003, 0))
+
+
 func _camera(delta: float) -> void:
 	aim_mirrors()
 	match view:
-		0: cam.global_transform = car.global_transform * Transform3D(Basis(Vector3.UP, -car.yaw_rate * 0.10), EYE); cam.fov = 74.0
-		1: cam.global_transform = car.global_transform * Transform3D(Basis(Vector3.UP, -car.yaw_rate * 0.08) * Basis(Vector3.RIGHT, -0.20), HELMET + Vector3(0, car.jolt * 0.4, 0)); cam.fov = 58.0
+		0: cam.global_transform = car.global_transform * Transform3D(Basis(Vector3.UP, -car.yaw_rate * 0.10), EYE) * _tremble(1.0); cam.fov = 74.0 + 11.0 * car.rush
+		1: cam.global_transform = car.global_transform * Transform3D(Basis(Vector3.UP, -car.yaw_rate * 0.08) * Basis(Vector3.RIGHT, -0.20), HELMET + Vector3(0, car.jolt * 0.4, 0)) * _tremble(0.8); cam.fov = 58.0 + 9.0 * car.rush
 		2:
 			var to := car.global_position + car.basis * Vector3(0, 2.0, 6.6); cam.global_position = to if cam.global_position.distance_to(to) > 25.0 else cam.global_position.lerp(to, 1.0 - exp(-delta * 16.0))
-			cam.look_at(car.global_position + car.basis * Vector3(0, 0.8, -4)); cam.fov = 66.0
+			cam.look_at(car.global_position + car.basis * Vector3(0, 0.8, -4)); cam.global_transform *= _tremble(1.2); cam.fov = 66.0 + 14.0 * car.rush
 		3:
 			if _tv == Vector3.INF or _tv.distance_to(car.position) > 170.0: _tv = track.point(car.s + 110.0, track.at(track.d.wall_l, car.s + 110.0) * -1.0 + 1.5) + Vector3(0, 3.4, 0)
 			cam.global_position = _tv; cam.look_at(car.global_position + Vector3(0, 0.4, 0)); cam.fov = clampf(900.0 / _tv.distance_to(car.position), 12.0, 60.0)

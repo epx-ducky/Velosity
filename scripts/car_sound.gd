@@ -107,6 +107,7 @@ func update(delta: float, g: Drivetrain, gas: float, v: float, ground: int, sque
 		var rates: Array[int] = _banks[k][0]; var players: Array[AudioStreamPlayer] = _banks[k][1]; var side := 0.0 if gr else sqrt(_gas) if k == 0 else sqrt(1.0 - _gas); var at := 0.0
 		for i in rates.size() - 1: at += clampf(log(rpm / rates[i]) / log(float(rates[i + 1]) / rates[i]), 0.0, 1.0)
 		for i in rates.size(): players[i].pitch_scale = rpm / rates[i]; _vol(players[i], side * loud * cos(minf(absf(at - i), 1.0) * PI * 0.5))
-	_vol(_wind, (v / 95.0) ** 1.6 * 0.6); _wind.pitch_scale = 0.7 + v / 110.0
+	var t := Time.get_ticks_msec() * 0.001; var gust := sin(t * 2.3) * 0.5 + sin(t * 5.1 + 1.0) * 0.3 + sin(t * 9.7) * 0.2 # Böen am Helm
+	var fast := v / 95.0; _vol(_wind, fast ** 1.7 * 0.72 * (1.0 + 0.16 * gust * minf(fast, 1.0))); _wind.pitch_scale = 0.7 + v / 100.0 + 0.03 * gust
 	_vol(_kerb, 0.35 if ground == Track.KERB and v > 4.0 else 0.0); _kerb.pitch_scale = clampf(v / 25.0, 0.3, 3.5)
 	_vol(_tyre, squeal * 0.22)

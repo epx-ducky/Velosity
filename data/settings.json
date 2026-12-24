@@ -10,6 +10,8 @@
  "laut_gesamt": 100,
  "laut_motor": 100,
  "laut_effekte": 100,
+ "ruetteln": "normal",
+ "vibration": "normal",
  "vr_hilfe": false,
  "runden": 3,
  "strecke": "monte_velora",

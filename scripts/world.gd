@@ -210,10 +210,10 @@ func _post_quad() -> void:
 
 
 ## Kamerabewegung an die Bewegungsunschärfe geben (nur Bildschirm, nie in VR).
-func post(cam: Camera3D, car: Node3D, rivals: Array[Rival], delta: float) -> void:
+func post(cam: Camera3D, car: Node3D, rivals: Array[Rival], delta: float, rush := 0.0) -> void:
 	if _post == null: return
 	var vp := cam.get_camera_projection() * Projection(cam.global_transform.affine_inverse()); _post.set_shader_parameter("to_prev", _prev * Projection(cam.global_transform)); _prev = vp
-	_post.set_shader_parameter("amount", clampf(0.010 / maxf(delta, 0.001), 0.0, 1.0)); var inv := cam.global_transform.affine_inverse(); var list: Array[Vector4] = [Vector4(0, 0, 1e6, 1.0), Vector4(0, 0, 1e6, 1.0), Vector4(0, 0, 1e6, 1.0)]
+	_post.set_shader_parameter("amount", clampf((0.010 + 0.007 * rush) / maxf(delta, 0.001), 0.0, 1.0)); _post.set_shader_parameter("rush", rush); var inv := cam.global_transform.affine_inverse(); var list: Array[Vector4] = [Vector4(0, 0, 1e6, 1.0), Vector4(0, 0, 1e6, 1.0), Vector4(0, 0, 1e6, 1.0)]
 	var near := rivals.duplicate(); near.sort_custom(func(a: Rival, b: Rival) -> bool: return a.global_position.distance_squared_to(cam.global_position) < b.global_position.distance_squared_to(cam.global_position))
 	for i in mini(near.size(), 3): var p: Vector3 = inv * (near[i].global_position + Vector3(0, 0.5, 0)); list[i] = Vector4(p.x, p.y, p.z, 3.4)
 	for i in 3: _post.set_shader_parameter("car%d" % i, list[i])

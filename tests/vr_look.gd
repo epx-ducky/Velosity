@@ -1,12 +1,12 @@
 extends Node
-## Blick aus der Brille als Bild, ohne Headset: -- --quest --brille --test=vr_look --schirm=home,rennen,lenken,garage,lack,steuerung,runde,ampel,pause,ergebnis. Bilder in build/vr
+## Blick aus der Brille als Bild, ohne Headset: -- --quest --brille --test=vr_look --schirm=home,rennen,lenken,garage,lack,steuerung,einstellungen,runde,ampel,pause,ergebnis. Bilder in build/vr
 var main: Node3D
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS; DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/vr")); await get_tree().process_frame; var v: Vr = main.goggles; var m: Menu = main.menu; var list := "home"
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--schirm="): list = a.get_slice("=", 1)
 	for k in list.split(","):
-		if k in ["home", "rennen", "strecken", "starter", "garage", "teile", "lack", "steuerung"]:
+		if k in ["home", "rennen", "strecken", "starter", "garage", "teile", "lack", "steuerung", "einstellungen"]:
 			main._to_menu(); m.at_home = true
 			match k:
 				"home": m.home()
@@ -14,6 +14,7 @@ func _ready() -> void:
 				"strecken": m.tracks()
 				"starter": m.starters(); m._list.get_child(2).grab_focus()
 				"steuerung": m.controls(m.home)
+				"einstellungen": m.settings()
 				"garage": m.garage.enter()
 				"teile": m.garage.enter(); m.garage.parts()
 				"lack": m.garage.enter(); m.garage.paint()

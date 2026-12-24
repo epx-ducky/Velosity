@@ -230,6 +230,8 @@ func settings() -> void:
 	var names := {}
 	for k in CarSound.choices(): names[k] = CarSound.NAMES[k]
 	_pick("Motorsound", "Beim Umschalten hörst du den Motor kurz hochdrehen", names, CarSound.choice, func(k: String) -> void: CarSound.choice = k; Prefs.put("motorsound", k); _preview()).name = "motorsound"
+	_pick("Tempogefühl", "Wie stark alles zittert und das Bild zieht, je schneller du fährst" if not vr else "Wie stark das Cockpit zittert, je schneller du fährst", {"aus": "Aus", "normal": "Normal", "stark": "Stark"}, Prefs.get_("ruetteln"), func(k: String) -> void: Prefs.put("ruetteln", k))
+	if vr: _pick("Vibration", "Die Controller vibrieren stärker, je schneller du fährst", {"aus": "Aus", "normal": "Normal", "stark": "Stark"}, Prefs.get_("vibration"), func(k: String) -> void: Prefs.put("vibration", k))
 	_onoff("Schalthinweise", "Sagt nach jedem Gang, ob du zu früh oder zu spät geschaltet hast", "schalthinweise"); _onoff("Minikarte", "Streckenkarte rechts oben" if vr else "Streckenkarte oben rechts", "minikarte")
 
 

@@ -9,6 +9,7 @@ const SEAT_PANEL := [Vector3(0, 0.03, -1.70), 1.95] ## Mitte vom Auge aus und Br
 const ROOM_PANEL := [Vector3(-0.52, 0.12, -2.05), 2.0] ## links vor dem Betrachter, rechts daneben steht das Auto
 const LAYER := 100 ## Zeichenreihenfolge über Cockpit und Strecke
 const HELP := [["Rechter Trigger", "Gas"], ["Linker Trigger", "Bremse"], ["Stick links oder rechts", "Lenken"], ["Rechter Griff (Mittelfinger)", "Hochschalten, am Ende von Gelb"], ["Linker Griff (Mittelfinger)", "Runterschalten, im Stand rückwärts"], ["A", "Tempo 80 für die Boxengasse"], ["B", "Zurück auf die Strecke"], ["X", "Reifen für den Stopp wählen"], ["Y", "Pause"]]
+const BUZZ := {"aus": 0.0, "normal": 1.0, "stark": 1.6} ## Einstellung Vibration
 
 static var fake := "--brille" in OS.get_cmdline_user_args()
 static var centred := false ## Sitzposition nach dem Start schon gesetzt
@@ -36,6 +37,9 @@ var _frame := 0
 var _slow: Array[SubViewport] = []
 var _times: PackedFloat32Array = [] ## Bildzeiten der letzten 30 Sekunden Fahrt
 var _last := 0
+var buzz := 0.0 ## Stärke der Vibration, 0 bis 1
+var _knock := 0.0
+var _pulse := 0.0
 
 
 func start(m: Node3D, x: OpenXRInterface) -> void:
@@ -101,8 +105,19 @@ func steering() -> float:
 	return signf(x) * ((absf(x) - 0.08) / 0.92) ** 1.5 if absf(x) > 0.08 else 0.0
 
 
-func rumble(strength: float) -> void:
-	for h in hands: h.trigger_haptic_pulse("haptic", 0.0, strength, 0.12, 0.0)
+## Stoß gegen Auto oder Wand: übertönt das Fahrzittern und klingt aus
+func knock(strength: float) -> void: _knock = maxf(_knock, clampf(0.45 + 0.55 * strength, 0.0, 1.0)); _pulse = 0.0
+
+
+## Dauerndes Zittern beider Controller: je schneller, desto stärker, Randstein und Wiese kommen dazu. Nach dem tödlichen Aufprall klingt nur noch der Stoß aus
+func _rumble(delta: float, open: bool) -> void:
+	_knock = move_toward(_knock, 0.0, delta * 2.2); _pulse -= delta
+	var car: Car = main.car; var v := car.vel.length(); var base := 0.0
+	if not open and v > 4.0 and not car.dead: base = 0.05 + 0.40 * minf(v / 95.0, 1.0) ** 1.3 + (0.0 if car.ground == Track.ROAD or v < 8.0 else 0.28 if car.ground == Track.KERB else 0.18)
+	buzz = 0.0 if open else minf(maxf(base, _knock) * float(BUZZ[Prefs.get_("vibration")]), 1.0)
+	if _pulse > 0.0 or buzz < 0.01: return
+	_pulse = 0.05 # kurze Pulse, die sich überlappen: läuft durch und hört im Menü sofort auf
+	for h in hands: h.trigger_haptic_pulse("haptic", 0.0, buzz, 0.08, 0.0)
 
 
 func recenter() -> void: XRServer.center_on_hmd(XRServer.RESET_BUT_KEEP_TILT, false)
@@ -139,7 +154,7 @@ func _input(e: InputEvent) -> void:
 
 # ------------------------------------------------------------ jedes Bild
 func _process(delta: float) -> void:
-	var menu: Menu = main.menu; var open := menu.visible; _place(menu)
+	var menu: Menu = main.menu; var open := menu.visible; _place(menu); _rumble(delta, open)
 	_fade = move_toward(_fade, 0.0, delta * 2.6); _black.visible = _fade > 0.0; (_black.material_override as StandardMaterial3D).albedo_color.a = minf(_fade, 1.0)
 	_panel.visible = open; screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS if open else SubViewport.UPDATE_DISABLED
 	if open: _navigate(delta); _point()
@@ -175,6 +190,7 @@ func _place(menu: Menu) -> void:
 		if _spot != "": _fade = 1.25
 		_spot = spot; head.environment = menu.garage.room.cam.environment if menu.garage.open else null
 	origin.global_transform = at
+	if spot == "sitz" and not menu.visible: origin.global_position += main.car.global_basis * (main.car.buzz * Vector3(0.0010, 0.0022, 0.0)) # nur wenige Millimeter verschieben, nie drehen: sonst wird einem übel
 	_panel.global_transform = at * Transform3D(Basis(Vector3.UP, atan2(-p[0].x, -p[0].z) if p == ROOM_PANEL else 0.0), p[0]); (_panel.mesh as QuadMesh).size = Vector2(p[1], p[1] * PANEL.y / PANEL.x)
 	_sign.global_transform = at * Transform3D(Basis(Vector3.RIGHT, 0.29), Vector3(0, 0.50, -1.60))
 

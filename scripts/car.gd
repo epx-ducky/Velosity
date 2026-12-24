@@ -22,7 +22,11 @@ var next_tyre := "mittel" ## Reifen für den nächsten Stopp
 var note := "" ## Rückmeldung zum letzten Schalten
 var note_good := false
 var note_t := 0.0
+const SHAKE := {"aus": 0.0, "normal": 1.0, "stark": 1.7} ## Einstellung Tempogefühl
 var jolt := 0.0 ## senkrechte Erschütterung in Metern
+var rush := 0.0 ## Tempogefühl: 0 im Stand, 1 bei 340 km/h, wächst nach oben hin immer schneller
+var buzz := Vector3.ZERO ## Zittern durch Tempo und Untergrund, je Achse etwa -1 bis 1
+var _buzz_t := 0.0
 
 var _half_way := false
 var _marks: PackedFloat32Array = []
@@ -121,7 +125,10 @@ func _pose(delta: float) -> void:
 	level(delta, up)
 	var v := vel.length(); var rough: float = [0.0, 0.9, 0.6, 1.0, 0.1][ground] * minf(v / 25.0, 1.0)
 	_shake = move_toward(_shake, 0.0, delta * 3.0)
-	jolt = (sin(s * 4.2) * 0.006 + sin(s * 9.7) * 0.004) * (rough + 0.12) * 2.0 + randf_range(-0.012, 0.012) * _shake; _body.position.y = jolt
+	jolt = (sin(s * 4.2) * 0.006 + sin(s * 9.7) * 0.004) * (rough + 0.12) * 2.0 + randf_range(-0.012, 0.012) * _shake
+	rush = lerpf(rush, minf(v / 95.0, 1.1) ** 1.7 * float(SHAKE[Prefs.get_("ruetteln")]), 1.0 - exp(-delta * 8.0)) if v > 0.5 else move_toward(rush, 0.0, delta * 4.0); _buzz_t = fposmod(_buzz_t + delta, 1000.0)
+	for i in 3: buzz[i] = (sin(_buzz_t * (61.0 + 13.0 * i)) * 0.5 + sin(_buzz_t * (97.0 - 17.0 * i) + i) * 0.3 + sin(_buzz_t * (23.0 + 8.0 * i) + 2.0 * i) * 0.4) * rush * (1.0 + rough)
+	jolt += buzz.y * 0.0035; _body.position = Vector3(buzz.x * 0.0015, jolt, 0); _body.rotation = Vector3(buzz.z * 0.0022, 0, buzz.x * 0.0030) # das Cockpit zittert, Kopf und Horizont in der Brille bleiben ruhig
 	_wheel.follow(DriverArms.angle(steer, v), delta); _steer.basis = _steer_rest * Basis(Vector3.BACK, -_wheel.at)
 	CarSkin.arms(_body, _steer, _pull); skin.update(track, s, x, vel.length())
 	for i in 4: _wheels[i].basis = Basis(Vector3.UP, -_wheel.at / DriverArms.LOCK * 0.22 if i < 2 else 0.0) * Basis(Vector3.RIGHT, -_spin)
