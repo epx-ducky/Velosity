@@ -77,6 +77,8 @@ In den Einstellungen lassen sich Grafik (Ultra, Hoch, Mittel), Lautstärken und 
 
 Ein Lenkrad ist noch nicht eingebunden. Rundenzeit, Tempo und Gang stehen auf dem Lenkraddisplay.
 
+**Hände und Lenkrad:** Die Arme haben Schulter, Ellbogen und Handgelenk, die Hände sitzen fest am Griff, der Zeigefinger zieht die Schaltwippe (`scripts/driver_arms.gd`). Das sichtbare Lenkrad dreht bis 55 Grad in langsamen und bis 24 Grad in schnellen Kurven und folgt weich, das Fahrmodell lenkt davon unabhängig. Prüfen: `sh tools/quiet_test.sh 120 arms`, Bilder ohne Strecke: `tests/arms_look.gd`.
+
 ## Grafikprofile
 
 | | Quest 2 | Ultra (Mac, PC) |
