@@ -171,6 +171,8 @@ def sides():
     for s in (-1, 1):
         S = [(.46, .185, .30, .60, 3.6, s * .555), (.30, .235, .24, .625, 3.8, s * .56), (0, .285, .16, .63, 3.8, s * .53), (-.5, .285, .12, .60, 3.4, s * .47), (-1.0, .235, .11, .52, 3.0, s * .37), (-1.5, .15, .11, .42, 2.8, s * .24), (-1.95, .08, .12, .34, 2.6, s * .15)]
         R = body(S, 80, 72, [(-1.95, 0), (-1.0, .05), (-.2, .13), (.3, .09), (.46, .04)], s); c0 = R[-1].mean(0)
+        for r in R:
+            if r[0, 1] > -.55: r[:, 0] = s * np.maximum(s * r[:, 0], .268)       # nicht durch die Cockpitwand
         loft("pod", R, "paint", NAVY, (True, False), sharp=60); loft("inlet", [R[-1]] + [c0 + (R[-1] - c0) * f + np.array([0, d, 0]) for f, d in ((.985, .012), (.94, .014), (.90, 0), (.82, -.22))], "carbon", BLACK, (False, True), sharp=70)
         for z in (.40, .46, .52): box("vane", (s * .555, .36, z), (.16, .02, .003), "carbon", bevel=.001)
         F = smooth_outline([(s * .20, 1.0), (s * .52, .98), (s * .80, .72), (s * .86, .3), (s * .84, -.6), (s * .80, -1.18), (s * .62, -1.32), (s * .50, -1.9), (s * .20, -1.95)]); plate("floor", F, 2, .062, .014, "carbon", BLACK, .004)
@@ -223,6 +225,8 @@ def halo():
 
 SILVER = (.30, .32, .40)       # Carbon mit diesem Farbton wird silbergrau (car.gdshader, export_car.py)
 STEER, TILT = (0, .41, .60), 20       # Lenkradmitte im Auto, Neigung in Grad
+# Arme rechts in Autokoordinaten: Schulter, Ellbogen, Handgelenk (gleiche Werte liest driver_arms.gd aus den Knochen)
+SHOULDER, ELBOW, WRIST = np.array([.190, -.170, .525]), np.array([.206, .083, .400]), np.array([.187, .346, .5785])
 HINGE = {"paddle_l": (-.066, .022, .035), "paddle_r": (.066, .022, .035)}       # Drehachse der Schaltwippen im Lenkrad
 
 
@@ -279,17 +283,41 @@ def steering():
         # Schaltwippe: eigener Knoten hinter der Platte, ragt oben an der Schulter heraus
         Q = smooth_outline([(s * x, z) for x, z in ((.060, .015), (.095, -.008), (.122, -.016), (.128, .010), (.126, .060), (.134, .098), (.124, .116), (.106, .112), (.092, .070), (.060, .055))][::s]); n = len(Q); pg = "paddle_l" if s < 0 else "paddle_r"
         obj("paddle", [(x, y, z) for y in (.020, .024) for x, z in Q], [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], "carbon", SILVER, pg, bevel=.0012)
-        # Handschuh: Handrücken außen, Finger einzeln hinter dem Griff herum, Daumen vorn auf dem Griff. Nähte als dünne dunkle Wülste.
-        GL, SEAM = (.40, .40, .42), (.035, .035, .04)
-        meta("hand", [((s * x, y, z), q) for x, y, z, q in ((.177, .004, .026, .0205), (.179, .008, .006, .0225), (.180, .004, -.014, .0225), (.177, -.010, -.030, .0235), (.181, -.028, -.034, .0245), (.186, -.046, -.038, .0255), (.171, -.014, .004, .0185), (.170, -.014, -.018, .0190))], "suit", GL, g, .0040)
-        for k in range(4):
-            z = .034 - k * .0195; q = (.0098, .0102, .0098, .0088)[k]; F = np.array([(.1800, -.002, z), (.1815, .016, z), (.1700, .034, z - .001), (.1480, .0405, z - .002), (.1250, .0390, z - .003), (.1050, .0350, z - .004)]) * S
-            jr = np.interp(np.arange(30), [0, 6, 10, 14, 18, 22, 27, 29], np.array([.95, 1.06, .97, 1.06, .95, 1.02, .88, .45]) * q); tube("finger", F, jr, "suit", GL, 18, 1, 30, group=g)
-            tube("seam", F[:5] + np.array([0, 0, q * .98]), .0007, "suit", SEAM, 6, 1, 26, group=g)       # Naht oben auf dem Finger
-            box("pad", (s * .1895, .009, z), (.0022, .0085, .0068), "rubber", CORAL, bevel=.0018, group=g)       # Knöchelpolster
-        T = np.array([(.1760, -.022, -.018), (.1700, -.0300, .002), (.1600, -.0335, .018), (.1510, -.0325, .031), (.1455, -.0300, .042)]) * S; tr = np.interp(np.arange(26), [0, 7, 13, 18, 23, 25], [.0135, .0128, .0112, .0116, .0096, .0050]); tube("thumbf", T, tr, "suit", GL, 20, .92, 26, group=g)
-        tube("seam", T[1:] + np.array([0, -.0108, .001]), .0007, "suit", SEAM, 6, 1, 20, group=g)
+        glove(s, S)
     disc((0, .045, 0), .034, .034, (.05, .05, .055), "metal", 40, .9, "hub"); tube("column", [(0, .04, 0), (0, .22, 0)], .021, "carbon", BLACK, 18, group=g)
+
+
+def glove(s, S):
+    """Handschuh am Griff, im Lenkrad modelliert und dann ins Auto gestellt: Handrücken außen, Finger hinter dem Griff herum, Daumen vorn auf dem Griff."""
+    g = "arm_l" if s < 0 else "arm_r"; first = len(PARTS.get(g, [])); GL, DARK = (.40, .40, .42), (.035, .035, .04)
+    meta("hand", [((s * x, y, z), q) for x, y, z, q in ((.177, .004, .026, .0205), (.179, .008, .006, .0225), (.180, .004, -.014, .0225), (.177, -.010, -.030, .0235), (.181, -.028, -.034, .0245), (.185, -.044, -.037, .0245), (.187, -.060, -.040, .0235), (.171, -.014, .004, .0185), (.170, -.014, -.018, .0190))], "suit", GL, g, .0040)
+    for k in range(4):
+        z = .034 - k * .0195; q = (.0098, .0102, .0098, .0088)[k]; F = np.array([(.1800, -.002, z), (.1815, .016, z), (.1700, .034, z - .001), (.1480, .0405, z - .002), (.1250, .0390, z - .003), (.1050, .0350, z - .004)]) * S
+        jr = np.interp(np.arange(30), [0, 6, 10, 14, 18, 22, 27, 29], np.array([.95, 1.06, .97, 1.06, .95, 1.02, .88, .45]) * q); L = [tube("finger", F, jr, "suit", GL, 18, 1, 30, group=g), tube("seam", F[1:5] + np.array([0, 0, q * .98]), .0007, "suit", DARK, 6, 1, 22, group=g)]
+        box("pad", (s * .1895, .009, z), (.0022, .0085, .0068), "rubber", CORAL, bevel=.0018, group=g)       # Knöchelpolster
+        if k == 0:       # Zeigefinger zieht die Schaltwippe
+            for o in L: w = o.vertex_groups.new(name="finger" + g[3:]); [w.add([v.index], min(max((v.co.y - .012) / .012, 0.), 1.), 'REPLACE') for v in o.data.vertices]
+    T = np.array([(.1760, -.022, -.018), (.1700, -.0300, .002), (.1600, -.0335, .018), (.1510, -.0325, .031), (.1455, -.0300, .042)]) * S; tr = np.interp(np.arange(26), [0, 7, 13, 18, 23, 25], [.0135, .0128, .0112, .0116, .0096, .0050]); tube("thumbf", T, tr, "suit", GL, 20, .92, 26, group=g)
+    M = Matrix.Translation(STEER) @ Matrix.Rotation(math.radians(-TILT), 4, 'X')
+    for o in PARTS[g][first:]: o.data.transform(M)
+
+
+def sleeves():
+    """Ärmel aus einem Stück von der Schulter bis zum Handgelenk, darüber die Stulpe des Handschuhs."""
+    for s, g in ((-1, "arm_l"), (1, "arm_r")):
+        S = np.array([s, 1, 1]); A, E, W = SHOULDER * S, ELBOW * S, WRIST * S; u = (E - A) / np.linalg.norm(E - A); f = (W - E) / np.linalg.norm(W - E)
+        t = np.linspace(0, 1, 9)[:, None]; bend = (1 - t) ** 2 * (E - u * .075) + 2 * t * (1 - t) * (E + (f - u) * -.004) + t ** 2 * (E + f * .075)       # runder Ellbogen
+        P = np.concatenate([[A - u * .03, A + u * .06, A + u * .13], bend, [E + f * .14, E + f * .20, E + f * .235, W - f * .040]]); n = 110; q = np.linspace(0, 1, n)
+        R = np.interp(q, [0, .12, .30, .44, .52, .62, .76, .90, 1], [.062, .060, .053, .049, .050, .0495, .043, .0325, .0265]); i = np.arange(n)
+        R = R + .0022 * np.sin(i * .62 + 1.6 * np.sin(i * .23)) * np.interp(q, [0, .25, .42, .55, .75, .9], [.4, .8, 1.3, 1.3, .7, 0]); o = tube("sleeve", P, R, "suit", NAVY, 40, .94, n, group=g)
+        c = np.array([v.co for v in o.data.vertices]); fold = .0016 * np.sin(c[:, 1] * 150 + c[:, 2] * 95 + 2 * np.sin(c[:, 0] * 70)) * np.interp(np.linalg.norm(c - E, axis=1), [.03, .16], [1, .25]); nor = np.array([v.normal for v in o.data.vertices])
+        o.data.vertices.foreach_set("co", (c + nor * fold[:, None]).ravel())
+        at = lambda d: W - f * d
+        tube("cuff", [at(d) for d in (-.020, -.004, .016, .045, .070, .092)], np.interp(np.arange(30), [0, 5, 10, 17, 24, 29], [.0225, .0275, .0300, .0350, .0400, .0418]), "suit", CORAL, 40, .92, 30, group=g, cap=(False, True))
+        x = np.cross(f, [0, 0, 1.]); x /= np.linalg.norm(x); y = np.cross(x, f)
+        ring = lambda d, r, h, c: tube("hem", [at(d) + (math.cos(b) * x + .92 * math.sin(b) * y) * r for b in np.linspace(0, 2 * math.pi, 41)], h, "suit", c, 6, group=g, cap=(False, False))
+        ring(.0915, .0420, .0011, WHITE)
+        tube("strap", [at(.022) + (math.cos(b) * x + .92 * math.sin(b) * y) * .0320 for b in np.linspace(.35, 2.6, 24)], .0075, "rubber", BLACK, 12, .30, group=g)
 
 
 def driver():
@@ -309,14 +337,7 @@ def driver():
     tube("collar", [(0, -.16, .60), (0, -.155, .675)], .085, "suit", BLACK, 32, 1.05, group=g)
     for s in (-1, 1):
         meta("shoulder", [((s * .05, -.24, .55), .10), ((s * .13, -.24, .545), .085), ((s * .19, -.21, .52), .07)], "suit", NAVY, "body", .02)
-        # Unterarm und Oberarm als eigene Knoten, sie folgen dem Lenkrad
-    P = [(0, 0, 0), (0, .08, .004), (0, .18, .004), (0, .27, 0)]
-    for s, n_ in ((-1, "arm_l"), (1, "arm_r")): tube("fore", P, np.interp(np.arange(60), [0, 13, 36, 48, 59], [.050, .052, .045, .038, .025]) + .0026 * np.sin(np.arange(60) * .9 + np.sin(np.arange(60) * .37) * 2) * np.interp(np.arange(60), [0, 20, 40, 48], [1, .6, 1, 0]), "suit", NAVY, 40, .95, 60, group=n_)
-    for n_ in ("arm_l", "arm_r"):       # Stulpe des Handschuhs: hängt am Unterarm, damit sie beim Lenken über dem Ärmel bleibt
-        tube("cuff", [(0, y, 0) for y in (.288, .274, .256, .236, .218)], np.interp(np.arange(20), [0, 5, 10, 15, 19], [.0255, .0315, .0370, .0410, .0430]), "suit", CORAL, 36, 1, 20, group=n_, cap=(True, False))
-        for y, q in ((.268, .0345), (.219, .0432)): tube("hem", [(math.cos(b) * q, y, math.sin(b) * q) for b in np.linspace(0, 2 * math.pi, 33)], .0011, "suit", WHITE, 6, group=n_)
-        box("strap", (0, .247, .0395), (.013, .009, .0016), "rubber", BLACK, bevel=.001, group=n_)
-    for s in (-1, 1): tube("upper", [(s * .19, -.21, .52), (s * .215, -.10, .47), (s * .205, .06, .43)], np.interp(np.arange(16), [0, 8, 15], [.062, .056, .050]), "suit", NAVY, 24, 1, 16)
+    sleeves()
 
 
 HUB = {"wheel_fl": (-.80, 1.75), "wheel_fr": (.80, 1.75), "wheel_rl": (-.755, -1.75), "wheel_rr": (.755, -1.75)}
@@ -332,6 +353,23 @@ def wheels():
         for q in range(10):      # Schlitze der Radkappe
             a = q * math.pi / 5; R = np.array(Matrix.Rotation(a, 3, 'X')); box("slot", np.array(c) + R @ np.array([s * (h - .0165), .165, 0]), (.004, .036, .0075), "carbon", BLACK, R, bevel=.003, group=g)
         lathe("nut", [(h - .035, .052), (h - .035, .034), (h - .008, .031), (h - .004, .026), (h - .010, .016), (h - .010, .0005)], c, s, "metal", (.55, .06, .04), 24, group=g); lathe("inner", [(-h + .012, .232), (-h + .03, .20), (-h + .035, .17)], c, s, "metal", (.05, .05, .055), 72, group=g)
+
+
+def rig():
+    """Knochen für beide Arme: Oberarm, Unterarm, Drehung des Unterarms, Hand, Zeigefinger. Gewichte aus der Lage am Arm."""
+    ar = bpy.data.objects.new("arms", bpy.data.armatures.new("arms")); bpy.context.scene.collection.objects.link(ar); bpy.context.view_layer.objects.active = ar; bpy.ops.object.mode_set(mode='EDIT'); M = Matrix.Translation(STEER) @ Matrix.Rotation(math.radians(-TILT), 4, 'X')
+    for s, k in ((-1, "_l"), (1, "_r")):
+        S = np.array([s, 1, 1]); A, E, W = SHOULDER * S, ELBOW * S, WRIST * S; mid = W + (E - W) * .45; tip = M @ Vector((s * .172, 0, -.004)); fi = M @ Vector((s * .1815, .016, .034))
+        for n, a, b, p in (("upper", A, E, None), ("fore", E, mid, "upper"), ("twist", mid, W, "fore"), ("hand", W, tip, "fore"), ("finger", fi, fi + Vector((0, .02, 0)), "hand")): e = ar.data.edit_bones.new(n + k); e.head = a; e.tail = b; e.parent = ar.data.edit_bones[p + k] if p else None
+    bpy.ops.object.mode_set(mode='OBJECT'); st = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+    for s, k in ((-1, "_l"), (1, "_r")):
+        S = np.array([s, 1, 1]); A, E, W = SHOULDER * S, ELBOW * S, WRIST * S; u = (E - A) / np.linalg.norm(E - A); f = (W - E) / np.linalg.norm(W - E); b = (u + f) / np.linalg.norm(u + f)
+        o = bpy.data.objects["arm" + k]; c = np.array([v.co for v in o.data.vertices]); fg = o.vertex_groups.get("finger" + k); fi = fg.index if fg else -1; F = np.array([next((g.weight for g in v.groups if g.group == fi), 0.) for v in o.data.vertices])
+        d = (W - c) @ f; up = 1 - st(-.045, .045, (c - E) @ b); hand = 1 - st(-.004, .050, d); tw = (1 - st(.055, .200, d)) * (1 - hand); o.vertex_groups.clear()
+        for n, w in (("upper", up), ("fore", (1 - up) * np.clip(1 - tw - hand, 0, 1)), ("twist", (1 - up) * tw), ("hand", (1 - up) * hand * (1 - F)), ("finger", (1 - up) * hand * F)):
+            g = o.vertex_groups.new(name=n + k)
+            for i in np.nonzero(w > .002)[0]: g.add([int(i)], float(w[i]), 'REPLACE')
+        o.parent = ar; o.modifiers.new("a", 'ARMATURE').object = ar
 
 
 def finish(ratio, path):
@@ -358,22 +396,20 @@ def finish(ratio, path):
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     V, F = [], []
     for g, me in fin.items():
-        if g.startswith("arm"): continue
         k = len(V); off = Vector(STEER) if g == "steer" or g in HINGE else Vector((0, 0, 0)); V += [v.co + off for v in me.vertices]; F += [[a + k for a in p.vertices] for p in me.polygons]
     F += [[len(V), len(V) + 1, len(V) + 2, len(V) + 3]]; V += [Vector(p) for p in ((-9, -9, 0), (9, -9, 0), (9, 9, 0), (-9, 9, 0))]; bvh = BVHTree.FromPolygons(V, F); G = np.random.default_rng(1).normal(size=(48, 3)); G /= np.linalg.norm(G, axis=1)[:, None]; tot = {}
     for g, me in fin.items():
         off = Vector(STEER) if g == "steer" or g in HINGE else Vector((0, 0, 0)); a = me.color_attributes["Col"]; me.color_attributes.active_color = a
         for v in me.vertices:
             n = v.normal; p = v.co + off + n * .006; hit = 0.
-            if not g.startswith("arm"):
-                for r in G: h = bvh.ray_cast(p, (Vector(r) + n * 1.02).normalized(), .9)[3]; hit += 1 if h is None else (h / .9) ** .6
-                c = a.data[v.index].color; a.data[v.index].color = (c[0], c[1], c[2], hit / len(G))
-            else: c = a.data[v.index].color; a.data[v.index].color = (c[0], c[1], c[2], .55)
-        org = {"steer": STEER, "arm_l": (-.205, .06, .43), "arm_r": (.205, .06, .43), "helmet": (0, 0, 0), "body": (0, 0, 0), **HINGE}.get(g) or (*HUB[g], .36); o = bpy.data.objects.new(g, me)
+            for r in G: h = bvh.ray_cast(p, (Vector(r) + n * 1.02).normalized(), .9)[3]; hit += 1 if h is None else (h / .9) ** .6
+            c = a.data[v.index].color; a.data[v.index].color = (c[0], c[1], c[2], max(hit / len(G), .30 if g.startswith("arm") else 0.))       # Arme bewegen sich, ihre Verdeckung bleibt milder
+        org = {"steer": STEER, "arm_l": (0, 0, 0), "arm_r": (0, 0, 0), "helmet": (0, 0, 0), "body": (0, 0, 0), **HINGE}.get(g) or (*HUB[g], .36); o = bpy.data.objects.new(g, me)
         if g in HUB or g in HINGE: me.transform(Matrix.Translation(-Vector(org)))
         o.location = org; bpy.context.scene.collection.objects.link(o); tot[g] = len(me.polygons)
         if g == "steer": o.rotation_euler = (math.radians(-TILT), 0, 0)
     for g in HINGE: bpy.data.objects[g].parent = bpy.data.objects["steer"]
+    rig()
     bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, path), use_selection=True, export_yup=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_animations=False)
     print("AUTO", path, sum(tot.values()), tot)
 

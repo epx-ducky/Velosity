@@ -13,7 +13,7 @@ var tint: Array[Color] = [] ## Grundfarbe und Akzent, für abgerissene Teile
 
 
 func _init(root: Node, night: bool, base: Color, accent: Color) -> void:
-	tint = [base, accent]; var made := {}; var sh: Shader = load("res://shaders/car.gdshader")
+	root.set_meta("arms", DriverArms.new(root)); tint = [base, accent]; var made := {}; var sh: Shader = load("res://shaders/car.gdshader")
 	for k: String in KINDS:
 		var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("kind", KINDS[k]); m.set_shader_parameter("night", float(night)); for q: String in World.car_light: m.set_shader_parameter(q, World.car_light[q])
 		m.set_shader_parameter("base", Vector3(base.r, base.g, base.b)); m.set_shader_parameter("accent", Vector3(accent.r, accent.g, accent.b))
@@ -46,8 +46,6 @@ func wounds(c: Vehicle, wheels: Array[Node3D]) -> void:
 	for i in 4: wheels[i].visible = i != c.lost
 
 
-## Unterarme vom Ellbogen zum Handschuh ausrichten und strecken.
-static func arms(body: Node3D, steer: Node3D) -> void:
-	for a: Array in [["arm_l", -1.0], ["arm_r", 1.0]]:
-		var arm: Node3D = body.find_child(a[0]); var wrist: Vector3 = steer.transform * Vector3(a[1] * 0.188, -0.040, 0.060); var d := wrist - arm.position
-		arm.basis = Basis.looking_at(d.normalized(), Vector3.UP) * Basis.from_scale(Vector3(1, 1, d.length() / 0.26))
+## Arme des Fahrers zur Lage des Lenkrads stellen. pull: gezogene Schaltwippen links, rechts
+static func arms(body: Node3D, steer: Node3D, pull := [0.0, 0.0]) -> void:
+	(body.get_meta("arms") as DriverArms).pose(steer, pull)
