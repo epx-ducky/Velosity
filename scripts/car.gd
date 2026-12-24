@@ -26,6 +26,10 @@ var lap_bad := false ## Runde durch Zurücksetzen ungültig
 var lap_delta := INF ## Abstand zur Bestzeit an derselben Stelle
 var slip := false ## Räder drehen durch oder blockieren
 var hits := 0
+var hand := false ## Autopilot lenkt nur, geschaltet wird von außen (Messfahrten)
+var note := "" ## Rückmeldung zum letzten Schalten
+var note_good := false
+var note_t := 0.0
 var jolt := 0.0 ## senkrechte Erschütterung in Metern
 
 var _half_way := false
@@ -53,6 +57,7 @@ func _ready() -> void:
 	for w: String in ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]: _wheels.append(_body.find_child(w))
 	_dash(); add_child(sound); bump.connect(sound.hit)
 	gears.shifted.connect(sound.shift); gears.denied.connect(sound.deny); gears.shifted.connect(func(up: bool) -> void: _pull[int(up)] = 1.0)
+	gears.auto = Prefs.get_("schaltung") == "automatik"; gears.graded.connect(func(t: String, good: bool) -> void: if Prefs.get_("schalthinweise"): note = t; note_good = good; note_t = 0.9)
 	_paddles = [_body.find_child("paddle_l"), _body.find_child("paddle_r")]
 
 
@@ -115,7 +120,7 @@ func _step(dt: float) -> void:
 	ground = track.surface(s, x)
 	var mu: float = [1.0, 0.95, 0.5, 0.42, 0.92][ground]; var roll: float = [0.15, 0.4, 3.0, 9.0, 0.3][ground]
 	# Längs
-	var was := gears.auto; gears.auto = was or autopilot; var tr_ := Drivetrain.TRACTION * mu
+	var was := gears.auto; gears.auto = was or autopilot and not hand; var tr_ := Drivetrain.TRACTION * mu
 	var a := gears.step(dt, vl, throttle, tr_) - Drivetrain.DRAG * vl * v - signf(vl) * minf(roll, v / dt); gears.auto = was
 	slip = (throttle > 0.9 and v > 1.0 and gears.gear > 0 and gears.cut <= 0.0 and Drivetrain.pull(v, gears.gear) > tr_ * 1.9) or (brake > 0.95 and v > 6.0 and (absf(steer) > 0.6 or ground > Track.KERB))
 	if brake > 0.0:
@@ -180,7 +185,7 @@ func _pose(delta: float) -> void:
 
 
 func _feedback(delta: float) -> void:
-	var v := vel.length(); var lit := gears.dots(); var blink := gears.limiting(); var off := Color.TRANSPARENT
+	note_t -= delta; var v := vel.length(); var lit := gears.dots(); var blink := gears.limiting(); var off := Color.TRANSPARENT
 	var skid := maxf(absf(yaw_rate) / max_yaw(v) - 0.85, 0.0) * 5.0 if v > 12.0 else 0.0
 	sound.update(delta, gears, throttle, v, ground, clampf(maxf(skid, (brake - 0.9) * 6.0 if v > 12.0 else 0.0), 0.0, 1.0) * float(ground == Track.ROAD))
 	skin.tail.emission_energy_multiplier = 26.0 if brake > 0.1 else 7.0

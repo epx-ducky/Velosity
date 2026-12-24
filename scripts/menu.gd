@@ -30,6 +30,11 @@ func _button(t: String, f: Callable) -> Button:
 	var b := Button.new(); b.text = t; b.add_theme_font_size_override("font_size", 28); b.custom_minimum_size.y = 58; b.pressed.connect(f); _list.add_child(b); return b
 
 
+## Umschalter: ändert etwas, zeichnet das Menü neu und bleibt auf derselben Zeile
+func _toggle(t: String, f: Callable) -> void:
+	var i := _list.get_child_count(); _button(t, func() -> void: f.call(); pause(); (_list.get_child(i) as Button).grab_focus()).name = t.get_slice(":", 0)
+
+
 func _clear() -> void:
 	for c in _list.get_children(): _list.remove_child(c); c.queue_free()
 
@@ -44,9 +49,11 @@ func pause() -> void:
 	binding = -1; _show(true); _clear(); _label("Pause", 44)
 	_button("Weiterfahren", close).grab_focus()
 	_button("Tasten ändern", bind)
-	_button("Schaltung: " + ("Automatik" if car.gears.auto else "Manuell"), func() -> void: car.gears.auto = not car.gears.auto; pause(); (_list.get_child(3) as Button).grab_focus())
+	_toggle("Schaltung: " + ("Automatik" if car.gears.auto else "Manuell"), func() -> void: car.gears.auto = not car.gears.auto; Prefs.put("schaltung", "automatik" if car.gears.auto else "manuell"))
+	_toggle("Schalthinweise: " + ("An" if Prefs.get_("schalthinweise") else "Aus"), func() -> void: Prefs.put("schalthinweise", not Prefs.get_("schalthinweise")))
+	_toggle("Vollbild: " + ("An" if Prefs.get_("vollbild") else "Aus"), func() -> void: Prefs.put("vollbild", not Prefs.get_("vollbild")); Prefs.screen(get_window()))
 	var snd := CarSound.choices()
-	_button("Motorsound: " + CarSound.choice, func() -> void: CarSound.choice = snd[(snd.find(CarSound.choice) + 1) % snd.size()]; pause(); (_list.get_child(4) as Button).grab_focus())
+	_toggle("Motorsound: " + CarSound.choice, func() -> void: CarSound.choice = snd[(snd.find(CarSound.choice) + 1) % snd.size()]; Prefs.put("motorsound", CarSound.choice))
 	_button("Neustart", func() -> void: close(); restart.emit())
 	_button("Spiel beenden", func() -> void: get_tree().quit())
 

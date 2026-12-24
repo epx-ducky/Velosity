@@ -1,0 +1,28 @@
+{
+ "hinweis": "Tempo in m/s, Drehzahl in U/min, Zeiten in s, Beschleunigung in m/s². Wird beim Start gelesen.",
+ "leistung_w_kg": 912.0,
+ "reifen_beschleunigung": 12.5,
+ "luftwiderstand": 0.00117,
+ "gang_tempo": [21.0, 32.0, 43.0, 54.0, 64.0, 74.0, 84.0, 95.0],
+ "rueckwaerts_tempo": 10.0,
+ "leerlauf": 4000.0,
+ "rot_ab": 9300.0,
+ "begrenzer": 9600.0,
+ "runterschalten_hoechstens": 10000.0,
+ "drehmoment": [[0, 0.15], [2000, 0.40], [4000, 0.76], [5000, 0.87], [6000, 0.95], [7000, 1.0], [8000, 1.0], [8600, 0.98], [9000, 0.95], [9600, 0.86], [10400, 0.6]],
+ "begrenzer_aussetzer": 0.055,
+ "leuchten": {"gruen_ab": 6000.0, "gelb_dauer": 0.42, "gelb_breite_mindestens": 500.0, "rot_dauer": 0.12},
+ "schalten": {
+  "perfekt": 0.03,
+  "gelb": 0.06,
+  "gruen": 0.20,
+  "rot": 0.06,
+  "runter": 0.03,
+  "automatik": 0.15,
+  "automatik_runter": 0.06,
+  "automatik_ab_punkt": 8,
+  "leistung_am_ende_von_rot": 0.6,
+  "motorbremse_manuell": 2.6,
+  "motorbremse_automatik": 1.6
+ }
+}

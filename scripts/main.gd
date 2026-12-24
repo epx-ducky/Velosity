@@ -19,6 +19,7 @@ var origin := XROrigin3D.new()
 var _hands: Array[XRController3D] = []
 var _hud := Label.new()
 var _help := Label.new()
+var _note := Label.new()
 var menu := Menu.new()
 var _dash := Dash.new()
 var _args := OS.get_cmdline_user_args()
@@ -47,6 +48,9 @@ func _ready() -> void:
 	_help.tab_stops = PackedFloat32Array([200.0]); _help.add_theme_font_size_override("font_size", 20); _help.add_theme_stylebox_override("normal", box); layer.add_child(_help)
 	_help.position = Vector2(28, 80); _show_help()
 	_dash.car = car; _dash.dots = true; _dash.size = Dash.SIZE; _dash.scale = Vector2.ONE * 0.42; layer.add_child(_dash); _dash.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); _dash.position = get_viewport().get_visible_rect().size - Dash.SIZE * 0.42 - Vector2(24, 24)
+	layer.add_child(_note); _note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); _note.offset_left = -300; _note.offset_right = 300; _note.offset_top = 120; _note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_note.add_theme_font_size_override("font_size", 40); _note.add_theme_constant_override("outline_size", 10); _note.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	if not vr and not quest and not "--test" in " ".join(_args) and Engine.get_write_movie_path() == "": Prefs.screen(get_window())
 	menu.car = car; add_child(menu); menu.restart.connect(restart); menu.keys_changed.connect(_show_help); Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	if not asked and not vr and not "--autopilot" in _args and not "--test" in " ".join(_args): menu.bind()
 	for a in _args:
@@ -56,7 +60,7 @@ func _ready() -> void:
 ## Tastenhilfe: acht Sekunden zeigen, dann ausblenden.
 func _show_help() -> void:
 	var k := func(a: String) -> String: return Keys.label(Keys.map[a])
-	_help.text = "%s\tGas\n%s\tBremse\n%s / %s\tLenken\n%s / %s\tHoch / runter schalten, bei Gelb hoch\n%s im Stand, 1. Gang\tRückwärtsgang\n%s\tKamera\n%s\tZurück auf die Strecke\nRücktaste\tNeustart\nF1\tTasten ändern\nH\tDiese Hilfe\nEsc\tMenü und Beenden" % [k.call("gas"), k.call("brake"), k.call("left"), k.call("right"), k.call("shift_up"), k.call("shift_down"), k.call("shift_down"), k.call("view"), k.call("reset")]
+	_help.text = "%s\tGas\n%s\tBremse\n%s / %s\tLenken\n%s / %s\tHoch / runter schalten, am Ende von Gelb hoch\n%s im Stand, 1. Gang\tRückwärtsgang\n%s\tKamera\n%s\tZurück auf die Strecke\nRücktaste\tNeustart\nF1\tTasten ändern\nH\tDiese Hilfe\nEsc\tMenü und Beenden" % [k.call("gas"), k.call("brake"), k.call("left"), k.call("right"), k.call("shift_up"), k.call("shift_down"), k.call("shift_down"), k.call("view"), k.call("reset")]
 	if _fade: _fade.kill()
 	_help.modulate.a = 1.0; _fade = create_tween(); _fade.tween_interval(8.0); _fade.tween_property(_help, "modulate:a", 0.0, 0.8)
 
@@ -143,7 +147,7 @@ func _process(delta: float) -> void:
 	world.shade_car(car.position, delta); world.follow(car.position); car.show_helmet(view != 0)
 	if vr: aim_mirrors()
 	else: _camera(delta); world.post(cam, car, rivals, delta)
-	_dash.visible = view != 0
+	_dash.visible = view != 0; _note.text = car.note; _note.modulate = Color(Dash.GREEN if car.note_good else Dash.YELLOW, clampf(car.note_t * 3.0, 0.0, 1.0))
 	_hud.text = "Runde %s   Letzte %s   Beste %s" % [Car.clock(car.lap_time) if car.lap_on else "ab Startlinie", _t(car.last_lap), _t(car.best_lap)]
 
 

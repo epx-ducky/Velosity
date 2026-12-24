@@ -21,6 +21,7 @@ var _hard := _player("impact_heavy", false)
 
 
 func _init() -> void:
+	choice = Prefs.get_("motorsound") if Prefs.get_("motorsound") in choices() else "B2"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--motor=") and arg.substr(8) in choices(): choice = arg.substr(8)
 	if AudioServer.get_bus_index("Motor") < 0: # etwas Raum um den Motor, Begrenzer gegen Übersteuern

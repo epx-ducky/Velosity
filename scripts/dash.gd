@@ -10,8 +10,8 @@ var _font := ThemeDB.fallback_font
 
 
 static func dot_color(i: int, lit: int, blink: bool) -> Color:
-	if blink: return YELLOW if fmod(Time.get_ticks_msec() / 1000.0, 0.1) < 0.05 else Color.TRANSPARENT
-	return Color.TRANSPARENT if i >= lit else GREEN if i < 5 else RED if i < 10 else YELLOW
+	if blink: return RED if fmod(Time.get_ticks_msec() / 1000.0, 0.1) < 0.05 else Color.TRANSPARENT
+	return Color.TRANSPARENT if i >= lit else GREEN if i < 5 else YELLOW if i < 10 else RED
 
 
 func _process(_d: float) -> void: queue_redraw()
@@ -21,20 +21,20 @@ func _text(t: String, at: Vector2, w: float, px: int, c := Color.WHITE, al := HO
 
 
 func _draw() -> void:
-	var g := car.gears; var lit := g.dots(); var blink := g.limiting(); var shift_now := lit > 10
+	var g := car.gears; var lit := g.dots(); var blink := g.limiting(); var late := lit > 10; var shift_now := lit > 8; var mark := RED if late else YELLOW
 	draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0.004, 0.005, 0.008, 0.75 if dots else 1.0))
 	if dots:
 		for i in 15:
 			var c := dot_color(i, lit, blink); draw_circle(Vector2(54 + i * 47, -34), 17, c if c.a > 0.0 else Color(0.35, 0.35, 0.35, 0.8))
 	# Drehzahl: Zahl und Balken
-	var f := clampf((g.rpm - 3000.0) / (Drivetrain.LIMIT - 3000.0), 0.0, 1.0); var c2 := YELLOW if shift_now else Color(0.85, 0.92, 1.0); var dim := Color(0.6, 0.65, 0.7)
-	draw_rect(Rect2(20, 12, 728, 46), Color(0.08, 0.09, 0.11)); draw_rect(Rect2(20, 12, 728 * f, 46), YELLOW if shift_now else GREEN if lit < 6 else RED)
+	var f := clampf((g.rpm - 3000.0) / (Drivetrain.LIMIT - 3000.0), 0.0, 1.0); var c2 := mark if shift_now else Color(0.85, 0.92, 1.0); var dim := Color(0.6, 0.65, 0.7)
+	draw_rect(Rect2(20, 12, 728, 46), Color(0.08, 0.09, 0.11)); draw_rect(Rect2(20, 12, 728 * f, 46), GREEN if lit < 6 else YELLOW if not late else RED)
 	for r in range(4, 10): var x := 20 + 728 * (r * 1000.0 - 3000.0) / (Drivetrain.LIMIT - 3000.0); draw_rect(Rect2(x - 1.5, 12, 3, 46), Color(0, 0, 0, 0.8)); _text(str(r), Vector2(x - 30, 86), 60, 28, dim)
-	# Gang sehr groß, bei Gelb hinterlegt
-	if shift_now and not (blink and fmod(Time.get_ticks_msec() / 1000.0, 0.1) > 0.05): draw_rect(Rect2(262, 152, 244, 258), YELLOW)
+	# Gang sehr groß, im Schaltfenster gelb hinterlegt, zu spät rot
+	if shift_now and not (blink and fmod(Time.get_ticks_msec() / 1000.0, 0.1) > 0.05): draw_rect(Rect2(262, 152, 244, 258), mark)
 	_text("%d" % (roundi(g.rpm / 50.0) * 50), Vector2(234, 141), 300, 58, c2)
 	_text("R" if g.gear < 0 else str(g.gear), Vector2(234, 386), 300, 300, Color.BLACK if shift_now else Color.WHITE)
-	_text("%d" % (car.vel.length() * 3.6), Vector2(6, 234), 250, 116); _text("km/h", Vector2(6, 282), 250, 44, dim); _text("AUTO" if g.auto else "MANUELL", Vector2(6, 390), 250, 44, Color(0.35, 0.75, 1.0))
+	_text("%d" % (car.vel.length() * 3.6), Vector2(6, 234), 250, 116); _text("km/h", Vector2(6, 282), 250, 44, dim); _text(car.note if car.note_t > 0.0 else "AUTO" if g.auto else "MANUELL", Vector2(6, 390), 250, 44, (GREEN if car.note_good else YELLOW) if car.note_t > 0.0 else Color(0.35, 0.75, 1.0))
 	_text(Car.clock(car.lap_time) if car.lap_on else "-:--.---", Vector2(512, 216), 250, 56); var dl := car.lap_delta
 	_text("ungültig" if car.lap_bad else "%+.2f" % dl if car.lap_on and dl != INF else "Differenz", Vector2(512, 282), 250, 50, YELLOW if car.lap_bad else dim if dl == INF else GREEN if dl <= 0.0 else RED)
 	_text("Best " + (Car.clock(car.best_lap) if car.best_lap > 0.0 else "–"), Vector2(512, 390), 250, 40, dim)

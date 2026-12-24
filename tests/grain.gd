@@ -19,7 +19,7 @@ func _ready() -> void:
 		var us := (Time.get_ticks_usec() - t) / (6000 * 128 / 44100.0) / 1000.0; var good := worst < 0.06 and repeat == 0 and peak < 1.0 and peak > 0.1 and is_finite(peak) and quiet == 0 and us < 200.0; ok = ok and good
 		print("GRAIN %s: %d Körner gehört, größte Nachstimmung %.1f %%, Wiederholung %d, Spitze %.2f, größter Sprung %.2f, stille Stücke %d, %.0f ms Rechenzeit je Sekunde Ton (mit Prüfung) %s" % [k, n, worst * 100, repeat, peak, jump, quiet, us, "gut" if good else "FEHLER"]); e.queue_free()
 	for k: String in kinds.slice(1) + ["B2"]: # über den Menüknopf
-		main.menu.pause(); (main.menu._list.get_child(4) as Button).pressed.emit(); main.menu.close(); await get_tree().create_timer(1.0).timeout
+		main.menu.pause(); (main.menu._list.get_node("Motorsound") as Button).pressed.emit(); main.menu.close(); await get_tree().create_timer(1.0).timeout
 		var s: CarSound = main.car.sound; var loops := 0; var skips := s._grain._pb.get_skips() if s._grain else 0 # Aussetzer beim Laden zählen nicht
 		await get_tree().create_timer(4.0).timeout; skips = (s._grain._pb.get_skips() if s._grain else 0) - skips
 		for b: Array in s._banks:

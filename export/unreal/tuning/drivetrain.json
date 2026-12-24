@@ -59,57 +59,89 @@
  ],
  "rueckwaerts_tempo": 10.0,
  "leerlauf": 4000.0,
- "roter_bereich": 9000.0,
+ "roter_bereich": 9300.0,
  "begrenzer": 9600.0,
  "runterschalten_verweigert_ueber": 10000.0,
- "zugunterbrechung_hoch_s": 0.06,
- "zugunterbrechung_runter_s": 0.03,
+ "schalten": {
+  "perfekt": 0.03,
+  "gelb": 0.06,
+  "gruen": 0.2,
+  "rot": 0.06,
+  "runter": 0.03,
+  "automatik": 0.15,
+  "automatik_runter": 0.06,
+  "automatik_ab_punkt": 8.0,
+  "leistung_am_ende_von_rot": 0.6,
+  "motorbremse_manuell": 2.6,
+  "motorbremse_automatik": 1.6
+ },
  "begrenzer_aussetzer_s": 0.055,
  "reifen_beschleunigung_max": 12.5,
  "luftwiderstand": 0.00117,
- "schaltpunkt_regel": "Erstes gelbes Licht bei gleicher Zugkraft im nächsten Gang, spätestens 0,3 s vor dem Begrenzer",
+ "schaltpunkt_regel": "Am Ende von Gelb hochschalten, wenn Punkt 10 leuchtet. Punkt 9 und 10 sind das beste Fenster, ab Punkt 11 (rot) ist es zu spät und die Leistung fällt",
  "schaltpunkte": [
   {
    "gang": 1,
-   "gelb_ab": 7879,
-   "sekunden_bis_begrenzer": 0.33,
-   "tempo_kmh": 62
+   "gelb_ab": 6591,
+   "rot_ab": 8926,
+   "sekunden_gelb": 1.01,
+   "sekunden_schaltfenster": 0.17,
+   "sekunden_rot_bis_begrenzer": 0.12,
+   "tempo_kmh": 72
   },
   {
    "gang": 2,
-   "gelb_ab": 8549,
-   "sekunden_bis_begrenzer": 0.32,
-   "tempo_kmh": 103
+   "gelb_ab": 7719,
+   "rot_ab": 9176,
+   "sekunden_gelb": 0.43,
+   "sekunden_schaltfenster": 0.17,
+   "sekunden_rot_bis_begrenzer": 0.13,
+   "tempo_kmh": 111
   },
   {
    "gang": 3,
-   "gelb_ab": 8875,
-   "sekunden_bis_begrenzer": 0.32,
-   "tempo_kmh": 143
+   "gelb_ab": 8299,
+   "rot_ab": 9300,
+   "sekunden_gelb": 0.43,
+   "sekunden_schaltfenster": 0.17,
+   "sekunden_rot_bis_begrenzer": 0.14,
+   "tempo_kmh": 151
   },
   {
    "gang": 4,
-   "gelb_ab": 9077,
-   "sekunden_bis_begrenzer": 0.32,
-   "tempo_kmh": 184
+   "gelb_ab": 8588,
+   "rot_ab": 9300,
+   "sekunden_gelb": 0.43,
+   "sekunden_schaltfenster": 0.17,
+   "sekunden_rot_bis_begrenzer": 0.22,
+   "tempo_kmh": 189
   },
   {
    "gang": 5,
-   "gelb_ab": 9224,
-   "sekunden_bis_begrenzer": 0.32,
-   "tempo_kmh": 221
+   "gelb_ab": 8781,
+   "rot_ab": 9300,
+   "sekunden_gelb": 0.43,
+   "sekunden_schaltfenster": 0.18,
+   "sekunden_rot_bis_begrenzer": 0.35,
+   "tempo_kmh": 224
   },
   {
    "gang": 6,
-   "gelb_ab": 9349,
-   "sekunden_bis_begrenzer": 0.32,
+   "gelb_ab": 8800,
+   "rot_ab": 9300,
+   "sekunden_gelb": 0.58,
+   "sekunden_schaltfenster": 0.23,
+   "sekunden_rot_bis_begrenzer": 0.72,
    "tempo_kmh": 259
   },
   {
    "gang": 7,
-   "gelb_ab": 9501,
-   "sekunden_bis_begrenzer": 0.32,
-   "tempo_kmh": 299
+   "gelb_ab": 8800,
+   "rot_ab": 9300,
+   "sekunden_gelb": 1.08,
+   "sekunden_schaltfenster": 0.48,
+   "sekunden_rot_bis_begrenzer": 5.0,
+   "tempo_kmh": 293
   }
  ],
  "leuchten": {
@@ -119,16 +151,16 @@
    1,
    5
   ],
-  "rot": [
+  "gelb": [
    6,
    10
   ],
-  "gelb": [
+  "rot": [
    11,
    15
   ],
-  "am_begrenzer": "alle 15 blinken gelb, 10 Hz",
-  "gang_8": "kein Gelb",
+  "am_begrenzer": "alle 15 blinken rot, 10 Hz",
+  "gang_8": "nur grün",
   "seite_links": "blau bei durchdrehenden oder blockierenden Rädern",
   "seite_rechts": "gelb bei Aufprall oder ungültiger Runde"
  }
