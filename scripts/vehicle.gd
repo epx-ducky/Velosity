@@ -20,6 +20,9 @@ var x := 0.0
 var ground := Track.ROAD
 var loose := false ## Hinterreifen haben den Halt verloren, das Auto dreht sich
 var hits := 0
+var boxes: Array = P.kaesten ## Umriss für Zusammenstöße, das Kart ist kleiner
+var nose := 2.9 ## halbe Länge, quer stehend braucht das Auto so viel Platz
+var edge := 1.35 ## so weit bleibt die Fahrzeugmitte vom Fahrbahnrand weg
 var grip_k := 1.0 ## Seitenhalt
 var hold_flat := 17.0 ## Seitenhalt in m/s², dazu hold_wing mal Tempo². Tuning ändert beides nur am eigenen Auto
 var hold_wing := 0.0046
@@ -74,7 +77,7 @@ func steer_to(look: float, side: float, want: float) -> void:
 
 ## Lenkt, gibt Gas und bremst entlang der Ideallinie, um `off` Meter versetzt
 func follow(off: float, want: float) -> void:
-	var v := vel.length(); var ds := track.length / track.n; var i := int(s / ds) + int((5.0 + v * 0.16) / ds); var side: float = clampf(track.d.line[i % track.n] + off, -track.half + 1.35, track.half - 1.35) if off else track.d.line[i % track.n]
+	var v := vel.length(); var ds := track.length / track.n; var i := int(s / ds) + int((5.0 + v * 0.16) / ds); var side: float = clampf(track.d.line[i % track.n] + off, -track.half + edge, track.half - edge) if off else track.d.line[i % track.n]
 	var c := track.pos[i % track.n]; var to: Vector2 = Vector2(c.x, c.z) + track.right[i % track.n] * side - Vector2(position.x, position.z)
 	steer = clampf(2.0 * sin(angle_difference(yaw, to.angle())) * v / maxf(to.length(), 1.0) / max_yaw(v), -1.0, 1.0)
 	throttle = clampf((want - v) * 0.6, 0.0, 1.0); brake = clampf((v - want) * 0.5, 0.0, 1.0)
@@ -112,7 +115,7 @@ func step(dt: float) -> void:
 
 
 ## halbe Ausdehnung quer zur Strecke, ein quer stehendes Auto braucht mehr Platz
-func reach() -> float: var a := yaw - track.heading(s); return absf(cos(a)) + absf(sin(a)) * 2.9
+func reach() -> float: var a := yaw - track.heading(s); return absf(cos(a)) + absf(sin(a)) * nose
 
 
 ## Hält das Auto zwischen den Leitplanken. Gibt true zurück, wenn es verschoben wurde.
