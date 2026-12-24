@@ -12,7 +12,7 @@ func _lap(c: Dictionary) -> float:
 	var car: Car = main.car; var laps := []; var time := 0.0; var f := func(t: float, _b: bool) -> void: laps.append(t)
 	Tuning.apply(car, c); car.mend(); car.hits = 0; car.autopilot = true; car.place(main.track.start - 10.5, -3.1); car.lap_on = false; car.lap_done.connect(f)
 	var was: Field = car.field; car.field = null
-	while laps.size() < 2 and time < 300.0: car._process(1.0 / 60.0); time += 1.0 / 60.0
+	while laps.size() < 2 and time < 300.0: car._drive(); car.step(1.0 / 120.0); car.step(1.0 / 120.0); time += 1.0 / 60.0 # ohne Bild und Ton: tausende Töne in einem Bild halten Godot danach minutenlang auf
 	car.field = was; car.lap_done.disconnect(f); car.autopilot = false; return laps[1] if laps.size() > 1 and car.hits == 0 else INF
 
 
