@@ -87,7 +87,9 @@ func _fireball(p: Vector3, v: Vector3, c: Vehicle, tint: Array[Color]) -> void:
 	for i in 16: _part(Vector3(randf_range(0.06, 0.4), randf_range(0.012, 0.05), randf_range(0.06, 0.3)), tint[0] if i % 3 == 0 else tint[1] if i % 3 == 1 else Color(0.02, 0.02, 0.022), p, v * randf_range(0.2, 0.7) + Vector3(randf_range(-6, 6), randf_range(3, 9), randf_range(-6, 6)), c)
 	var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.5, 0.16); l.omni_range = 45.0; l.light_energy = 26.0; add_child(l); l.global_position = p + Vector3.UP * 2.0; var t := l.create_tween(); t.tween_property(l, "light_energy", 0.0, 1.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD); t.tween_callback(l.queue_free)
 	if _fire.has(c): return
-	var f := _cloud(_flame, int(44 * few), 0.8, Vector2(1.3, 0.8), Vector2(0.8, 2.4), HOT); f.spread = 20.0; f.gravity = Vector3(0.3, 3.5, 0); c.add_child(f); f.position = Vector3(0, 0.45, 0.9); _fire[c] = f
+	var both := Node3D.new(); c.add_child(both); _fire[c] = both
+	for z: float in [0.9, -1.9]: # Motor und Nase, die Flammen vorn sieht der Fahrer
+		var f := _cloud(_flame, int(34 * few), 0.8, Vector2(1.2, 0.7), Vector2(0.8, 2.4), HOT); f.spread = 20.0; f.gravity = Vector3(0.3, 3.5, 0); both.add_child(f); f.position = Vector3(0, 0.4, z)
 
 
 ## Geborgenes Auto raucht nicht mehr
