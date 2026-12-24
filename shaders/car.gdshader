@@ -137,13 +137,14 @@ void fragment() {
 	vec3 nw = normalize(mat3(MODEL_MATRIX) * n); vec3 v = normalize(CAMERA_POSITION_WORLD - wpos); 
 	vec3 smooth_n = normalize(mix(nw, normalize(wn), kind == PAINT || kind == HELMET ? 0.93 : 0.4)); if (!FRONT_FACING) { nw = -nw; smooth_n = -smooth_n; }
 	float occ = clamp(ao * 1.6, 0.0, 1.0); float nv = clamp(dot(smooth_n, v), 0.0, 1.0); float fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
-	vec3 rc = surround(reflect(-v, smooth_n), 0.004); vec3 f0 = mix(vec3(0.04 * spec * 2.0), c, metal); vec3 f = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 5.0);
+	vec3 rc = surround(reflect(-v, smooth_n), 0.004); vec3 f0 = mix(vec3(0.04 * spec * 2.0), c, metal); vec3 f = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 5.0) * (1.0 - 0.85 * coat * sunlit); // am Tag spiegelt flach gesehen nur der Klarlack
 	vec3 rb = surround(reflect(-v, nw), rough * rough);
 	emi += (rc * fr * coat + rb * f * (1.0 - fr * coat)) * occ * occ;
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz); ROUGHNESS = rough; METALLIC = metal; SPECULAR = spec; AO = ao; AO_LIGHT_AFFECT = 0.35;
 	if (kind == MIRROR && has_rear > 0.5) { vec2 q = vec2((abs(lp.x) - 0.585) / 0.172, (lp.y - 0.722) / 0.066) + 0.5; vec2 t = vec2(lp.x < 0.0 ? 0.5 - q.x * 0.42 : 0.5 + q.x * 0.42, 1.0 - q.y); c = vec3(0.02); emi = texture(rear, t).rgb * 0.9 + rc * 0.02; rough = 0.3; ROUGHNESS = rough; METALLIC = 0.0; }
 	ALBEDO = to_out(c); EMISSION = to_out(emi);
 #ifndef BAKED
-	if (coat > 0.0) { CLEARCOAT = coat; CLEARCOAT_ROUGHNESS = 0.06; }
+	if (coat > 0.0 && sunlit < 0.5) { CLEARCOAT = coat; CLEARCOAT_ROUGHNESS = 0.06; }
+	if (sunlit > 0.5) RADIANCE = vec4(0.0, 0.0, 0.0, 1.0); // Der Himmel steckt schon in surround. Mit RADIANCE oder CLEARCOAT spiegelt er sich doppelt und der Lack wird silbern
 #endif
 }
