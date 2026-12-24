@@ -5,7 +5,7 @@ class_name CarSound extends Node
 const DIR := "res://assets/audio/"
 const LOAD: Array[int] = [4580, 5130, 5350, 6040, 6270, 6900]
 const COAST: Array[int] = [4470, 5240, 5870, 6210, 6700]
-const NAMES := {"B2": "B2  V12", "E": "E  Rennmotor", "F": "F  V8 Motorraum", "H": "H  V8 Auspuff"}
+const NAMES := {"B2": "B2  V12", "E": "E  Rennmotor"}
 static var choice := "B2" ## Motorsound: B2 = Loops, sonst Körner echter Aufnahmen
 var _grain: GrainEngine
 var _gas := 0.0

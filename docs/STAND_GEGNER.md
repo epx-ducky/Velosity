@@ -1,6 +1,6 @@
 # Stand Gegner (24.12.2026)
 
-Zwischenstand auf dem Branch `claude/project-thread-5olv7j-gegner`, auf Basis von `913839c` (Motorsounds F und H). Nicht eingespielt.
+Zwischenstand auf dem Branch `claude/project-thread-5olv7j-gegner`, auf Basis von `913839c`. Nicht eingespielt.
 
 ## Geändert
 - `scripts/rival.gd`: `_keep` und `_hold` regeln den Abstand zum Spieler so, dass es auch bei dessen Vollbremsung reicht. Vorbei nur mit freier Spur und begrenztem Tempoüberschuss, daneben früh nachgeben, Pendeln merken (`_span`, `_wild`). Bis 45 m hinter dem Spieler halten die Gegner auch untereinander diesen Abstand, sonst schieben sie einander in ihn hinein. Unter 4 m/s gilt die alte Vorsicht vor Stehenden, sonst gibt es Stau.
@@ -30,5 +30,5 @@ Aufruf: `sh tools/run.sh --headless --xr-mode off -- --novr --day --test=<name> 
 - `dodge`, Fall „wechselt langsam die Spur“ (Pendeln um 3,5 m nach beiden Seiten): 20 statt 30 von 35 müssen vorbeikommen, zuletzt 23, alter Stand 35. Nach dieser Lockerung nicht noch einmal gelaufen.
 
 ## Offen
-- Sounds B2, E, F, H auf dem Mac prüfen (abgebrochen, kein Ergebnis), einspielen, Bilder je Sekunde messen.
+- Sounds B2 und E nur noch stumm prüfen, Bilder je Sekunde messen.
 - Danach Hände und Arme am Lenkrad.
