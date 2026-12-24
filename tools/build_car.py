@@ -227,6 +227,7 @@ SILVER = (.30, .32, .40)       # Carbon mit diesem Farbton wird silbergrau (car.
 STEER, TILT = (0, .41, .60), 20       # Lenkradmitte im Auto, Neigung in Grad
 # Arme rechts in Autokoordinaten: Schulter, Ellbogen, Handgelenk (gleiche Werte liest driver_arms.gd aus den Knochen)
 SHOULDER, ELBOW, WRIST = np.array([.190, -.170, .525]), np.array([.206, .083, .400]), np.array([.187, .346, .5785])
+SHIFT = (0., 0., 0.)       # verschiebt Lenkrad, Arme und Helm gemeinsam, wenn der Fahrer woanders sitzt (GT3: links)
 HINGE = {"paddle_l": (-.066, .022, .035), "paddle_r": (.066, .022, .035)}       # Drehachse der Schaltwippen im Lenkrad
 
 
@@ -364,12 +365,13 @@ def rig():
     bpy.ops.object.mode_set(mode='OBJECT'); st = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
     for s, k in ((-1, "_l"), (1, "_r")):
         S = np.array([s, 1, 1]); A, E, W = SHOULDER * S, ELBOW * S, WRIST * S; u = (E - A) / np.linalg.norm(E - A); f = (W - E) / np.linalg.norm(W - E); b = (u + f) / np.linalg.norm(u + f)
-        o = bpy.data.objects["arm" + k]; c = np.array([v.co for v in o.data.vertices]); fg = o.vertex_groups.get("finger" + k); fi = fg.index if fg else -1; F = np.array([next((g.weight for g in v.groups if g.group == fi), 0.) for v in o.data.vertices])
+        o = bpy.data.objects["arm" + k]; o.data.transform(Matrix.Translation(-Vector(SHIFT))); c = np.array([v.co for v in o.data.vertices]); fg = o.vertex_groups.get("finger" + k); fi = fg.index if fg else -1; F = np.array([next((g.weight for g in v.groups if g.group == fi), 0.) for v in o.data.vertices])
         d = (W - c) @ f; up = 1 - st(-.045, .045, (c - E) @ b); hand = 1 - st(-.004, .050, d); tw = (1 - st(.055, .200, d)) * (1 - hand); o.vertex_groups.clear()
         for n, w in (("upper", up), ("fore", (1 - up) * np.clip(1 - tw - hand, 0, 1)), ("twist", (1 - up) * tw), ("hand", (1 - up) * hand * (1 - F)), ("finger", (1 - up) * hand * F)):
             g = o.vertex_groups.new(name=n + k)
             for i in np.nonzero(w > .002)[0]: g.add([int(i)], float(w[i]), 'REPLACE')
-        o.parent = ar; o.modifiers.new("a", 'ARMATURE').object = ar
+        o.data.transform(Matrix.Translation(SHIFT)); o.parent = ar; o.modifiers.new("a", 'ARMATURE').object = ar
+    ar.data.transform(Matrix.Translation(SHIFT))
 
 
 def finish(ratio, path):
@@ -395,16 +397,18 @@ def finish(ratio, path):
     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); fin = {g: bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg) for g, o in ob.items()}
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     V, F = [], []
+    for g in ("arm_l", "arm_r", "helmet"):
+        if g in fin: fin[g].transform(Matrix.Translation(SHIFT))
     for g, me in fin.items():
-        k = len(V); off = Vector(STEER) if g == "steer" or g in HINGE else Vector((0, 0, 0)); V += [v.co + off for v in me.vertices]; F += [[a + k for a in p.vertices] for p in me.polygons]
+        k = len(V); off = Vector(STEER) + Vector(SHIFT) if g == "steer" or g in HINGE else Vector((0, 0, 0)); V += [v.co + off for v in me.vertices]; F += [[a + k for a in p.vertices] for p in me.polygons]
     F += [[len(V), len(V) + 1, len(V) + 2, len(V) + 3]]; V += [Vector(p) for p in ((-9, -9, 0), (9, -9, 0), (9, 9, 0), (-9, 9, 0))]; bvh = BVHTree.FromPolygons(V, F); G = np.random.default_rng(1).normal(size=(48, 3)); G /= np.linalg.norm(G, axis=1)[:, None]; tot = {}
     for g, me in fin.items():
-        off = Vector(STEER) if g == "steer" or g in HINGE else Vector((0, 0, 0)); a = me.color_attributes["Col"]; me.color_attributes.active_color = a
+        off = Vector(STEER) + Vector(SHIFT) if g == "steer" or g in HINGE else Vector((0, 0, 0)); a = me.color_attributes["Col"]; me.color_attributes.active_color = a
         for v in me.vertices:
             n = v.normal; p = v.co + off + n * .006; hit = 0.
             for r in G: h = bvh.ray_cast(p, (Vector(r) + n * 1.02).normalized(), .9)[3]; hit += 1 if h is None else (h / .9) ** .6
             c = a.data[v.index].color; a.data[v.index].color = (c[0], c[1], c[2], max(hit / len(G), .30 if g.startswith("arm") else 0.))       # Arme bewegen sich, ihre Verdeckung bleibt milder
-        org = {"steer": STEER, "arm_l": (0, 0, 0), "arm_r": (0, 0, 0), "helmet": (0, 0, 0), "body": (0, 0, 0), **HINGE}.get(g) or (*HUB[g], .36); o = bpy.data.objects.new(g, me)
+        org = {"steer": Vector(STEER) + Vector(SHIFT), "arm_l": (0, 0, 0), "arm_r": (0, 0, 0), "helmet": (0, 0, 0), "body": (0, 0, 0), **HINGE}.get(g) or ((*HUB[g], .36) if g in HUB else (0, 0, 0)); o = bpy.data.objects.new(g, me)
         if g in HUB or g in HINGE: me.transform(Matrix.Translation(-Vector(org)))
         o.location = org; bpy.context.scene.collection.objects.link(o); tot[g] = len(me.polygons)
         if g == "steer": o.rotation_euler = (math.radians(-TILT), 0, 0)
@@ -484,5 +488,6 @@ def paintwork():
     im = np.dstack([nx * q * .5 + .5, ny * q * .5 + .5, dirt, np.clip(gap, .02, 1)]).astype('f'); png("livery_n", im[::-1]); print("LACK FERTIG")
 
 
-if "--paint" not in sys.argv: mesh()
-if "--mesh" not in sys.argv: paintwork()
+if __name__ == "__main__":       # build_gt3.py und build_f2.py benutzen nur die Funktionen
+    if "--paint" not in sys.argv: mesh()
+    if "--mesh" not in sys.argv: paintwork()
