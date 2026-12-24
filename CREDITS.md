@@ -24,6 +24,8 @@ Abgerufen am 24.12.2026, bearbeitet mit `tools/build_audio.py` (geschnitten, auf
 |---|---|---|---|
 | `engine_*.wav`, Hörprobe: Ferrari-V12 | [Ferrari 250 GTO, Engine Sound](https://commons.wikimedia.org/wiki/File:Ferrari_250_GTO,_Engine_Sound.ogg) | Provo rossi | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `passby_f1_v8_*.wav`: Formel-1-V8, Melbourne 2012 | [Freesound 150337](https://freesound.org/s/150337/) | Ears68 | CC0 |
+| `engine_f.*`, `engine_h.*` und Hörproben (`tools/build_engine_f.py`): Ferrari 355, Motorraum | [Freesound 43484](https://freesound.org/people/enginemusic/sounds/43484/) | enginemusic | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `engine_h.*` und Hörprobe: Ferrari, Auspuff | [Freesound 370278](https://freesound.org/people/biholao/sounds/370278/) | biholao | CC0 |
 | `tyre_squeal_loop*.wav` | [Freesound 71737](https://freesound.org/s/71737/), [71738](https://freesound.org/s/71738/) | audible-edge | CC0 |
 | `impact_light.wav`, `impact_heavy.wav` | [Freesound 332058](https://freesound.org/s/332058/), [726486](https://freesound.org/s/726486/) | qubodup, JoMungus | CC0 |
 | `wind_loop`, `kerb_loop`, `crackle` | selbst erzeugt | | |
