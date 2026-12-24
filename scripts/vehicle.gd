@@ -6,7 +6,7 @@ signal broke(what: String, at: Vector3, dv: float) ## "funken", "vorn", "hinten"
 
 static var P := Prefs.data("physics")
 static var H := Prefs.data("damage")
-static var harm := 1.0 ## Schadensstufe, 0 = aus
+static var harm := 1.0 ## Faktor auf jeden Schaden, im Spiel immer 1. Nur Tests ändern ihn
 static var mild := -INF ## bis hier zählen Schäden im Rennen nur zum Teil, Meter ab der Startlinie
 var track: Track
 var throttle := 0.0

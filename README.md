@@ -69,7 +69,7 @@ sh tools/run.sh --xr-mode off --rendering-method gl_compatibility -- --quest
 
 Geschaltet wird von Hand, 8 Gänge. Die 15 Punkte am Lenkrad leuchten mit der Drehzahl: 5 grün, 5 gelb, 5 rot. **Am Ende von Gelb hochschalten, wenn Punkt 10 leuchtet.** Rot heißt zu spät, die Leistung fällt, am Begrenzer (9.600 U/min) blinkt alles rot. Gutes Schalten von Hand unterbricht den Schub nur 0,03 s, die Automatik 0,15 s: auf der Runde kostet sie rund 1,5 s (`--test=shift` misst das nach). Runterschalten, das den Motor über 10.000 U/min drehen würde, wird mit einem kurzen Ton verweigert. Werte: `data/drivetrain.json` und `export/unreal/tuning/drivetrain.json`. Die Tastenbelegung liegt im Spielstand (`user://tasten.cfg`) und gilt nach Tastenposition.
 
-**Schaden:** Harte Treffer brechen Flügel ab (weniger Halt), verbiegen die Aufhängung (das Auto zieht zur Seite und wird langsamer) und beenden im schlimmsten Fall das Rennen. Leichtes Streifen kostet nichts. Im Menü unter Rennen: realistisch, leicht oder aus. Alle Grenzwerte stehen in `data/damage.json`.
+**Schaden:** Harte Treffer brechen Flügel ab (weniger Halt), verbiegen die Aufhängung (das Auto zieht zur Seite und wird langsamer) und beenden im schlimmsten Fall das Rennen. Leichtes Streifen kostet nichts. Ab 180 km/h in die Bande gibt es einen Feuerball, ab 280 km/h fast frontal wird es schwarz. Schaden ist immer an, abschalten lässt er sich nicht. Alle Grenzwerte stehen in `data/damage.json`.
 
 **Rennablauf:** Aufwärmrunde hinter dem Feld (im Menü abschaltbar), das Auto parkt selbst auf dem Startplatz ein, fünf rote Lichter, los, wenn sie ausgehen. Auch die Gegner fahren mit denselben Reifen.
 

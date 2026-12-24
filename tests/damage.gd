@@ -23,7 +23,7 @@ func _ready() -> void:
 	hit.call(7.0, Vector2(1, 0)); var n := 1
 	while not c.out and n < 20: hit.call(7.0, Vector2(1, 0), false); n += 1
 	_check("Treffer mit 7 m/s summieren sich, Ausfall nach %d" % n, n >= 4 and n <= 9)
-	Vehicle.harm = Vehicle.H.stufe.leicht; hit.call(18.0, Vector2(1, 0)); _check("leicht: 18 m/s kostet Flügel und nicht das Rennen", not c.out and c.wing[0] > 0.3); Vehicle.harm = 0.0; hit.call(30.0, Vector2(1, 0)); _check("aus: nichts", not c.out and c.wing[0] == 0.0); Vehicle.harm = 1.0
+	Vehicle.harm = 0.5; hit.call(18.0, Vector2(1, 0)); _check("halber Schaden: 18 m/s kostet Flügel und nicht das Rennen", not c.out and c.wing[0] > 0.3); Vehicle.harm = 0.0; hit.call(30.0, Vector2(1, 0)); _check("Schaden 0: nichts", not c.out and c.wing[0] == 0.0); Vehicle.harm = 1.0
 	c.place(at, 0.0, 70.0); c.mend(); c.yaw += 0.5; c.vel = Vector2.from_angle(c.yaw) * 70.0; _run(c, 3.0); _check("mit 250 km/h und 30 Grad in die Planke: Ausfall", c.out)
 	var wall := func(kmh: float, deg: float, harm_ := 1.0) -> void: # kurz vor der Planke, sonst bremst der Kies
 		Vehicle.harm = harm_; c.mend(); seen.clear(); c.place(at, t.at(t.d.wall_r, at) - 4.0, kmh / 3.6); c.yaw += deg_to_rad(deg); c.vel = Vector2.from_angle(c.yaw) * kmh / 3.6; _run(c, 1.0); Vehicle.harm = 1.0
@@ -32,7 +32,7 @@ func _ready() -> void:
 	wall.call(200.0, 4.0); _check("mit 200 km/h entlangschrammen: kein Feuer", not c.burnt and not c.out)
 	wall.call(300.0, 70.0); _check("mit 300 km/h frontal: tot, Bild schwarz", c.dead and "tod" in seen and main._night.visible); main._wake(); _check("nach dem Neustart wieder hell", not main._night.visible)
 	wall.call(300.0, 20.0); _check("mit 300 km/h schräg: Feuerball, nicht tot", c.burnt and not c.dead)
-	wall.call(300.0, 70.0, 0.5); _check("Schaden leicht: kein Feuer", not c.burnt and not c.dead)
+	wall.call(300.0, 70.0, 0.5); _check("halber Schaden: kein Feuer", not c.burnt and not c.dead)
 	var early := Vehicle.mild; Vehicle.mild = INF; wall.call(220.0, 60.0); Vehicle.mild = early; _check("auch in Runde 1", c.burnt and c.out and c.lost >= 0); c.mend(); main.wreck.clear(); main._wake()
 	c.place(at, 0.0, 70.0); c.mend(); c.yaw += 0.06; c.vel = Vector2.from_angle(c.yaw) * 70.0; _run(c, 3.0); _check("flach angelehnt: weiterfahren", not c.out); c.mend(); _check("repariert", c.pace(70.0) == 1.0 and c.lost == -1)
 	if "--bilder" in OS.get_cmdline_user_args(): await _photos(c, hit, at)
