@@ -1,6 +1,8 @@
 // Gemeinsame Lichtwerte. Quest (Compatibility): alles unbeleuchtet mit gebackenem Licht.
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+#ifndef BAKED
 #define BAKED
+#endif
 #endif
 uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);
 uniform vec3 sun_col = vec3(1.0);

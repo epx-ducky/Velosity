@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded;
 // Auto auf der Quest: alle Oberflächen in einem Material, UV.x = Art (siehe CarSkin.CODES). Licht aus der Flutlichtkarte oder der Sonne, Lampen spiegeln sich gerechnet im Lack.
+#define BAKED
 #include "light.gdshaderinc"
 uniform sampler2D livery : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D livery_n : repeat_disable, filter_linear_mipmap; // RG Normale, B Schmutz, A Fugen
