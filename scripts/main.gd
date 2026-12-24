@@ -82,7 +82,7 @@ func _ready() -> void:
 	if not vr and not quest and not "--test" in " ".join(_args) and Engine.get_write_movie_path() == "": Prefs.screen(get_window())
 	world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels()
 	menu.car = car; menu.world = world; menu.stage = _showcase; menu.hud = null if vr else _layer; menu.holder = self
-	var dark := CanvasLayer.new(); dark.layer = 9; add_child(dark); dark.add_child(_night); _night.color = Color.BLACK; _night.set_anchors_preset(Control.PRESET_FULL_RECT); _night.mouse_filter = Control.MOUSE_FILTER_IGNORE; _night.visible = false
+	var dark := CanvasLayer.new(); dark.layer = 9; add_child(dark); dark.add_child(_night); _night.color = Color.BLACK; _night.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _night.mouse_filter = Control.MOUSE_FILTER_IGNORE; _night.visible = false
 	if vr: goggles.adopt(_hud, _note, form.panel)
 	else: add_child(menu)
 	menu.begin.connect(begin); menu.leave.connect(_to_menu); menu.other_track.connect(func() -> void: back = true; get_tree().reload_current_scene()); menu.look_changed.connect(func() -> void: world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels())
@@ -214,11 +214,12 @@ func _race(delta: float) -> void:
 
 ## Meldung zum eigenen Schaden
 func _hurt(what: String, _at: Vector3, _dv: float) -> void:
+	if car.dead and what != "tod": return
 	var t: String = {"vorn": "Frontflügel beschädigt: weniger Halt in Kurven", "hinten": "Heckflügel beschädigt: weniger Halt in Kurven", "aufhaengung": "Aufhängung verbogen: Auto zieht nach " + ("rechts" if car.pull > 0.0 else "links"), "aus": "Totalschaden"}.get(what, "")
 	if t: _tell(t, false, 3.0)
 	if what == "feuer" and not vr and view < 2: _view_was = view; view = 2 # von außen sieht man den Feuerball
-	if what == "tod":
-		_night.visible = not vr; if vr: goggles.blackout(3.0)
+	if what == "tod": # im selben Bild schwarz und still, ohne Feuer und Meldung
+		car.note_t = 0.0; _night.visible = not vr; if vr: goggles.blackout(4.0)
 		for b in ["Motor", "Effekte"]: AudioServer.set_bus_mute(AudioServer.get_bus_index(b), true)
 
 
@@ -232,7 +233,7 @@ func _wake() -> void:
 func _losses() -> void:
 	for r in rivals:
 		if r.out and r.visible and r.out_t > Vehicle.H.bergen_nach and mode == "rennen": field.cars.erase(r); r.visible = false; wreck.drop(r)
-	if not car.out or car.out_t < (3.6 if car.burnt and not car.dead else 2.5) or car.vel.length() > 1.0 and car.out_t < (3.6 if car.burnt else 6.0): return
+	if not car.out or car.out_t < (4.0 if car.dead else 3.6 if car.burnt else 2.5) or car.vel.length() > 1.0 and car.out_t < (4.0 if car.burnt else 6.0): return
 	if quest and not vr:
 		if car.out_t > 5.0: restart()
 	elif not _test: menu.retired(mode, "tod" if car.dead else "feuer" if car.burnt else "")

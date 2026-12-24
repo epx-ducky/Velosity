@@ -39,7 +39,7 @@ func _broke(what: String, at: Vector3, dv: float, c: Vehicle, skin: CarSkin, whe
 		"rad":
 			var w: Node3D = wheels[c.lost].duplicate(); w.visible = true; add_child(w); w.global_transform = Transform3D(c.global_basis, p); _push([w, v * 0.8 + c.global_basis.x * signf(at.x) * randf_range(2.0, 5.0) + Vector3.UP * randf_range(2.0, 4.5), Vector3.ZERO, 0.0, 0.34, true, _at(c)])
 		"aus": _trail(c)
-		"feuer", "tod": _fireball(p, v, c, skin.tint)
+		"feuer": _fireball(p, v, c, skin.tint)
 
 
 func _at(c: Vehicle) -> int: return int(c.s / track.length * track.n)
