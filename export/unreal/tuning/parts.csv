@@ -1,0 +1,31 @@
+Name,Part,Level,Title,power_kw,mass_kg,drag,downforce,grip,brake,shift_s,Cost,LapGainS
+Motor_0,Motor,0,Serienmotor,0,0,0,0,0,0,0,0,0.0
+Motor_1,Motor,1,Schärfere Nockenwellen,25,0,0,0,0,0,0,1,0.186
+Motor_2,Motor,2,Leichte Kolben,25,0,0,0,0,0,0,1,0.151
+Motor_3,Motor,3,Rennauspuff,25,-3,0,0,0,0,0,1,0.152
+Motor_4,Motor,4,Hochdrehzahl-V12,30,0,0,0,0,0,0,1,0.428
+Aerodynamik_0,Aerodynamik,0,Standardflügel,0,0,0,0,0,0,0,0,0.0
+Aerodynamik_1,Aerodynamik,1,Neuer Frontflügel,0,0,0,0.18,0,0,0,1,0.545
+Aerodynamik_2,Aerodynamik,2,Überarbeiteter Unterboden,0,0,0,0.2,0,0,0,1,0.607
+Aerodynamik_3,Aerodynamik,3,Schlanke Seitenkästen,0,0,-0.03,0.1,0,0,0,1,0.479
+Aerodynamik_4,Aerodynamik,4,Windkanal-Paket,0,0,-0.03,0.2,0,0,0,1,0.794
+Reifen_0,Reifen,0,Harte Reifen,0,0,0,0,0,0,0,0,0.0
+Reifen_1,Reifen,1,Mittlere Reifen,0,0,0,0,0.45,0,0,1,0.776
+Reifen_2,Reifen,2,Weiche Reifen,0,0,0,0,0.45,0,0,1,0.715
+Reifen_3,Reifen,3,Superweiche Reifen,0,0,0,0,0.45,0,0,1,0.662
+Reifen_4,Reifen,4,Qualifying-Mischung,0,0,0,0,0.45,0,0,1,0.617
+Bremsen_0,Bremsen,0,Stahlbremsen,0,0,0,0,0,0,0,0,0.0
+Bremsen_1,Bremsen,1,Größere Scheiben,0,0,0,0,0,0.7,0,1,0.09
+Bremsen_2,Bremsen,2,Karbonbeläge,0,0,0,0,0,0.7,0,1,0.085
+Bremsen_3,Bremsen,3,Karbonscheiben,0,0,0,0,0,0.7,0,1,0.08
+Bremsen_4,Bremsen,4,Bremskühlung,0,0,0,0,0,0.7,0,1,0.076
+Getriebe_0,Getriebe,0,Seriengetriebe,0,0,0,0,0,0,0,0,0.0
+Getriebe_1,Getriebe,1,Kürzere Schaltwege,0,0,0,0,0,0,-0.012,1,0.353
+Getriebe_2,Getriebe,2,Leichte Zahnräder,0,-2,0,0,0,0,-0.012,1,0.377
+Getriebe_3,Getriebe,3,Doppelkupplung,0,0,0,0,0,0,-0.014,1,0.412
+Getriebe_4,Getriebe,4,Nahtloses Getriebe,0,0,0,0,0,0,-0.014,1,0.412
+Gewicht_0,Gewicht,0,Standardbauweise,0,0,0,0,0,0,0,0,0.0
+Gewicht_1,Gewicht,1,Karbonteile,0,-10,0,0,0,0,0,1,0.12
+Gewicht_2,Gewicht,2,Titanschrauben,0,-9,0,0,0,0,0,1,0.108
+Gewicht_3,Gewicht,3,Leichtes Chassis,0,-9,0,0,0,0,0,1,0.107
+Gewicht_4,Gewicht,4,Magnesiumfelgen,0,-8,0,0,0,0,0,1,0.095

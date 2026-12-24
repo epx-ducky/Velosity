@@ -1,0 +1,100 @@
+{
+ "basis": {
+  "power_kw": 640.0,
+  "mass_kg": 840.0,
+  "drag": 0.96,
+  "downforce": 3.35,
+  "grip": 15.6,
+  "brake": 16.0,
+  "shift_s": 0.075
+ },
+ "regler": {
+  "fluegel": {
+   "downforce": 0.55,
+   "drag": 0.13
+  },
+  "uebersetzung": {
+   "accel": 0.06,
+   "vmax": 0.035
+  },
+  "bereich": [
+   -1,
+   1
+  ]
+ },
+ "regeln": {
+  "upgrades_pro_sieg": 2,
+  "kosten_je_stufe": 1,
+  "umruesten_kostenlos": true,
+  "bei_niederlage": "Rennen wiederholen, nichts geht verloren"
+ },
+ "lackierung": {
+  "flaechen": [
+   "Grundfarbe",
+   "Akzentfarbe",
+   "Halo",
+   "Felgen",
+   "Helm"
+  ],
+  "lackarten": [
+   "Glanz",
+   "Metallic",
+   "Matt",
+   "Chrom"
+  ],
+  "startnummer": [
+   1,
+   99
+  ],
+  "muster": [
+   "Streifen",
+   "Blitz",
+   "Verlauf",
+   "Karo",
+   "Einfarbig"
+  ],
+  "freischaltung": "alles von Anfang an frei"
+ },
+ "beispielwerte": {
+  "startwagen": {
+   "vmax_kmh": 311,
+   "leistung_ps": 870,
+   "gewicht_kg": 840,
+   "t_0_100_s": 2.6,
+   "t_0_200_s": 5.84,
+   "bremsweg_200_0_m": 69,
+   "kurven_g": 2.84,
+   "runde_ideal_s": 81.59
+  },
+  "voll_ausgebaut": {
+   "vmax_kmh": 335,
+   "leistung_ps": 1013,
+   "gewicht_kg": 799,
+   "t_0_100_s": 2.27,
+   "t_0_200_s": 4.97,
+   "bremsweg_200_0_m": 59,
+   "kurven_g": 3.36,
+   "runde_ideal_s": 72.98
+  },
+  "voll_wenig_fluegel": {
+   "vmax_kmh": 352,
+   "leistung_ps": 1013,
+   "gewicht_kg": 799,
+   "t_0_100_s": 2.41,
+   "t_0_200_s": 5.23,
+   "bremsweg_200_0_m": 61,
+   "kurven_g": 3.14,
+   "runde_ideal_s": 74.51
+  },
+  "voll_viel_fluegel": {
+   "vmax_kmh": 320,
+   "leistung_ps": 1013,
+   "gewicht_kg": 799,
+   "t_0_100_s": 2.15,
+   "t_0_200_s": 4.74,
+   "bremsweg_200_0_m": 57,
+   "kurven_g": 3.58,
+   "runde_ideal_s": 71.86
+  }
+ }
+}

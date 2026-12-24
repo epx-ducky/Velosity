@@ -40,8 +40,14 @@ Die CSV haben als erste Spalte `Name` und passen damit für Data Tables.
 - Wiederholen: alles mit `loop` im Namen und alle `engine_*`. `kerb_loop` hat 24 Schläge je Sekunde.
 - Der Motor ist ein Ferrari-250-GTO-V12, kein Formel-1-Motor. `passby_f1_v8_*` sind echte Formel-1-V8 von 2012, mit Publikum.
 
+## Garage und Meisterschaft (`tuning/`)
+- `parts.csv`: sechs Teilegruppen mit je vier Ausbaustufen. Stufen einer Gruppe werden aufaddiert und zu `basis` in `garage.json` gezählt.
+- `races.csv`: zwölf Rennen mit Runden, Gegnerzahl, Startplatz und Rundenzeiten der Gegner. Jeder Sieg bringt zwei Ausbauten, nach zwölf Siegen ist alles frei.
+- `garage.json`: Startwerte, Regler für Flügel und Übersetzung, Regeln, Lackierung, Beispielwerte.
+- Die Rundenzeiten sind gerechnet, nicht gefahren. Nach der ersten Testfahrt in Unreal abgleichen, dann `MARGIN` in `tools/build_tuning.py` anpassen.
+
 ## Neu erzeugen
 ```
-tools/build_audio.py     tools/export_car.py     tools/export_track.py     tools/check_unreal.py
+tools/build_audio.py     tools/export_car.py     tools/export_track.py     tools/check_unreal.py     tools/build_tuning.py
 ```
 Der Aufruf steht jeweils oben in der Datei.
