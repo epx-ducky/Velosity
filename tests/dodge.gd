@@ -34,6 +34,7 @@ func _run(what: String, at: float, pace: float, turn: float, mode: int) -> void:
 	var seeds := 5
 	for k in seeds:
 		f.log_.clear(); f._touching.clear(); car.hand = true; var from := at if mode == 0 else at - 250.0
+		for c in f.cars: c.mend() # jede Anfahrt mit heilen Autos und warmen Reifen
 		car.place(from, t.lane(from, 0.0), t.speed[int(fposmod(from, t.length) / t.length * t.n)] * pace); car.yaw += turn; car.gone = 0.0
 		for i in main.rivals.size():
 			var r: Rival = main.rivals[(i + k) % main.rivals.size()]; var s: float = from - 220.0 - 26.0 * i; r.drive_as(r.who, 0.95, k); r.place(s, t.lane(s, 0.0), t.speed[int(fposmod(s, t.length) / t.length * t.n)] * 0.93); r.gone = -220.0 - 26.0 * i; r.go = true

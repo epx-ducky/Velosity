@@ -1,0 +1,15 @@
+{
+ "hinweis": "Reifentemperatur je Rad in Grad. halt: [Temperatur, Anteil des Halts], dazwischen gerade. kurve, bremse_vorn, bremse_hinten, antrieb, rutschen, rollen: Erwärmung in Grad je Sekunde bei 180 km/h und vollem Halt. kuehlen: Anteil je Sekunde zur Luft hin.",
+ "luft": 25.0,
+ "kalt": 60.0,
+ "warm": 98.0,
+ "halt": [[60.0, 0.82], [90.0, 1.0], [110.0, 1.0], [132.0, 0.92]],
+ "kurve": 2.3,
+ "bremse_vorn": 4.0,
+ "bremse_hinten": 1.5,
+ "antrieb": 0.8,
+ "rutschen": 7.0,
+ "rollen": 0.45,
+ "kuehlen": 0.012,
+ "aufwaermen": {"spitze": 40.0, "hinten": 50.0, "abstand": 15.0, "schlangen_weite": 2.6, "schlangen_takt": 2.6, "bremsen_takt": 7.0, "hoechstens": 260.0}
+}

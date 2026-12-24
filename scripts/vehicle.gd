@@ -29,6 +29,10 @@ var out := false ## Rennen vorbei
 var lost := -1 ## abgerissenes Rad, Reihenfolge fl fr rl rr
 var worn := 0.0 ## Summe früherer Treffer
 var out_t := 0.0 ## Sekunden seit dem Ausfall
+var tyres := Tyres.new()
+var held := false ## steht fest auf dem Startplatz
+var cap := INF ## Tempogrenze in m/s
+var pilot := Callable() ## steuert statt Fahrer: Aufwärmrunde, Einparken
 var _kick := 0.0 ## Sekunden seit einem Treffer, solange kann er zum Dreher werden
 var _shake := 0.0
 var _spin := 0.0
@@ -41,14 +45,14 @@ func place(at_s: float, at_x := 0.0, v := 0.0) -> void:
 
 
 ## Querbeschleunigung, die das Auto in seinem Zustand hält
-func hold(v: float) -> float: return minf(17.0 + 0.0046 * v * v * lerpf(1.0, H.abtrieb_vorn, (wing[0] + wing[1]) * 0.5) * lerpf(1.0, H.abtrieb_hinten, wing[2]), 47.0) * grip_k * lerpf(1.0, H.aufhaengung_halt, bent)
+func hold(v: float) -> float: return minf(17.0 + 0.0046 * v * v * lerpf(1.0, H.abtrieb_vorn, (wing[0] + wing[1]) * 0.5) * lerpf(1.0, H.abtrieb_hinten, wing[2]), 47.0) * grip_k * tyres.grip() * lerpf(1.0, H.aufhaengung_halt, bent)
 
 
 ## Anteil des normalen Kurventempos, der mit Schaden noch geht
 func pace(v: float) -> float: return sqrt(hold(v) / Track.grip(v))
 
 
-func mend() -> void: wing = [0.0, 0.0, 0.0]; bent = 0.0; pull = 0.0; out = false; lost = -1; worn = 0.0; out_t = 0.0
+func mend() -> void: wing = [0.0, 0.0, 0.0]; bent = 0.0; pull = 0.0; out = false; lost = -1; worn = 0.0; out_t = 0.0; tyres.fill(Tyres.D.warm)
 
 
 func max_yaw(v: float) -> float: return minf(maxf(v, 0.5) / 8.5, hold(v) / maxf(v, 5.0))
@@ -68,10 +72,13 @@ func drive(_dt: float, _vl: float, _mu: float) -> float: return 0.0
 
 func step(dt: float) -> void:
 	var f := Vector2.from_angle(yaw); var r := Vector2(-f.y, f.x); var vl := vel.dot(f); var vs := vel.dot(r); var v := absf(vl)
+	if held: drive(dt, 0.0, 1.0); vel = Vector2.ZERO; yaw_rate = 0.0; return
+	if pilot.is_valid(): pilot.call(self, dt)
+	if vel.length() > cap: throttle = 0.0; brake = maxf(brake, clampf((vel.length() - cap) * 0.25, 0.0, 0.8))
 	if out: out_t += dt; throttle = 0.0; brake = 0.45; steer = pull
 	ground = track.surface(s, x); _kick = maxf(0.0, _kick - dt)
 	var mu: float = [1.0, 0.95, 0.5, 0.42, 0.92][ground]; var roll: float = minf([0.15, 0.4, 3.0, 9.0, 0.3][ground], 2.0 + vel.length() * 0.7) + (H.schleifen_rollen if out else H.aufhaengung_rollen * bent) # langsam kommt man aus dem Kies wieder heraus
-	var a := drive(dt, vl, mu); var want := clampf(steer + pull * float(not out), -1.0, 1.0) * max_yaw(v) * mu * signf(vl) * (1.0 - 0.2 * brake)
+	var a := drive(dt, vl, mu * tyres.grip()); tyres.step(dt, v, vl * yaw_rate, a * signf(vl), loose); var want := clampf(steer + pull * float(not out), -1.0, 1.0) * max_yaw(v) * mu * signf(vl) * (1.0 - 0.2 * brake)
 	if not loose and _kick > 0.0 and absf(vs) > P.schraeglauf_grenze * v and vel.length() > 6.0: loose = true
 	if loose: # Räder rutschen: Bremswirkung gegen die Bewegung, Drehung läuft aus, Gegenlenken hilft
 		var total := vel.length(); var side := absf(vs) / maxf(total, 0.1)

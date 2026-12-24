@@ -77,11 +77,11 @@ func mend() -> void: super(); skin.wounds(self, _wheels)
 
 
 func _drive() -> void:
-	var want := track.speed[(int(s / track.length * track.n) + 1) % track.n]; follow(0.0, want * (pace(want) if worn > 0.0 else 1.0))
+	var want := track.speed[(int(s / track.length * track.n) + 1) % track.n]; follow(0.0, want * pace(want))
 
 
 func drive(dt: float, vl: float, mu: float) -> float:
-	var v := absf(vl); var was := gears.auto; gears.auto = was or autopilot and not hand; var tr_ := Drivetrain.TRACTION * mu
+	var v := absf(vl); var was := gears.auto; gears.auto = was or autopilot and not hand or pilot.is_valid(); var tr_ := Drivetrain.TRACTION * mu
 	var a := gears.step(dt, vl, throttle, tr_); gears.auto = was
 	slip = loose or (throttle > 0.9 and v > 1.0 and gears.gear > 0 and gears.cut <= 0.0 and Drivetrain.pull(v, gears.gear) > tr_ * 1.9) or (brake > 0.95 and v > 6.0 and (absf(steer) > 0.6 or ground > Track.KERB))
 	if brake > 0.0:

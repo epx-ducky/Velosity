@@ -36,6 +36,7 @@ var _clock := 0.0 ## Rennzeit seit dem Losfahren
 var _finish := {} ## Auto -> Zeit im Ziel
 var _orbit := 0.0
 var wreck := Wreck.new()
+var form := Formation.new()
 var _shot := [] ## geglättete Kameraeinstellung im Hauptmenü
 const SHOTS := { ## Winkel (0 = von vorn), Höhe, Abstand, Schwenk, Blick neben das Auto, Öffnung
 	"start": [0.66, 1.0, 6.9, 0.18, -1.15, 46.0], "heck": [2.72, 1.75, 7.9, 0.14, -1.15, 50.0], "seite": [1.35, 0.9, 6.6, 0.16, -1.9, 46.0], "weit": [2.95, 6.5, 17.0, 0.10, 0.0, 52.0], "gegner": [0.80, 1.15, 6.6, 0.12, -1.5, 46.0]}
@@ -52,6 +53,7 @@ func _ready() -> void:
 	if "--solo" not in _args: _rivals()
 	wreck.track = track; wreck.cam = cam; add_child(wreck); wreck.watch(car, car.skin, car._wheels); car.broke.connect(_hurt)
 	for r in rivals: wreck.watch(r, r.skin, r._wheels)
+	add_child(form); form.setup(track, night); form.panel.visible = false; form.started.connect(func() -> void: car.lap_on = false; car._half_way = false; _tell("Los!", true, 1.2))
 	car.autopilot = "--autopilot" in _args
 	car.lap_done.connect(func(t: float, best: bool) -> void: print("RUNDE %s%s" % [Car.clock(t), " (Bestzeit)" if best else ""]); _keep_best(t))
 	car.bump.connect(_rumble)
@@ -68,7 +70,8 @@ func _ready() -> void:
 	map.track = track; map.car = car; map.rivals = rivals; map.field = field if rivals else null
 	if vr or quest: _map_panel()
 	else: layer.add_child(map); map.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_KEEP_SIZE, 20)
-	layer.add_child(_note); _note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); _note.offset_left = -300; _note.offset_right = 300; _note.offset_top = 120; _note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layer.add_child(form.panel); form.panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_KEEP_SIZE, 26)
+	layer.add_child(_note); _note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); _note.offset_left = -800; _note.offset_right = 800; _note.offset_top = 120; _note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_note.add_theme_font_size_override("font_size", 40); _note.add_theme_constant_override("outline_size", 10); _note.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	if not vr and not quest and not "--test" in " ".join(_args) and Engine.get_write_movie_path() == "": Prefs.screen(get_window())
 	world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels()
@@ -140,12 +143,24 @@ func _slot(c: Vehicle, i: int) -> void:
 ## Das eigene Auto startet hinten, davor die Gegner
 func _grid() -> void:
 	for i in rivals.size(): _slot(rivals[i], i); rivals[i].go = false; rivals[i].offset = rivals[i].x - track.at(track.d.line, rivals[i].s)
-	_slot(car, rivals.size())
+	_slot(car, rivals.size()); form.stop()
 	wreck.clear(); car.mend(); Vehicle.harm = Vehicle.H.stufe[Prefs.get_("schaden")]
 	for r in rivals: r.mend()
 
 
-func restart() -> void: laps = int(Prefs.get_("runden")) if _timed else 0; _field(mode == "rennen"); _grid();  car.lap_on = false; _clock = 0.0; _finish.clear(); _strength(); car.autopilot = car.autopilot and mode != "rennen" or "--autopilot" in _args
+func restart() -> void: laps = int(Prefs.get_("runden")) if _timed else 0; _field(mode == "rennen"); _grid();  car.lap_on = false; _clock = 0.0; _finish.clear(); _strength(); car.autopilot = car.autopilot and mode != "rennen" or "--autopilot" in _args; _formation()
+
+
+## Rennen aus dem Menü: Aufwärmrunde oder gleich die Ampel. Freies Fahren beginnt mit kalten Reifen.
+func _formation() -> void:
+	if mode == "frei": car.tyres.fill(Tyres.D.kalt); return
+	if not _timed: return
+	var row: Array[Vehicle] = []; if field.cars.size() > 1: row.assign(rivals)
+	row.append(car); var lap: bool = Prefs.get_("aufwaermrunde"); form.begin(row, car, lap); form.panel.visible = not lap
+	if lap: _tell("Aufwärmrunde: Schlangenlinien fahren und bremsen, bis die Reifen grün sind", true, 7.0)
+
+
+func _tell(t: String, good: bool, sec: float) -> void: car.note = t; car.note_good = good; car.note_t = sec
 
 
 ## Aus dem Menü losfahren
@@ -177,7 +192,8 @@ func _showcase(delta: float) -> void:
 
 ## Rennzeit, Zieldurchfahrt und Ergebnis
 func _race(delta: float) -> void:
-	if _clock > 0.0 or car.vel.length() > 1.0: _clock += delta
+	if form.phase in ["runde", "ampel"]: return
+	if _clock > 0.0 or form.phase == "los" or car.vel.length() > 1.0: _clock += delta
 	for c in field.cars:
 		if not _finish.has(c) and c.gone >= laps * track.length: _finish[c] = _clock
 	if not _finish.has(car): return
@@ -192,7 +208,7 @@ func _race(delta: float) -> void:
 ## Meldung zum eigenen Schaden
 func _hurt(what: String, _at: Vector3, _dv: float) -> void:
 	var t: String = {"vorn": "Frontflügel beschädigt: weniger Halt in Kurven", "hinten": "Heckflügel beschädigt: weniger Halt in Kurven", "aufhaengung": "Aufhängung verbogen: Auto zieht nach " + ("rechts" if car.pull > 0.0 else "links"), "aus": "Totalschaden"}.get(what, "")
-	if t: car.note = t; car.note_good = false; car.note_t = 3.0
+	if t: _tell(t, false, 3.0)
 
 
 ## Ausgefallene Gegner nach einer Weile bergen, beim eigenen Auto nach dem Ausrollen die Ausfallseite zeigen
@@ -255,8 +271,11 @@ func _process(delta: float) -> void:
 		car.throttle = move_toward(car.throttle, gas, delta * 6.0); car.brake = move_toward(car.brake, brk, delta * 7.0) # Tasten weich, Trigger kaum verzögert
 		car.steer = move_toward(car.steer, st, delta * (3.2 if absf(st) > absf(car.steer) else 5.0))
 	if vr and car.ground != Track.ROAD and car.vel.length() > 8.0: _rumble(0.25 if car.ground == Track.KERB else 0.12)
+	var before := form.phase; var parked := car.pilot.is_valid(); form.advance(delta)
+	if form.phase == "ampel" and before == "runde": form.panel.visible = true; _tell("Startaufstellung", true, 2.0)
+	elif car.pilot.is_valid() and not parked: _tell("Startaufstellung: dein Auto parkt selbst ein", true, 4.0)
 	for r in rivals:
-		if car.vel.length() > 1.0: r.go = true
+		if car.vel.length() > 1.0 and form.phase == "": r.go = true
 		r.show_pose(delta)
 	world.shade_car(car.position, delta); world.follow(car.position); car.show_helmet(view != 0)
 	if vr: aim_mirrors()
@@ -265,7 +284,7 @@ func _process(delta: float) -> void:
 	if laps: _race(delta)
 	_losses()
 	_dash.visible = view != 0; _note.text = car.note; _note.modulate = Color(Dash.GREEN if car.note_good else Dash.YELLOW, clampf(car.note_t * 3.0, 0.0, 1.0))
-	_hud.text = ("Platz %d / %d   " % [field.rank(car), rivals.size() + 1] if rivals and mode == "rennen" else "") + ("%d von %d   " % [clampi(int(car.gone / track.length) + 1, 1, laps), laps] if laps else "") + "Runde %s   Letzte %s   Beste %s" % [Car.clock(car.lap_time) if car.lap_on else "ab Startlinie", _t(car.last_lap), _t(car.best_lap)]
+	_hud.text = ("Platz %d / %d   " % [field.rank(car), rivals.size() + 1] if rivals and mode == "rennen" else "") + ("Aufwärmrunde, höchstens %d km/h   " % roundi(Formation.W.hinten * 3.6) if form.phase == "runde" else "%d von %d   " % [clampi(int(car.gone / track.length) + 1, 1, laps), laps] if laps else "") + ("" if form.phase in ["runde", "ampel"] else "Runde %s   Letzte %s   Beste %s" % [Car.clock(car.lap_time) if car.lap_on else "ab Startlinie", _t(car.last_lap), _t(car.best_lap)])
 
 
 func _t(v: float) -> String: return Car.clock(v) if v > 0.0 else "–"

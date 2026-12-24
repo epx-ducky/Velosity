@@ -4,6 +4,7 @@
  "vollbild": true,
  "gegner_staerke": "mittel",
  "minikarte": true,
+ "aufwaermrunde": true,
  "schaden": "realistisch",
  "motorsound": "B2",
  "grafik": "ultra",

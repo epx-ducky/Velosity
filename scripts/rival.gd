@@ -69,7 +69,9 @@ func place(at_s: float, at_x := 0.0, v := 0.0) -> void: super(at_s, at_x, v); _d
 func mend() -> void: super(); skin.wounds(self, _wheels)
 
 
-func step(dt: float) -> void: _think(dt); super(dt)
+func step(dt: float) -> void:
+	if not pilot.is_valid() and not held: _think(dt)
+	super(dt)
 
 
 func _think(dt: float) -> void:
@@ -89,7 +91,7 @@ func _think(dt: float) -> void:
 	var want := planned(s, offset)
 	if _slip_t > 1.4: want *= 1.10 # zu spät gebremst
 	elif _slip_t > 0.0: want *= 0.92
-	if worn > 0.0: want *= pace(want)
+	want *= pace(want) # Schaden und kalte Reifen
 	follow(offset, minf(want, _limit))
 
 
