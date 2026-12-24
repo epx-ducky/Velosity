@@ -75,8 +75,8 @@ func _ready() -> void:
 	map.track = track; map.car = car; map.rivals = rivals; map.field = field if rivals else null
 	if vr or quest: _map_panel()
 	else: layer.add_child(map); map.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_KEEP_SIZE, 20)
-	layer.add_child(form.panel); form.panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_KEEP_SIZE, 26)
-	layer.add_child(_note); _note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); _note.offset_left = -800; _note.offset_right = 800; _note.offset_top = 120; _note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layer.add_child(form.panel); form.panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_KEEP_SIZE, 70)
+	layer.add_child(_note); _note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); _note.offset_left = -800; _note.offset_right = 800; _note.offset_top = 168; _note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_note.add_theme_font_size_override("font_size", 40); _note.add_theme_constant_override("outline_size", 10); _note.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	if not vr and not quest and not "--test" in " ".join(_args) and Engine.get_write_movie_path() == "": Prefs.screen(get_window())
 	world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels()

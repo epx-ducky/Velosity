@@ -34,7 +34,7 @@ func _draw() -> void:
 	if shift_now and not (blink and fmod(Time.get_ticks_msec() / 1000.0, 0.1) > 0.05): draw_rect(Rect2(262, 152, 244, 258), mark)
 	_text("%d" % (roundi(g.rpm / 50.0) * 50), Vector2(234, 141), 300, 58, c2)
 	_text("R" if g.gear < 0 else str(g.gear), Vector2(234, 386), 300, 300, Color.BLACK if shift_now else Color.WHITE)
-	_text("%d" % (car.vel.length() * 3.6), Vector2(6, 206), 180, 92); _text("km/h", Vector2(172, 206), 84, 34, dim)
+	_text("%d" % (car.vel.length() * 3.6), Vector2(6, 206), 180, 92); _text("km/h", Vector2(168, 206), 94, 30, dim)
 	for i in 4: # Reifen: Temperatur je Rad, blau zu kalt, grün richtig, rot zu heiß
 		var t: float = car.tyres.heat[i]; var at := Vector2(14 + (i % 2) * 122, 236 + (i / 2) * 86); draw_rect(Rect2(at, Vector2(114, 78)), Tyres.tint(t)); _text("%d°" % roundi(t), at + Vector2(0, 57), 120, 52, Color.BLACK); draw_rect(Rect2(at + Vector2(5, 68), Vector2(104, 6)), Color(0, 0, 0, 0.5)); draw_rect(Rect2(at + Vector2(5, 68), Vector2(104 * clampf(1.0 - car.tyres.wear[i], 0.0, 1.0), 6)), Color.WHITE) # Balken: Rest des Reifens
 	_text(car.note if car.note_t > 0.0 and car.note.length() < 11 else "LIMIT 80" if car.limiter else "AUTO" if g.auto else "MANUELL", Vector2(512, 396), 250, 40, (GREEN if car.note_good else YELLOW) if car.note_t > 0.0 else Color(0.35, 0.75, 1.0))
