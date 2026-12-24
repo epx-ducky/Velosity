@@ -1,5 +1,6 @@
 {
  "name": "Nordwald",
+ "fertig": true,
  "beschreibung": "Schnelle Waldstrecke bei Tag, lange Kurven und Kuppen",
  "licht": "tag",
  "wetter": "trocken",

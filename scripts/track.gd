@@ -64,7 +64,8 @@ func locate(p: Vector2, hint := -1) -> Vector2:
 		var i := posmod(q, n); var e := p.distance_squared_to(Vector2(pos[i].x, pos[i].z))
 		if e < bd: bd = e; best = i
 	var r := right[best]; var o := p - Vector2(pos[best].x, pos[best].z)
-	return Vector2(fposmod(best * length / n + o.dot(Vector2(r.y, -r.x)), length), o.dot(r))
+	var side := o.dot(r); var bend := right[posmod(best - 1, n)].angle_to(right[(best + 1) % n]) * n / (2.0 * length) # innen ist der Weg kürzer: ohne das ruckt das Auto in engen Kehren
+	return Vector2(fposmod(best * length / n + o.dot(Vector2(r.y, -r.x)) / maxf(1.0 - bend * side, 0.3), length), side)
 
 
 func at(a: PackedFloat32Array, s: float) -> float:

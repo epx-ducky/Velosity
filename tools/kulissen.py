@@ -7,7 +7,7 @@ V = lambda *a: np.array(a, float)
 
 
 # ------------------------------------------------------------------ Gelände
-def relief(b, kind, x, y, z, a, road, base):
+def relief(b, kind, x, y, z, a, road, base, i, d):
     """x, y, z: Geländepunkte, a: Abstand hinter der Streckenkante, road: Streckenhöhe daneben"""
     if kind == "hafen":
         s = sea(b, x, y, a); land = np.maximum(z, np.minimum(road, 3.0) - 1.2 + 0 * z); inland = np.maximum(b.fbm(x, y, 1 / 700, 4, 21) - .30, 0) * 330 * b.sstep(700, 2400, a)
@@ -16,8 +16,19 @@ def relief(b, kind, x, y, z, a, road, base):
         roll = (b.fbm(x, y, 1 / 330, 4, 22) - .45) * 46 * b.sstep(20, 260, a); return z + roll + np.maximum(b.fbm(x, y, 1 / 1700, 4, 24) - .38, 0) * 420 * b.sstep(900, 3200, a)
     if kind == "pass":   # Grate aus gefaltetem Rauschen, talseitig fällt es ab
         n = 1 - np.abs(2 * b.fbm(x, y, 1 / 560, 5, 25) - 1); n2 = 1 - np.abs(2 * b.fbm(x, y, 1 / 1900, 5, 26) - 1); near = (b.fbm(x, y, 1 / 95, 4, 27) - .42) * 34 * b.sstep(5, 60, a)
-        return z + near + (n - .62) * 150 * b.sstep(50, 420, a) + np.maximum(n2 - .55, 0) * 1500 * b.sstep(500, 2600, a)
+        H = np.where(d > 0, slopes(b)[1][i], slopes(b)[-1][i]); step = np.where(H > 0, b.sstep(9, 22, a), b.sstep(3, 48, a)) * b.sstep(170, 60, a)
+        return z + near * np.where(H > 0, b.sstep(20, 60, a), 1) + H * step + (n - .62) * 150 * b.sstep(50, 420, a) + np.maximum(n2 - .55, 0) * 1500 * b.sstep(500, 2600, a)
     return z
+
+
+_slopes = {}
+def slopes(b):
+    """Felswände (plus) und Abhänge (minus) neben der Strecke in Metern, je Seite und Querschnitt; aus "felsen" der Streckendatei"""
+    if not _slopes:
+        for k in (1, -1): _slopes[k] = np.zeros(b.N)
+        for f in b.INFO.get("felsen", []):
+            s = b.S[b.APEX[b.NAMES.index(f["nach"])]] + f["ab"]; w = b.window(s, s + f["laenge"], 22) * f["hoehe"]; _slopes[f["seite"]] = np.where(np.abs(w) > np.abs(_slopes[f["seite"]]), w, _slopes[f["seite"]])
+    return _slopes
 
 
 def sea(b, x, y, a):
@@ -157,7 +168,9 @@ def rocks(b, n, near, far, size, col, seed, key="fels"):
     for _ in range(n):
         i = r.integers(b.N); k = r.choice([-1, 1]); d = b.E[k][i] + near + (far - near) * r.random() ** 1.7; x, y = b.C[i] + b.R[i] * d * k
         if not free(b, x, y, near * .8): continue
+        if slopes(b)[k][i] > 1 and d - b.E[k][i] < 24: continue      # hängt sonst in der Felswand
         s = size * r.uniform(.35, 1) ** 1.6; pts = D * r.uniform(.62, 1.05, (26, 1)) * V(s * r.uniform(.8, 1.4), s * r.uniform(.8, 1.3), s * r.uniform(.6, 1)); bm = bmesh.new(); [bm.verts.new(Vector(p)) for p in pts]; bmesh.ops.convex_hull(bm, input=bm.verts); c = V(x, y, ground_z(b, x, y) + s * .15); g = b.B("prop", key=f"{key}{int(x // 500)}_{int(y // 500)}"); t = tuple(np.array(col) * r.uniform(.75, 1.15))
+        if not free(b, x, y, s * 1.35 + .8): bm.free(); continue      # ragt sonst durch die Planke
         for f in bm.faces: p = [c + np.array(v.co) for v in f.verts]; b.quad(g, p + [p[2]] if len(p) == 3 else p, t, face=np.array(f.normal))
         bm.free(); b.EXCL.append((x, y, s + 1))
 
@@ -198,6 +211,65 @@ def forest(b):
     rocks(b, 260, 3, 60, 2.2, (.21, .21, .19), 44)
 
 
+def blocks(u, v):
+    """Zellen mit eigener Tiefe: -0,5 bis 0,5, dazwischen Kanten"""
+    out = 0; tot = 0
+    for size, amp in ((8.5, 1.0), (3.9, .45)):
+        q = np.random.default_rng(65).random((64, 64, 3)); x, y = u / size, v / (size * .8); i, j = np.floor(x).astype(int), np.floor(y).astype(int); best = np.full(np.shape(x), 9.); val = np.zeros(np.shape(x))
+        for a in (-1, 0, 1):
+            for c in (-1, 0, 1): e = q[(i + a) % 64, (j + c) % 64]; d = np.hypot(i + a + e[..., 0] - x, j + c + e[..., 1] - y); m = d < best; best = np.where(m, d, best); val = np.where(m, e[..., 2], val)
+        out = out + amp * (val - .5 - .35 * (best - .4)); tot += amp
+    return out / tot
+
+
+def cliffs(b):
+    """Felswände als feines Netz direkt hinter der Planke, oben schließen sie ans Gelände an"""
+    wf = b.INFO.get("wasserfall"); sw = b.S[b.APEX[b.NAMES.index(wf["nach"])]] + wf["ab"] if wf else -1e6
+    for k in (1, -1):
+        H = slopes(b)[k]; on = H > 1.5; ids = np.nonzero(on & ~np.roll(on, 1))[0]
+        for i0 in ids:
+            m = 0
+            while on[(i0 + m) % b.N]: m += 1
+            q = np.arange(m) + i0; w = q % b.N; rows = 15; s = q * b.DS; V_ = np.empty((m, rows + 2, 3))
+            for r in range(rows):
+                t = r / (rows - 1); h = H[w] * t * (.86 + .28 * b.fbm(s, s * 0 + 5, 1 / 17, 3, 61)); n = .55 * (b.fbm(s, h + 900 * (k + 2), 1 / 15, 4, 62) - .5) + .45 * blocks(s + h * .35, h - s * .12 + 900 * (k + 2)); led = b.fbm(s * .2, h, 1 / 3.2, 2, 63) - .5      # Blöcke mit Kanten, schräge Schichten
+                a = 2.4 + 5.5 * t ** 1.3 + (n * 9.0 + led * 1.8) * (1 - .93 * np.exp(-((s - sw + b.LENGTH / 2) % b.LENGTH - b.LENGTH / 2) ** 4 / 7 ** 4) * (wf is not None and k == wf["seite"])) * np.minimum(H[w] / 14, 1) * (.35 + .65 * math.sin(math.pi * min(t * .9 + .08, 1))); d = k * (b.E[k][w] + np.maximum(a, 1.2)); V_[:, r, :2] = b.C[w] + b.R[w] * d[:, None]; V_[:, r, 2] = b.Z[w] - 1.9 + h * 1.0 + 1.9 * t      # glatt hinter dem Wasserfall
+            for r, a in ((rows, 15.0), (rows + 1, 27.0)):
+                d = k * (b.E[k][w] + a); V_[:, r, :2] = b.C[w] + b.R[w] * d[:, None]; g = b.height(V_[:, r, 0], V_[:, r, 1]); V_[:, r, 2] = np.maximum(g + .6, V_[:, rows - 1, 2] + .4) if r == rows else g - 1.5
+            id_ = np.arange(m * (rows + 2)).reshape(m, rows + 2); f = np.stack([id_[:-1, :-1], id_[1:, :-1], id_[1:, 1:], id_[:-1, 1:]], -1).reshape(-1, 4); v = V_.reshape(-1, 3); e0 = V_[m // 2 + 1, 5] - V_[m // 2, 5]; e1 = V_[m // 2, 6] - V_[m // 2, 5]
+            if np.cross(e0, e1) @ np.r_[-k * b.R[w[m // 2]], .3] < 0: f = f[:, ::-1]
+            g = v[f.ravel()]; b.B("grass", key=f"fels{k + 1}_{i0}").add(g, np.arange(len(g)).reshape(-1, 4), uv=g[:, :2])      # eigene Ecken je Fläche: harte Kanten
+
+
+def arch(b, t):
+    """Felsentor: Bogen aus Naturstein über der Fahrbahn"""
+    s0 = b.S[b.APEX[b.NAMES.index(t["nach"])]] + t["ab"]; m = int(t["laenge"] / b.DS) + 1; na = 28; q = b.sidx(s0) + np.arange(m); w = q % b.N; ang = np.linspace(-.12, math.pi + .12, na); P = {}
+    for name, grow in (("in", 0.), ("out", 1.)):
+        G = np.empty((m, na, 3))
+        for j, g in enumerate(ang):
+            side = 1 if math.cos(g) > 0 else -1; wall = b.W[side][w] + 1.6; n = b.fbm(q * 2.0 + 40 * grow, 0 * q + 9 * g + 70, 1 / 6, 4, 64) - .5; rad = 1 + grow * (.62 + .25 * math.sin(g)) ; ends = np.abs(np.linspace(-1, 1, m)) ** 3
+            d = math.cos(g) * (wall + ends * (1.8 if not grow else -2.5)) * rad + side * np.maximum(n, -.12 if not grow else -1) * 4 * (1 + grow); h = np.sign(math.sin(g)) * abs(math.sin(g)) ** .75 * (10.5 + ends * (1.4 if not grow else -2.)) * (1 + .75 * grow) + (np.maximum(n, 0) if not grow else n) * 5 * (1 + grow) * max(math.sin(g), 0)
+            G[:, j, :2] = b.C[w] + b.R[w] * d[:, None]; G[:, j, 2] = b.Z[w] - .3 + h
+        P[name] = G
+    A = np.concatenate([P["in"], P["out"][:, ::-1]], 1); c = 2 * na; id_ = np.arange(m * c).reshape(m, c); f = np.stack([id_[:-1], id_[1:], np.roll(id_, -1, 1)[1:], np.roll(id_, -1, 1)[:-1]], -1).reshape(-1, 4); v = A.reshape(-1, 3)
+    j = na // 2; e = np.cross(A[1, j] - A[0, j], A[0, j + 1] - A[0, j])
+    if e[2] > 0: f = f[:, ::-1]      # Decke innen zeigt nach unten
+    cap = [[id_[r, x], id_[r, x + 1], id_[r, c - 2 - x], id_[r, c - 1 - x]] for r in (0, m - 1) for x in range(na - 1)]
+    for r, F in ((0, cap[:na - 1]), (m - 1, cap[na - 1:])):
+        p = v[np.array(F[na // 2])]; n = np.cross(p[1] - p[0], p[2] - p[0]) @ np.r_[b.T[w[r]] * (1 if r else -1), 0]; F = np.array(F) if n > 0 else np.array(F)[:, ::-1]; u, inv = np.unique(F, return_inverse=True); b.B("grass", key=f"fels_tor{r}").add(v[u], inv.reshape(F.shape), uv=v[u, :2])
+    b.B("grass", key="fels_tor").add(v, f, uv=v[:, :2]); mid = v.mean(0); b.EXCL.append((mid[0], mid[1], 34))
+
+
+def fall(b, t):
+    """Wasserfall über eine Felswand, Gischt am Fuß"""
+    k = t["seite"]; i = b.sidx(b.S[b.APEX[b.NAMES.index(t["nach"])]] + t["ab"]); H = slopes(b)[k][i]; q = b.B("fall", key="wasser"); hw = t["breite"] / 2
+    for lay, (w, off) in enumerate(((hw, 0), (hw * .62, .5))):
+        P = [(8.6, H + 1.6), (6.2 - off, H + 1.0), (3.4 - off, H * .72), (2.0 - off, H * .35), (1.6 - off, -1.6)]; L = 0
+        for (a0, h0), (a1, h1) in zip(P, P[1:]):
+            l2 = L + math.hypot(a1 - a0, h1 - h0); p = [b.pos(i, k * (b.E[k][i] + a), h) + np.r_[b.T[i] * e * w, 0] for a, h, e in ((a0, h0, -1), (a0, h0, 1), (a1, h1, 1), (a1, h1, -1))]
+            b.quad(q, p, (1, 1, 1), uv=((lay * .37, L), (lay * .37 + 1, L), (lay * .37 + 1, l2), (lay * .37, l2)), face=np.r_[-k * b.R[i], .3]); L = l2
+
+
 def mountain(b):
     r = np.random.default_rng(43); n = 0; STONE, WOODW, SLATE = (.40, .37, .33), (.24, .14, .075), (.13, .125, .13); cx, cy = b.CORNERS[0][:2]
     def village(x0, y0, rad, m):
@@ -213,6 +285,9 @@ def mountain(b):
         x, y = ch[0]; c = V(x, y, ground_z(b, x, y)); gable(b, c, .3, 10, 5, 8, (.60, .57, .50), SLATE, "kirche"); ax = turned(.3); t = c - ax[0] * 12.5; q = b.B("prop", key="kirche"); b.box(q, t + ax[2] * 9, ax, (2.8, 2.8, 11), (.60, .57, .50)); top = t + ax[2] * 34
         for s in range(4): e = [(-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1)]; p, w = e[s], e[s + 1]; b.quad(q, [t + ax[0] * p[0] * 3.2 + ax[1] * p[1] * 3.2 + ax[2] * 20, t + ax[0] * w[0] * 3.2 + ax[1] * w[1] * 3.2 + ax[2] * 20, top, top], SLATE, face=ax[0] * (p[0] + w[0]) + ax[1] * (p[1] + w[1]) + ax[2])
         for s in (-1, 1): b.box(b.B("glow", key="kirche"), t + ax[1] * s * 2.83 + ax[2] * 16, ax, (.7, .04, 1.2), (.9, .55, .2))
+    cliffs(b)
+    if "felsentor" in b.INFO: arch(b, b.INFO["felsentor"])
+    if "wasserfall" in b.INFO: fall(b, b.INFO["wasserfall"])
     q = np.argmax(b.Z); k = 1 if b.KAPPA[q] < 0 else -1; c = b.pos(q, k * (b.E[k][q] + 16)); c[2] = ground_z(b, c[0], c[1]); g = b.B("prop", key="kreuz"); b.beam(g, c - V(0, 0, 1), c + V(0, 0, 9), .4, WOODW); b.beam(g, c + V(-2.2, 0, 6.6), c + V(2.2, 0, 6.6), .35, WOODW); b.EXCL.append((c[0], c[1], 6))   # Gipfelkreuz
     for a in range(0, b.N, 12):      # Schneestangen
         for k in (-1, 1):

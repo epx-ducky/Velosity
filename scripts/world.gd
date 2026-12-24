@@ -207,7 +207,7 @@ func _track_meshes() -> void:
 	var glow := StandardMaterial3D.new(); glow.vertex_color_use_as_albedo = true; glow.vertex_color_is_srgb = true; glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	if not quest: glow.albedo_color = Color(1.5, 1.5, 1.5)
 	if night and not sunny: glow.albedo_color = Color(5, 5, 5)
-	_mats.glow = glow; _mats.city = shader("city"); _mats.city.set_shader_parameter("town", track.info.kulisse == "hafen"); _mats.water = shader("water"); _mats.lamp = shader("lamp"); (_mats.lamp as ShaderMaterial).set_shader_parameter("power", 26.0 if night and not sunny else 1.2)
+	_mats.glow = glow; _mats.city = shader("city"); _mats.city.set_shader_parameter("town", track.info.kulisse == "hafen"); _mats.water = shader("water"); _mats.fall = shader("fall"); _mats.lamp = shader("lamp"); (_mats.lamp as ShaderMaterial).set_shader_parameter("power", 26.0 if night and not sunny else 1.2)
 	var ranges := {"fence": 420.0, "kerb": 800.0, "paint": 420.0, "crowd": 900.0, "ads": 1100.0}
 	var root: Node3D = load(track.dir + "track.glb").instantiate(); add_child(root)
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
@@ -216,7 +216,7 @@ func _track_meshes() -> void:
 		m.material_override = _mats[kind]
 		if night and kind in ["asphalt", "grass", "gravel", "kerb", "paint"]: m.layers = GROUND
 		if ranges.has(kind): m.visibility_range_end = ranges[kind] + m.get_aabb().size.length() * 0.5
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if kind in ["prop", "ads", "crowd", "glass"] and not m.name.ends_with("crane") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if kind in ["prop", "ads", "crowd", "glass"] and not m.name.ends_with("crane") or "fels" in m.name else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 static func multi(mesh: Mesh, xf: Array[Transform3D], cols: Array[Color], mat: Material) -> MultiMeshInstance3D:
@@ -284,7 +284,7 @@ func _blades() -> void:
 			for i in 1100:
 				var q := s + rng.randf() * step; var x := side * (track.half + 0.25 + 15.0 * rng.randf() ** 1.9)
 				if track.surface(q, x) != Track.GRASS or absf(x) > track.at(track.d["wall_r" if side > 0.0 else "wall_l"], q) + 0.4: continue
-				var h := rng.randf_range(0.10, 0.24) * (1.0 + 0.5 * sin(q * 0.31) * sin(x * 0.7)); xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(0.9, h, 0.9)), track.point(q, x))); var g := rng.randf_range(0.7, 1.15); cols.append(Color(g * (1.35 if alp else 1.05), g, g * 0.95))
+				var h := rng.randf_range(0.10, 0.24) * (1.0 + 0.5 * sin(q * 0.31) * sin(x * 0.7)); xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(0.9, h, 0.9)), track.point(q, x))); var g := rng.randf_range(0.7, 1.15); cols.append(Color(g * (1.18 if alp else 1.05), g, g * 0.95))
 			if xf: var n := multi(mesh, xf, cols, mat); n.visibility_range_end = 78.0; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 		s += step
 	lib.free()
