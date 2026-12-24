@@ -1,6 +1,5 @@
 {
- "hinweis": "Schaden nach Tempoänderung beim Aufprall in m/s. stufe: Faktor auf jeden Aufprall je Einstellung. schuld_gegner: Faktor für dein Auto, wenn der Gegner schuld ist. start_faktor: Faktor für alle in Runde 1 bis hinter Kurve start_bis_kurve. Frühere Treffer zählen mit dem Anteil 'merken' mit. abtrieb: Rest des Abtriebs bei ganz verlorenem Flügel.",
- "stufe": {"realistisch": 1.0, "leicht": 0.5, "aus": 0.0},
+ "hinweis": "Schaden nach Tempoänderung beim Aufprall in m/s. schuld_gegner: Faktor für dein Auto, wenn der Gegner schuld ist. start_faktor: Faktor für alle in Runde 1 bis hinter Kurve start_bis_kurve. Frühere Treffer zählen mit dem Anteil 'merken' mit. abtrieb: Rest des Abtriebs bei ganz verlorenem Flügel. bande: bei einem Aufprall ab aus_ab. Ab feuer_ab km/h Feuerball, ab tod_ab km/h und tod_winkel Grad zur Bande sofort schwarz.",
  "schuld_gegner": 0.5,
  "start_bis_kurve": 2,
  "start_faktor": 0.25,
@@ -15,5 +14,6 @@
  "aufhaengung_zug": 0.16,
  "aufhaengung_rollen": 2.2,
  "schleifen_rollen": 5.5,
+ "bande": {"feuer_ab": 180.0, "tod_ab": 280.0, "tod_winkel": 35.0},
  "bergen_nach": 14.0
 }

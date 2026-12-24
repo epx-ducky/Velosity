@@ -26,7 +26,7 @@ Abgerufen am 24.12.2026, bearbeitet mit `tools/build_audio.py` (geschnitten, auf
 | `passby_f1_v8_*.wav`: Formel-1-V8, Melbourne 2012 | [Freesound 150337](https://freesound.org/s/150337/) | Ears68 | CC0 |
 | `tyre_squeal_loop*.wav` | [Freesound 71737](https://freesound.org/s/71737/), [71738](https://freesound.org/s/71738/) | audible-edge | CC0 |
 | `impact_light.wav`, `impact_heavy.wav` | [Freesound 332058](https://freesound.org/s/332058/), [726486](https://freesound.org/s/726486/) | qubodup, JoMungus | CC0 |
-| `wind_loop`, `kerb_loop`, `crackle` | selbst erzeugt | | |
+| `wind_loop`, `kerb_loop`, `crackle`, `explosion` | selbst erzeugt | | |
 
 Alles in `assets/generated` erzeugen die Skripte `tools/build_*.py` selbst: Strecke, Auto, Bäume, Zuschauer, Werbung, Motorsound. Alle Namen, Marken und Designs sind erfunden.
 

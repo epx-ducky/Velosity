@@ -1,12 +1,10 @@
 {
- "schaltung": "manuell",
  "schalthinweise": true,
  "vollbild": true,
  "gegner_staerke": "mittel",
  "minikarte": true,
  "aufwaermrunde": true,
  "startreifen": "mittel",
- "schaden": "realistisch",
  "motorsound": "B2",
  "grafik": "ultra",
  "laut_gesamt": 100,

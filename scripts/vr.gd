@@ -58,6 +58,10 @@ func start(m: Node3D, x: OpenXRInterface) -> void:
 		xr.session_visible.connect(func() -> void: if centred and not main.menu.visible: main.menu.pause()) # Brille abgesetzt oder Meta-Menü offen
 
 
+## Sofort schwarz, nach sec Sekunden wieder hell
+func blackout(sec: float) -> void: _fade = 1.0 + sec * 2.6; _black.visible = true
+
+
 func _begun() -> void: xr.display_refresh_rate = 72.0
 
 

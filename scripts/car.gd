@@ -51,7 +51,7 @@ func _ready() -> void:
 	for w: String in ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]: _wheels.append(_body.find_child(w))
 	Tuning.apply(self); Tuning.dress(skin, _body); _dash(); add_child(sound); bump.connect(sound.hit)
 	gears.shifted.connect(sound.shift); gears.denied.connect(sound.deny); gears.shifted.connect(func(up: bool) -> void: _pull[int(up)] = 1.0)
-	gears.auto = Prefs.get_("schaltung") == "automatik"; gears.graded.connect(func(t: String, good: bool) -> void: if Prefs.get_("schalthinweise"): note = t; note_good = good; note_t = 0.9)
+	gears.auto = false; gears.graded.connect(func(t: String, good: bool) -> void: if Prefs.get_("schalthinweise"): note = t; note_good = good; note_t = 0.9)
 	_paddles = [_body.find_child("paddle_l"), _body.find_child("paddle_r")]
 
 
