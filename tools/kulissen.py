@@ -169,8 +169,8 @@ def rocks(b, n, near, far, size, col, seed, key="fels"):
         i = r.integers(b.N); k = r.choice([-1, 1]); d = b.E[k][i] + near + (far - near) * r.random() ** 1.7; x, y = b.C[i] + b.R[i] * d * k
         if not free(b, x, y, near * .8): continue
         if slopes(b)[k][i] > 1 and d - b.E[k][i] < 24: continue      # hängt sonst in der Felswand
-        s = size * r.uniform(.35, 1) ** 1.6; pts = D * r.uniform(.62, 1.05, (26, 1)) * V(s * r.uniform(.8, 1.4), s * r.uniform(.8, 1.3), s * r.uniform(.6, 1)); bm = bmesh.new(); [bm.verts.new(Vector(p)) for p in pts]; bmesh.ops.convex_hull(bm, input=bm.verts); c = V(x, y, ground_z(b, x, y) + s * .15); g = b.B("prop", key=f"{key}{int(x // 500)}_{int(y // 500)}"); t = tuple(np.array(col) * r.uniform(.75, 1.15))
-        if not free(b, x, y, s * 1.35 + .8): bm.free(); continue      # ragt sonst durch die Planke
+        s = size * r.uniform(.35, 1) ** 1.6; pts = D * r.uniform(.62, 1.05, (26, 1)) * V(s * r.uniform(.8, 1.4), s * r.uniform(.8, 1.3), s * r.uniform(.6, 1)); bm = bmesh.new(); [bm.verts.new(Vector(p)) for p in pts]; bmesh.ops.convex_hull(bm, input=bm.verts); z = [ground_z(b, x + math.cos(a) * s * .8, y + math.sin(a) * s * .8) for a in np.arange(8) * .785]; c = V(x, y, min(ground_z(b, x, y), min(z) + s * .35) + s * .15); g = b.B("prop", key=f"{key}{int(x // 500)}_{int(y // 500)}"); t = tuple(np.array(col) * r.uniform(.75, 1.15))
+        if not free(b, x, y, s * 1.35 + .8) or max(z) - min(z) > 1.7 * s: bm.free(); continue      # ragt sonst durch die Planke oder schwebt an der Kante
         for f in bm.faces: p = [c + np.array(v.co) for v in f.verts]; b.quad(g, p + [p[2]] if len(p) == 3 else p, t, face=np.array(f.normal))
         bm.free(); b.EXCL.append((x, y, s + 1))
 
@@ -262,9 +262,9 @@ def arch(b, t):
 
 def fall(b, t):
     """Wasserfall über eine Felswand, Gischt am Fuß"""
-    k = t["seite"]; i = b.sidx(b.S[b.APEX[b.NAMES.index(t["nach"])]] + t["ab"]); H = slopes(b)[k][i]; q = b.B("fall", key="wasser"); hw = t["breite"] / 2
+    k = t["seite"]; i = b.sidx(b.S[b.APEX[b.NAMES.index(t["nach"])]] + t["ab"]); H = slopes(b)[k][i]; q = b.B("fall", key="wasser"); hw = t["breite"] / 2; s = i * b.DS; T = H * (.86 + .28 * float(b.fbm(np.array([s]), np.array([5.]), 1 / 17, 3, 61)[0]))      # Oberkante der Wand wie in cliffs()
     for lay, (w, off) in enumerate(((hw, 0), (hw * .62, .5))):
-        P = [(8.6, H + 1.6), (6.2 - off, H + 1.0), (3.4 - off, H * .72), (2.0 - off, H * .35), (1.6 - off, -1.6)]; L = 0
+        P = [(9.4, T - .9), (7.7, T + .35), (6.0 - off, T - .5), (3.4 - off, H * .72), (2.0 - off, H * .35), (1.6 - off, -1.6)]; L = 0
         for (a0, h0), (a1, h1) in zip(P, P[1:]):
             l2 = L + math.hypot(a1 - a0, h1 - h0); p = [b.pos(i, k * (b.E[k][i] + a), h) + np.r_[b.T[i] * e * w, 0] for a, h, e in ((a0, h0, -1), (a0, h0, 1), (a1, h1, 1), (a1, h1, -1))]
             b.quad(q, p, (1, 1, 1), uv=((lay * .37, L), (lay * .37 + 1, L), (lay * .37 + 1, l2), (lay * .37, l2)), face=np.r_[-k * b.R[i], .3]); L = l2
