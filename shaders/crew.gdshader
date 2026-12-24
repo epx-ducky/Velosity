@@ -12,8 +12,10 @@ uniform sampler2D nor : hint_normal, filter_linear_mipmap_anisotropic;
 #endif
 uniform sampler2D orm : filter_linear_mipmap;
 uniform vec3 team = vec3(0.8, 0.045, 0.012); // linear
+uniform float civil = 0.0; // 1 = Arbeitskleidung ohne Schriftzug und Streifen
 void fragment() {
 	vec4 t = texture(col, UV); vec3 o = texture(orm, UV).rgb; float cloth = smoothstep(0.6, 0.8, o.g);
+	if (civil > 0.5) { float mark = smoothstep(0.16, 0.30, dot(t.rgb, vec3(0.333))); t = mix(t, vec4(vec3(0.02), 1.0), mark); }
 	ALBEDO = mix(t.rgb, team * mix(0.95, 0.55, cloth), t.a); 
 #ifdef BAKED
 	ALBEDO = to_out(mix(to_lin(t.rgb), team * mix(0.95, 0.55, cloth), t.a) * lit * mix(0.4, 1.0, o.r));

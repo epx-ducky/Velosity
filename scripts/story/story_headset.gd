@@ -10,6 +10,7 @@ var screen := SubViewport.new()
 var _panel := MeshInstance3D.new()
 var _black := MeshInstance3D.new()
 var _held := false
+var _at_head := [false, false]
 var _pull := false
 var _knock := 0.0
 
@@ -42,7 +43,8 @@ func knock(k: float) -> void: _knock = maxf(_knock, k)
 
 
 func _press(b: String, _hand: int) -> void:
-	if b == "ax_button": story.ui.confirm()
+	if b == "ax_button" and story.ui.open: story.ui.confirm()
+	elif b == "ax_button": story.talk.tap()
 	elif b in ["by_button", "menu_button"]: story.pause()
 
 
@@ -53,6 +55,10 @@ func _process(delta: float) -> void:
 	var y := 0.0
 	for h in hands: if absf(h.get_vector2("primary").y) > absf(y): y = h.get_vector2("primary").y
 	if absf(y) > 0.6 and not _held: ui.move(-1 if y > 0.0 else 1)
-	_held = absf(y) > 0.35; var pull := gas() > 0.6; if pull and not _pull and (ui.open or me.held): ui.confirm()
+	_held = absf(y) > 0.35; var pull := gas() > 0.6; if pull and not _pull: ui.confirm()
 	_pull = pull; _knock = move_toward(_knock, 0.0, delta * 2.4); var v := me.vel.length(); var hum := (0.05 + 0.25 * minf(v / 25.0, 1.0)) * float(v > 2.0 and not get_tree().paused)
+	for i in 2: # Hand schnell an den Helm: ein Klopfer
+		var near := hands[i].get_is_active() and hands[i].position.distance_to(head.position) < 0.20
+		if near and not _at_head[i]: story.talk.tap()
+		_at_head[i] = near
 	for h in hands: h.trigger_haptic_pulse("haptic", 0.0, clampf(maxf(hum, _knock) * float(Vr.BUZZ[Prefs.get_("vibration")]), 0.0, 1.0), 0.08, 0.0)
