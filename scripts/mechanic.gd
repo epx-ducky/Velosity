@@ -16,7 +16,9 @@ static func lib() -> Node3D:
 
 func _init(mat: Material, reach: float) -> void:
 	skel = (lib().find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D).duplicate(); add_child(skel)
-	for m: MeshInstance3D in skel.find_children("*", "MeshInstance3D", true, false): m.material_override = mat; m.layers = World.CARS; m.visibility_range_end = reach; m.extra_cull_margin = 1.0
+	for m: MeshInstance3D in skel.find_children("*", "MeshInstance3D", true, false):
+		if CarSkin.quest: m.mesh = load("res://assets/generated/crew_quest.res")
+		m.material_override = mat; m.layers = World.CARS; m.visibility_range_end = reach; m.extra_cull_margin = 1.0
 	for i in skel.get_bone_count(): _rest[skel.get_bone_name(i)] = [i, skel.get_bone_global_rest(i).origin, 0.0, skel.get_bone_global_rest(i).basis]
 	for a: Array in [["oberarm_", "unterarm_"], ["unterarm_", "hand_"], ["schenkel_", "wade_"], ["wade_", "fuss_"]]:
 		for s: String in ["l", "r"]: _rest[a[0] + s][2] = (_rest[a[0] + s][1] as Vector3).distance_to(_rest[a[1] + s][1])

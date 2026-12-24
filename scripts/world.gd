@@ -19,6 +19,7 @@ var _light_img: Image
 func setup(t: Track, is_quest: bool, is_night: bool) -> void:
 	track = t; quest = is_quest; night = is_night; L = Prefs.data("licht")[track.info.licht]; sunny = night and not L.is_empty() and L.staerke > 0.0; car_light = {}
 	if night and L: car_light = {"sunlit": float(sunny), "dusk": float(not sunny), "sky_top": _v(L.oben), "sky_hor": _v(L.horizont)}
+	if quest and night: _quest_world(); return
 	if night: _night_environment()
 	else: _environment()
 	_track_meshes()
@@ -38,14 +39,92 @@ static func _v(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 static func _c(a: Array) -> Color: return Color(a[0], a[1], a[2]).linear_to_srgb()
 
 
-func _night_environment() -> void:
+## Quest: gleiche Stimmung wie auf dem Bildschirm, aber gebackenes Licht, ein Himmel ohne Rechenaufwand, wenige große Netze und keine Effekte nach dem Bild.
+func _quest_world() -> void:
+	_sky(); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = _c(L.horizont) if L else Color(0.30, 0.31, 0.35); env.ambient_light_energy = 0.6; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if L else Environment.REFLECTION_SOURCE_DISABLED # Sky rechnet seine Wolken nur für die Spiegelung
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_white = 7.0; env.tonemap_exposure = 1.35 * (L.belichtung if L else 1.0) # ohne Überstrahlen und Nebellicht braucht das Bild mehr Grundhelligkeit
+	env.fog_enabled = true; env.fog_light_color = _c(L.nebel) if L else Color(0.10, 0.095, 0.10); env.fog_density = L.nebeldichte if L else 0.0009; env.fog_sky_affect = 0.0; if not L: env.fog_light_energy = 0.35
+	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
+	sun.light_color = _c(L.sonne) if sunny else Color(1.0, 0.95, 0.88); sun.light_energy = 1.4; sun.shadow_enabled = false; sun.rotation = Vector3(-1.1, 0.6, 0); add_child(sun) # nur für die wenigen Teile mit Standardmaterial
+	if sunny: sun.look_at_from_position(_v(track.d.sun), Vector3.ZERO)
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/car_quest.gdshader"); _flood(m)
+	for k: String in ["flood", "flood_rect", "flood_on", "light_map", "sun_dir", "sun_col"]: car_light[k] = m.get_shader_parameter(k)
+	_quest_track(); _quest_palms()
+	if not sunny and not track.d.masts.is_empty(): _flares()
+	if track.info.wald.zahl > 0.0 and track.info.kulisse != "wueste": _forest()
+
+
+## Lichtkarte und Sonne an ein Material geben
+func _flood(m: ShaderMaterial) -> void:
+	var r: PackedFloat32Array = track.d.light_rect; var on := ResourceLoader.exists(track.dir + "flood.webp"); if on: m.set_shader_parameter("flood", load(track.dir + "flood.webp"))
+	m.set_shader_parameter("flood_on", float(on)); m.set_shader_parameter("flood_rect", Vector4(r[0], r[1], r[2], r[3])); m.set_shader_parameter("light_map", load(_ground_map()))
+	m.set_shader_parameter("sun_dir", _v(track.d.sun)); m.set_shader_parameter("sun_col", _v(L.sonne) * float(L.staerke) if sunny else Vector3.ZERO); m.set_shader_parameter("sunlit", float(sunny))
+	if L: var a := _v(L.oben).lerp(_v(L.horizont), 0.4) * float(L.umgebung); m.set_shader_parameter("sky_col", a); m.set_shader_parameter("bounce_col", _v(L.boden) * float(L.umgebung)); m.set_shader_parameter("horizon_col", _v(L.horizont))
+	else: m.set_shader_parameter("sky_col", Vector3(0.012, 0.014, 0.020)); m.set_shader_parameter("bounce_col", Vector3(0.016, 0.014, 0.012)); m.set_shader_parameter("horizon_col", Vector3(0.09, 0.07, 0.055))
+
+
+func _ground_map() -> String: var small := track.dir + "groundlight_quest.webp"; return small if quest and ResourceLoader.exists(small) else track.dir + "groundlight.webp"
+
+
+## Strecke mit wenigen Zeichenaufrufen: gleiche Oberflächen hängen zusammen, nur Gelände und Bauten bleiben in großen Kacheln
+func _quest_track() -> void:
+	if track.info.masten and track.info.masten.has("staerke"): LAMP.x = track.info.masten.staerke; LAMP.y = track.info.masten.reichweite
+	_materials(); var root: Node3D = load(track.dir + "track.glb").instantiate(); var groups := {}
+	for k: String in ["asphalt", "grass", "gravel", "kerb", "paint", "prop", "ads", "crowd", "fence", "city", "water", "lamp"]: _flood(_mats[k])
+	for k: String in ["asphalt"]: (_mats[k] as ShaderMaterial).set_shader_parameter("lamp_row", Vector4(track.d.lamp_gap, float(track.info.masten.hoehe) - 0.5, _mast_side(), LAMP.x * 0.24) if not sunny and track.info.masten else Vector4.ZERO)
+	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var kind := m.name.get_slice("_", 0)
+		if m.name == "prop_sky": continue
+		var c := m.get_aabb().get_center(); var tile := {"grass": 460.0, "prop": 330.0, "city": 900.0, "fence": 900.0, "crowd": 900.0}.get(kind, 0.0) as float
+		var key := kind if tile == 0.0 or m.get_aabb().size.length() > 1500.0 else "%s_%d_%d" % [kind, floori(c.x / tile), floori(c.z / tile)]
+		if not groups.has(key): groups[key] = []
+		for i in m.mesh.get_surface_count(): groups[key].append([m.mesh.surface_get_arrays(i), m.transform, -1])
+	root.free()
+	for key: String in groups:
+		var a := ArrayMesh.new(); a.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, CarSkin.join(groups[key])); var n := MeshInstance3D.new(); n.name = key; n.mesh = a; n.material_override = _mats[key.get_slice("_", 0)]; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
+		if key.begins_with("fence"): n.sorting_offset = -50.0
+
+
+## mittlerer Abstand der Masten von der Streckenmitte
+func _mast_side() -> float:
+	var a := PackedFloat32Array(track.d.masts); var sum := 0.0
+	for i in range(0, a.size(), 5): var p := track.point(a[i + 3], 0.0); sum += Vector2(a[i] - p.x, a[i + 2] - p.z).length()
+	return sum / maxf(a.size() / 5.0, 1.0)
+
+
+func _flares() -> void:
+	var a := PackedFloat32Array(track.d.masts); var q := QuadMesh.new(); q.size = Vector2(2, 2); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = a.size() / 5
+	for i in mm.instance_count: var p := Vector3(a[i * 5], a[i * 5 + 1], a[i * 5 + 2]); var d := (track.point(a[i * 5 + 3], signf(a[i * 5 + 4]) * 1.5) - p).normalized(); mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, p)); mm.set_instance_custom_data(i, Color(d.x, d.y, d.z))
+	var n := MultiMeshInstance3D.new(); n.multimesh = mm; var m := ShaderMaterial.new(); m.shader = load("res://shaders/flare.gdshader"); n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
+
+
+## Palmen: nah das volle Netz, ab 55 m ein einfaches
+func _quest_palms() -> void:
+	var a := PackedFloat32Array(track.d.palms); var lib: Node3D = load(GEN + "palms.glb").instantiate(); var m := ShaderMaterial.new(); m.shader = load("res://shaders/palm.gdshader"); _flood(m)
+	for l: Array in [[110.0, 0.0, 55.0, ""], [330.0, 55.0, 650.0, "_quest"]]:
+		var cells := {}
+		for i in range(0, a.size(), 6):
+			var key := Vector3i(floori(a[i] / l[0]), floori(a[i + 2] / l[0]), int(a[i + 5]))
+			if not cells.has(key): cells[key] = [[] as Array[Transform3D], [] as Array[Color]]
+			cells[key][0].append(Transform3D(Basis(Vector3.UP, a[i + 3]).scaled(Vector3.ONE * a[i + 4]), Vector3(a[i], a[i + 1], a[i + 2]))); cells[key][1].append(Color.WHITE)
+		var k2: ShaderMaterial = m.duplicate(); k2.set_shader_parameter("span", Vector2(l[1], l[2]))
+		for k: Vector3i in cells: var n := multi(load(GEN + "palm%d_quest.res" % k.z) if l[3] else (lib.find_child("palm%d" % k.z) as MeshInstance3D).mesh, cells[k][0], cells[k][1], k2); n.visibility_range_end = l[2] + l[0]; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
+	lib.free()
+
+
+func _sky() -> void:
 	var sky := Sky.new(); var m := ShaderMaterial.new()
 	if L.is_empty(): m.shader = load("res://shaders/sky_night.gdshader"); m.set_shader_parameter("pano", load(TEXTURES + "night_sky.hdr"))
 	else:
 		m.shader = load("res://shaders/sky.gdshader")
 		for q: Array in [["top", "oben"], ["horizon", "horizont"], ["glow", "schein"], ["cloud_lit", "wolke_hell"], ["cloud_dark", "wolke_dunkel"], ["ground", "boden"]]: m.set_shader_parameter(q[0], _v(L[q[1]]))
 		m.set_shader_parameter("cover", L.wolken); m.set_shader_parameter("disc", L.scheibe); m.set_shader_parameter("sun", _v(track.d.sun))
-	sky.sky_material = m; sky.radiance_size = Sky.RADIANCE_SIZE_128; sky.process_mode = Sky.PROCESS_MODE_QUALITY; env.background_mode = Environment.BG_SKY; env.sky = sky
+	if quest: m.set_shader_parameter("gain", 0.8 if not L else 0.62 if sunny else 0.28)
+	sky.sky_material = m; sky.radiance_size = Sky.RADIANCE_SIZE_512 if quest and L else Sky.RADIANCE_SIZE_128; sky.process_mode = Sky.PROCESS_MODE_QUALITY; env.background_mode = Environment.BG_SKY; env.sky = sky
+
+
+func _night_environment() -> void:
+	_sky()
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = 2.0
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = 1.0; env.tonemap_white = 7.0
 	env.glow_enabled = true; env.glow_intensity = 0.55; env.glow_strength = 1.05; env.glow_bloom = 0.02; env.glow_hdr_threshold = 1.2; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
@@ -188,7 +267,7 @@ func shader(name_: String, tex := "", nor := "") -> ShaderMaterial:
 
 func ground(name_: String, tex: String) -> ShaderMaterial:
 	var m := shader(name_, TEXTURES + tex + "_diff.jpg", TEXTURES + tex + "_nor_gl.jpg"); var r: PackedFloat32Array = track.d.light_rect
-	m.set_shader_parameter("light_map", load(track.dir + "groundlight.webp")); m.set_shader_parameter("light_rect", Vector4(r[0], r[1], r[2], r[3]))
+	m.set_shader_parameter("light_map", load(_ground_map())); m.set_shader_parameter("light_rect", Vector4(r[0], r[1], r[2], r[3]))
 	var i: PackedFloat32Array = track.d.island; m.set_shader_parameter("pit", Vector4(i[0] - 170.0, i[1] - i[0] + 340.0, track.start - 190.0, 400.0)); m.set_shader_parameter("track_len", track.length)
 	return m
 
@@ -197,7 +276,7 @@ static func std(col: Color, metal: float, rough: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new(); m.albedo_color = col; m.metallic = metal; m.roughness = rough; return m
 
 
-func _track_meshes() -> void:
+func _materials() -> void:
 	_mats = {
 		"asphalt": ground("asphalt", "asphalt_track"), "grass": ground("grass", "sandy_gravel" if night and track.info.kulisse == "wueste" else "leafy_grass"), "gravel": ground("gravel", "gravel_floor_02"),
 		"kerb": ground("kerb", "asphalt_track"), "paint": ground("paint", "asphalt_track"), "prop": shader("prop"),
@@ -208,7 +287,10 @@ func _track_meshes() -> void:
 	if not quest: glow.albedo_color = Color(1.5, 1.5, 1.5)
 	if night and not sunny: glow.albedo_color = Color(5, 5, 5)
 	_mats.glow = glow; _mats.city = shader("city"); _mats.city.set_shader_parameter("town", track.info.kulisse == "hafen"); _mats.water = shader("water"); _mats.lamp = shader("lamp"); (_mats.lamp as ShaderMaterial).set_shader_parameter("power", 26.0 if night and not sunny else 1.2)
-	var ranges := {"fence": 420.0, "kerb": 800.0, "paint": 420.0, "crowd": 900.0, "ads": 1100.0}
+
+
+func _track_meshes() -> void:
+	_materials(); var ranges := {"fence": 420.0, "kerb": 800.0, "paint": 420.0, "crowd": 900.0, "ads": 1100.0}
 	var root: Node3D = load(track.dir + "track.glb").instantiate(); add_child(root)
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		var kind := m.name.get_slice("_", 0)
@@ -252,6 +334,7 @@ func _trees() -> void:
 
 func _leaf(kind: int, from: float, to: float, sway: float, size := 1.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/leaves.gdshader"); m.set_shader_parameter("kind", kind); m.set_shader_parameter("span", Vector2(from, to)); m.set_shader_parameter("sway", sway); m.set_shader_parameter("size", size)
+	if quest: _flood(m)
 	if kind < 2: m.set_shader_parameter("tex", load(GEN + ("leaves_far.png" if kind == 1 else "leaves.png")))
 	return m
 
@@ -263,7 +346,8 @@ func _forest() -> void:
 		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for q: Vector2 in [Vector2(0, 0), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0), Vector2(0, 1), Vector2(1, 1)]: st.set_uv(Vector2((q.x + 1 - k) * 0.5, 1.0 - q.y)); st.set_normal(Vector3.BACK); st.add_vertex(Vector3(q.x - 0.5, q.y, 0))
 		far.append(st.commit())
-	for l: Array in [["_hi", 45.0, 0.0, NEAR, 0.004], ["_lo", 90.0, NEAR, MID, 0.004], ["", 260.0, MID, 1e6, 0.0]]:
+	var steps: Array = [["_lo", 160.0, 0.0, 75.0, 0.004], ["", 420.0, 75.0, 1e6, 0.0]] if quest else [["_hi", 45.0, 0.0, NEAR, 0.004], ["_lo", 90.0, NEAR, MID, 0.004], ["", 260.0, MID, 1e6, 0.0]]
+	for l: Array in steps:
 		var cells := {}; var mats: Array = [_leaf(1, l[2], l[3], 0.0, 10.6), _leaf(1, l[2], l[3], 0.0, 14.6)] if l[0] == "" else [_leaf(0, l[2], l[3], l[4])]
 		for i in range(0, a.size(), 7):
 			var key := Vector3i(floori(a[i] / l[1]), floori(a[i + 2] / l[1]), int(a[i + 5])); var t: float = a[i + 6]; var slim := 0.85 + 0.35 * fposmod(t * 7.3, 1.0)

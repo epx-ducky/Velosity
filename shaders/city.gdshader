@@ -1,10 +1,19 @@
 shader_type spatial;
 // Fassaden: UV in Metern, UV2 = Zufallswert, Höhe
+#include "light.gdshaderinc"
+#ifdef BAKED
+render_mode unshaded;
+uniform sampler2D detail : repeat_enable, filter_linear_mipmap;
+#endif
 uniform bool town = false; // Altstadt: Putz, Fensterläden, Ladenzeile statt glatter Rasterfassade
 varying vec3 base;
 float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void vertex() { base = COLOR.rgb; }
+#ifdef BAKED
+float ns(vec2 p) { return clamp(texture(detail, p / 9.0).b * 1.5 - 0.25, 0.0, 1.0); }
+#else
 float ns(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
+#endif
 float band(float x, float a, float b, float w) { return smoothstep(a - w, a + w, x) * smoothstep(b + w, b - w, x); }
 void fragment() {
 	vec2 uv = vec2(UV.x, 1.0 - UV.y); float hh = 1.0 - UV2.y; // glTF dreht V um
@@ -32,4 +41,7 @@ void fragment() {
 	if (hh > 60.0 && UV2.x > 0.35) { float y = uv.y - 40.0 * UV2.x; e += vec3(0.25, 0.55, 1.0) * 1.2 * smoothstep(1.4, 0.7, abs(y - hh + 2.0)); } // Lichtkante am Dach
 	ALBEDO = mix(base * 0.3, vec3(0.02), win * facade); ROUGHNESS = mix(0.8, 0.15, win * facade); EMISSION = e * facade + base * 0.018 * smoothstep(40.0, 0.0, uv.y - 40.0 * UV2.x) * facade;
 	}
+#ifdef BAKED
+	ALBEDO = to_out(ALBEDO * (sky_col * 1.1 + vec3(0.015)) + EMISSION);
+#endif
 }

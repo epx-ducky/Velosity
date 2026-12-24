@@ -17,3 +17,17 @@ vec3 to_out(vec3 c) { return c; }
 #endif
 
 vec3 hemi(vec3 n) { return mix(bounce_col, sky_col, n.y * 0.5 + 0.5); }
+
+#ifdef BAKED
+// Quest bei Nacht: gebackenes Flutlicht aus tools/build_quest_light.py. RGB = mittlere Lichtrichtung, A = Wurzel der Menge
+uniform sampler2D flood : repeat_disable, filter_linear;
+uniform vec4 flood_rect = vec4(0.0, 0.0, 1.0, 1.0);
+uniform float flood_on = 0.0;
+const vec3 LAMP_COL = vec3(1.0, 0.955, 0.88);
+
+vec4 flood_at(vec2 p) {
+	if (flood_on < 0.5) return vec4(0.0, 1.0, 0.0, 0.0);
+	vec4 t = textureLod(flood, (p - flood_rect.xy) / flood_rect.zw, 0.0); return vec4(t.rgb * 2.0 - 1.0, t.a * t.a * 9.0);
+}
+vec3 flood_lit(vec3 n, vec4 f) { return LAMP_COL * f.w * (max(dot(n, f.xyz), 0.0) + 0.07); }
+#endif

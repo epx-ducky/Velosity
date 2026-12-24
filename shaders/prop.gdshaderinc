@@ -23,6 +23,13 @@ void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = mat3(MODEL_MATRIX) * NORMAL;
 #ifdef BAKED
 	lit = hemi(NORMAL) * COLOR.a + sun_col * max(dot(NORMAL, sun_dir), WRAP) * UV2.x;
+	if (night > 0.5) { // Flutlicht je Eckpunkt
+#ifdef WAVE
+		lit = (hemi(NORMAL) * 1.2 + flood_at(wp.xz).w * LAMP_COL * 0.10 + vec3(0.02) + sun_col * 0.25 * UV2.x) * 0.6;
+#else
+		lit = (hemi(NORMAL) + flood_lit(NORMAL, flood_at(wp.xz)) + vec3(0.018, 0.020, 0.026)) * mix(0.3, 1.0, COLOR.a) + sun_col * max(dot(NORMAL, sun_dir), 0.0) * UV2.x;
+#endif
+	}
 #else
 	lit = vec3(0.0);
 #endif
@@ -42,6 +49,19 @@ void fragment() {
 	ALPHA = t.a; ALPHA_SCISSOR_THRESHOLD = 0.45;
 #endif
 #ifdef BAKED
+	if (night > 0.5) { // Betonkorn, Schmutzfahnen, Rost
+		vec3 a = abs(normalize(wn)); vec2 uv = a.y > 0.7 ? wp.xz : (a.x > a.z ? wp.zy : wp.xy); 
+#ifdef WAVE
+		c = mix(vec3(dot(c, vec3(0.33))), c, 0.65);
+#else
+		float drip = texture(detail, vec2((uv.x + uv.y * 0.02) / 3.1, uv.y / 60.0)).b; float grain = texture(detail, uv / 5.0).b;
+	#ifdef TEX
+		c *= 0.62 + 0.4 * grain; c = mix(c, vec3(0.03, 0.027, 0.024), smoothstep(0.45, 0.85, drip) * 0.55);
+	#else
+		c *= 0.72 * (0.55 + 0.7 * grain); c = mix(c, vec3(0.045, 0.038, 0.030), smoothstep(0.40, 0.85, drip) * (1.0 - a.y) * 0.55);
+	#endif
+#endif
+	}
 	ALBEDO = to_out(c * lit);
 #else
 	float r = 0.75; float me = 0.0; vec3 n = normalize(wn); vec3 a = abs(n);

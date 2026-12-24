@@ -25,7 +25,12 @@ func _init(c: Color, reach: float) -> void:
 	for q in 2: var p := Mechanic.new(m, reach); add_child(p); _lifters.append(p); _jacks.append(add.call("heber"))
 
 
-func _ready() -> void: show_at(-1.0, 99.0) # Knochen nehmen Haltungen erst im Szenenbaum an
+## Quest: nur zu sehen, wenn sie arbeitet oder ganz nah ist
+func _process(_d: float) -> void:
+	var cam := get_viewport().get_camera_3d(); visible = cam != null and cam.global_position.distance_to(global_position) < (70.0 if not _old.is_empty() else 24.0)
+
+
+func _ready() -> void: set_process(CarSkin.quest); show_at(-1.0, 99.0) # Knochen nehmen Haltungen erst im Szenenbaum an
 
 
 ## Räder zum Tragen: Kopien der Autoräder, die neuen in der Farbe der neuen Sorte

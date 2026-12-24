@@ -9,9 +9,19 @@ void fragment() {
 	vec3 n = normalize(wn);
 #ifdef BAKED
 	vec3 v = normalize(CAMERA_POSITION_WORLD - wp);
+	if (night > 0.5) {
+		n = normalize(n + na * 0.6); vec4 fl = flood_at(wp.xz); float sun_ = max(dot(n, sun_dir), 0.0) * lm.r * sunlit;
+		vec3 o = c * (flood_lit(n, fl) + sun_col * sun_ + hemi(n)) * mix(0.35, 1.0, lm.g) + c * vec3(0.012, 0.014, 0.020);
+		#ifdef LAMPS
+		o += LAMP_COL * lamps(UV, v, r, fl.w) * gl * lm.g; // Spiegelung der Masten
+		#endif
+		float gz = pow(1.0 - clamp(v.y, 0.0, 1.0), 5.0) * gl * (1.0 - r * 0.6); o += (horizon_col * 0.35 + sun_col * sunlit * 0.25 * lm.r * pow(max(dot(reflect(-v, n), sun_dir), 0.0), 24.0)) * gz;
+		if (soil == 2) { float st = smoothstep(12.0, 60.0, length(wp - CAMERA_POSITION_WORLD)); vec2 g = abs(fract(wp.xz / vec2(62.0, 74.0) + 0.5) - 0.5); o += max(c, vec3(0.02)) * vec3(1.0, 0.62, 0.32) * (0.12 + 0.5 * exp(-min(g.x, g.y) * 16.0)) * st; }
+		ALBEDO = to_out(o);
+	} else {
 	float f = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0) * gl;
 	float s = pow(max(dot(reflect(-v, n), sun_dir), 0.0), 18.0) * f * lm.r;
-	ALBEDO = to_out(c * (sun_col * max(dot(n, sun_dir), 0.0) * lm.r + hemi(n) * lm.g) + (horizon_col * f * 0.13 * lm.g + sun_col * s * 0.30) * (0.5 + c * 9.0));
+	ALBEDO = to_out(c * (sun_col * max(dot(n, sun_dir), 0.0) * lm.r + hemi(n) * lm.g) + (horizon_col * f * 0.13 * lm.g + sun_col * s * 0.30) * (0.5 + c * 9.0)); }
 #else
 	vec3 t = texture(nor, wp.xz * NSCALE).xyz * 2.0 - 1.0;
 	n = normalize(n + vec3(t.x, 0.0, -t.y) * m + na);

@@ -47,12 +47,12 @@ const SHOTS := { ## Winkel (0 = von vorn), Höhe, Abstand, Schwenk, Blick neben 
 
 func _ready() -> void:
 	quest = quest or "--quest" in _args
-	night = not quest and "--day" not in _args # shortcut: Quest hat noch kein gebackenes Nachtlicht
+	night = "--day" not in _args
 	Keys.read(); Keys.apply()
 	add_child(world); world.setup(track, quest, night)
 	car.process_priority = -1 # erst das Auto bewegen, dann die Kamera setzen: sonst hängt sie bei Tempo einen Meter zurück
 	car.track = track; car.night = night; car.model = "car_quest" if quest else "car"; add_child(car); car.place(track.start - 10.5, -3.1); _blob(car)
-	if night: _mirrors()
+	if night and not quest: _mirrors()
 	if "--solo" not in _args: _rivals()
 	wreck.track = track; wreck.cam = cam; add_child(wreck); wreck.watch(car, car.skin, car._wheels); car.broke.connect(_hurt)
 	for r in rivals: wreck.watch(r, r.skin, r._wheels)

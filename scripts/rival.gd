@@ -36,10 +36,18 @@ var _wheels: Array[Node3D] = []
 
 
 func setup(t: Track, night: bool, detail: String, base: Color, accent: Color) -> void:
-	track = t; var body: Node3D = load("res://assets/generated/%s.glb" % detail).instantiate(); add_child(body); skin = CarSkin.new(body, night, base, accent); CarSkin.arms(body, body.find_child("steer"))
+	track = t; if CarSkin.quest and night: _quest(base, accent); return
+	var body: Node3D = load("res://assets/generated/%s.glb" % detail).instantiate(); add_child(body); skin = CarSkin.new(body, night, base, accent); CarSkin.arms(body, body.find_child("steer"))
 	for w: String in ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]: _wheels.append(body.find_child(w))
 	for m in skin.mats: m.set_shader_parameter("plain", 1.0)
 	_number(who.get("nummer", 0), accent)
+
+
+## Quest: fertig zusammengefasste Netze in drei Stufen aus tools/build_quest.gd, Nummer im Material
+func _quest(base: Color, accent: Color) -> void:
+	var body: Node3D = load("res://assets/generated/rival_quest.scn").instantiate(); body.set_meta("gegner", true); add_child(body); skin = CarSkin.new(body, true, base, accent)
+	for w: String in ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]: _wheels.append(body.find_child(w))
+	skin.named.paint.set_shader_parameter("plain", 1.0); skin.named.paint.set_shader_parameter("number", float(who.get("nummer", 0)))
 
 
 ## Startnummer auf Nase und Finne, überdeckt die 07 der gemeinsamen Lackierung
@@ -247,4 +255,4 @@ func drive(dt: float, vl: float, mu: float) -> float:
 func show_pose(delta: float) -> void:
 	var a := track.point(s + 1.8, x) - track.point(s - 1.8, x); var b := track.point(s, x + 1.0) - track.point(s, x - 1.0); level(delta, b.cross(a).normalized())
 	for i in 4: _wheels[i].basis = Basis(Vector3.UP, -steer * 0.2 if i < 2 else 0.0) * Basis(Vector3.RIGHT, -_spin)
-	skin.tail.emission_energy_multiplier = 26.0 if brake > 0.05 else 7.0; skin.update(track, s, x, vel.length())
+	skin.brake(brake > 0.05); skin.update(track, s, x, vel.length())

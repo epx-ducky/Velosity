@@ -17,9 +17,9 @@ var _mats := {}
 
 func _init() -> void:
 	position = DEEP; _room(); _things(); _lights(); add_child(cam); cam.near = 0.05; cam.far = 60.0
-	body = load("res://assets/generated/car.glb").instantiate(); add_child(body); skin = CarSkin.new(body, true, Color.BLACK, Color.BLACK); CarSkin.arms(body, body.find_child("steer"))
+	body = load("res://assets/generated/%s.glb" % ("car_quest" if CarSkin.quest else "car")).instantiate(); add_child(body); skin = CarSkin.new(body, true, Color.BLACK, Color.BLACK); CarSkin.arms(body, body.find_child("steer"))
 	for m in skin.mats: # Spiegelungen: zwei Lichtreihen über der Halle, unabhängig von der Strecke
-		m.set_shader_parameter("sunlit", 0.0); m.set_shader_parameter("dusk", 0.0); m.set_shader_parameter("frame", Basis.IDENTITY); m.set_shader_parameter("along", Vector4(3.0, 0.0, 11.0, 15.0))
+		m.set_shader_parameter("sunlit", 0.0); m.set_shader_parameter("dusk", 0.0); m.set_shader_parameter("frame", Basis.IDENTITY); m.set_shader_parameter("hall", 1.0); m.set_shader_parameter("along", Vector4(3.0, 0.0, 11.0, 15.0))
 	for n: String in ["wheel_fl", "wheel_fr"]: (body.find_child(n) as Node3D).rotation.y = -0.16
 	skin.leds.set_shader_parameter("lights", PackedVector4Array(range(21).map(func(_i: int) -> Vector4: return Vector4.ZERO))); skin.tail.emission_energy_multiplier = 2.0
 
@@ -69,7 +69,7 @@ func _things() -> void:
 		_box(Vector3(0.6, 0.75, 0.9), Vector3(s * 4.9, 0.48, 5.6), red); _box(Vector3(0.64, 0.04, 0.94), Vector3(s * 4.9, 0.88, 5.6), steel) # Rollwagen
 		for d in 4: _box(Vector3(0.02, 0.012, 0.82), Vector3(s * 4.59, 0.25 + 0.17 * d, 5.6), black, false)
 	var lib: Node3D = load("res://assets/generated/car_quest.glb").instantiate(); var stock := CarSkin.new(lib, true, Color(0.01, 0.011, 0.014), Color(0.02, 0.02, 0.024)); var k := 0
-	for m in stock.mats: m.set_shader_parameter("sunlit", 0.0); m.set_shader_parameter("dusk", 0.0); m.set_shader_parameter("along", Vector4(3.0, 0.0, 11.0, 15.0))
+	for m in stock.mats: m.set_shader_parameter("hall", 1.0); m.set_shader_parameter("sunlit", 0.0); m.set_shader_parameter("dusk", 0.0); m.set_shader_parameter("along", Vector4(3.0, 0.0, 11.0, 15.0))
 	var proto: MeshInstance3D = lib.find_child("wheel_rl")
 	for s: float in [-1.0, 1.0]:
 		for h: float in [0.12, 0.92, 1.72]: _box(Vector3(0.62, 0.04, 4.6), Vector3(s * 6.85, h, 3.4), steel) # Regalböden
@@ -91,14 +91,17 @@ func _lights() -> void:
 	for x: float in [-4.6, -2.3, 0.0, 2.3, 4.6]:
 		for z: float in [-5.2, 0.0, 5.2]: _box(Vector3(0.16, 0.05, 3.6), Vector3(x, 4.52, z), tube, false)
 	for a: Array in [[Vector3(-3.6, 4.4, -4.6), 26.0, true], [Vector3(3.6, 4.4, -3.8), 20.0, true], [Vector3(-3.2, 4.4, 4.4), 16.0, true], [Vector3(3.6, 4.4, 4.6), 16.0, false], [Vector3(0, 4.4, 0), 14.0, true]]:
-		var l := SpotLight3D.new(); l.position = a[0]; l.light_energy = a[1]; l.light_color = Color(0.97, 0.98, 1.0); l.spot_range = 13.0; l.spot_angle = 62.0; l.spot_angle_attenuation = 0.8; l.spot_attenuation = 1.0; l.light_size = 0.5; l.light_specular = 0.12; l.shadow_enabled = a[2]; l.shadow_bias = 0.03; l.shadow_blur = 2.0; add_child(l)
+		var l := SpotLight3D.new(); l.position = a[0]; l.light_energy = a[1]; l.light_color = Color(0.97, 0.98, 1.0); l.spot_range = 13.0; l.spot_angle = 62.0; l.spot_angle_attenuation = 0.8; l.spot_attenuation = 1.0; l.light_size = 0.5; l.light_specular = 0.12; l.shadow_enabled = a[2] and not CarSkin.quest; l.shadow_bias = 0.03; l.shadow_blur = 2.0; add_child(l)
 		l.basis = Basis.looking_at(Vector3(0, 0.3, a[0].z * 0.2) - a[0], Vector3.FORWARD)
 	for a: Array in [[Vector3(-5.4, 2.8, -4.5), 1.6], [Vector3(5.4, 2.8, -4.5), 1.6], [Vector3(-5.2, 2.6, 3.5), 1.8], [Vector3(5.2, 2.6, 3.5), 1.8]]: var o := OmniLight3D.new(); o.position = a[0]; o.light_energy = a[1] * 1.6; o.light_specular = 0.1; o.omni_range = 7.5; add_child(o)
 	var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.02, 0.022, 0.03); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.62, 0.68, 0.80); e.ambient_light_energy = 0.55
-	e.tonemap_mode = Environment.TONE_MAPPER_ACES; e.tonemap_white = 6.0; e.glow_enabled = true; e.glow_intensity = 0.22; e.glow_bloom = 0.0; e.glow_hdr_threshold = 3.0; e.ssr_max_steps = 48; e.adjustment_enabled = true; e.adjustment_contrast = 1.06; e.adjustment_saturation = 1.06; cam.environment = e
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES; e.tonemap_white = 6.0; e.glow_enabled = true; e.glow_intensity = 0.22; e.glow_bloom = 0.0; e.glow_hdr_threshold = 3.0; e.ssr_max_steps = 48; e.adjustment_enabled = true; e.adjustment_contrast = 1.06; e.adjustment_saturation = 1.06
+	if CarSkin.quest: e.glow_enabled = false; e.adjustment_enabled = false
+	cam.environment = e
 
 
-func quality(level: String) -> void: cam.environment.ssr_enabled = level == "ultra"; cam.environment.ssao_enabled = level != "mittel"
+func quality(level: String) -> void:
+	if not CarSkin.quest: cam.environment.ssr_enabled = level == "ultra"; cam.environment.ssao_enabled = level != "mittel"
 
 
 func dress() -> void: Tuning.dress(skin, body)
