@@ -148,7 +148,7 @@ func _slot(c: Vehicle, i: int) -> void:
 func _grid() -> void:
 	for i in rivals.size(): _slot(rivals[i], i); rivals[i].go = false; rivals[i].offset = rivals[i].x - track.at(track.d.line, rivals[i].s)
 	_slot(car, rivals.size()); form.stop(); pit.stop()
-	wreck.clear(); car.mend(); Vehicle.harm = Vehicle.H.stufe[Prefs.get_("schaden")]
+	wreck.clear(); car.mend(); Vehicle.harm = Vehicle.H.stufe[Prefs.get_("schaden")]; Vehicle.mild = track.corner_after_start(int(Vehicle.H.start_bis_kurve)) + 60.0 if mode == "rennen" else -INF
 	for r in rivals: r.mend()
 
 
