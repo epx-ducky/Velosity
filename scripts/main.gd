@@ -12,14 +12,16 @@ var quest := OS.has_feature("android")
 var vr := false
 var night := true
 var rivals: Array[Rival] = []
-var view := 1 ## 0 Cockpit, 1 Helmkamera, 2 Verfolger, 3 Fernsehkamera
+var view := 0 ## 0 Cockpit, 1 Helmkamera, 2 Verfolger, 3 Fernsehkamera
 var cam := Camera3D.new()
 var _rear := Camera3D.new()
 var origin := XROrigin3D.new()
 var _hands: Array[XRController3D] = []
 var _hud := Label.new()
+var _help := Label.new()
 var _args := OS.get_cmdline_user_args()
 var _tv := Vector3.INF
+var _fade: Tween
 
 
 func _ready() -> void:
@@ -27,6 +29,7 @@ func _ready() -> void:
 	night = not quest and "--day" not in _args # shortcut: Quest hat noch kein gebackenes Nachtlicht
 	_inputs()
 	add_child(world); world.setup(track, quest, night)
+	car.process_priority = -1 # erst das Auto bewegen, dann die Kamera setzen: sonst hängt sie bei Tempo einen Meter zurück
 	car.track = track; car.night = night; car.model = "car_quest" if quest else "car"; add_child(car); car.place(track.start - 10.5, -3.1); _blob(car)
 	if night: _mirrors()
 	if "--solo" not in _args: _rivals()
@@ -38,8 +41,18 @@ func _ready() -> void:
 	cam.near = 0.03; cam.far = 9000.0; cam.fov = 72.0; add_child(cam); cam.current = not vr
 	var layer := CanvasLayer.new(); add_child(layer); layer.add_child(_hud); layer.visible = not vr
 	_hud.position = Vector2(28, 20); _hud.add_theme_font_size_override("font_size", 24); _hud.add_theme_constant_override("outline_size", 6); _hud.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
+	var box := StyleBoxFlat.new(); box.bg_color = Color(0.01, 0.015, 0.03, 0.82); box.set_corner_radius_all(10); box.set_content_margin_all(18)
+	_help.text = "W oder ↑\tGas\nS oder ↓\tBremsen, im Stand rückwärts\nA / D oder ← / →\tLenken\nC\tKamera wechseln\nR\tZurück auf die Strecke\nRücktaste\tNeustart\nP\tAutopilot an / aus\nH\tDiese Hilfe\nEsc\tBeenden"
+	_help.tab_stops = PackedFloat32Array([200.0]); _help.add_theme_font_size_override("font_size", 20); _help.add_theme_stylebox_override("normal", box); layer.add_child(_help)
+	_help.position = Vector2(28, 110); _show_help()
 	for a in _args:
 		if a.begins_with("--test="): var t: Node = load("res://tests/%s.gd" % a.get_slice("=", 1)).new(); t.set("main", self); add_child(t)
+
+
+## Tastenhilfe: acht Sekunden zeigen, dann ausblenden.
+func _show_help() -> void:
+	if _fade: _fade.kill()
+	_help.modulate.a = 1.0; _fade = create_tween(); _fade.tween_interval(8.0); _fade.tween_property(_help, "modulate:a", 0.0, 0.8)
 
 
 func _start_vr() -> void:
@@ -93,7 +106,7 @@ func _rumble(strength: float) -> void:
 
 
 func _inputs() -> void:
-	var keys := {"gas": [KEY_W, KEY_UP], "brake": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "reset": [KEY_R], "restart": [KEY_BACKSPACE], "view": [KEY_C], "auto": [KEY_P], "quit": [KEY_ESCAPE]}
+	var keys := {"gas": [KEY_W, KEY_UP], "brake": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "reset": [KEY_R], "restart": [KEY_BACKSPACE], "view": [KEY_C], "auto": [KEY_P], "help": [KEY_H], "quit": [KEY_ESCAPE]}
 	var axes := {"gas": [JOY_AXIS_TRIGGER_RIGHT, 1.0], "brake": [JOY_AXIS_TRIGGER_LEFT, 1.0], "left": [JOY_AXIS_LEFT_X, -1.0], "right": [JOY_AXIS_LEFT_X, 1.0]}
 	for a: String in keys:
 		InputMap.add_action(a, 0.05)
@@ -105,6 +118,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("reset"): car.reset()
 	elif e.is_action_pressed("restart"): restart()
 	elif e.is_action_pressed("view"): view = (view + 1) % 4
+	elif e.is_action_pressed("help"): _show_help()
 	elif e.is_action_pressed("quit"): get_tree().quit()
 	elif e.is_action_pressed("auto"): car.autopilot = not car.autopilot
 
@@ -117,15 +131,15 @@ func _process(delta: float) -> void:
 			var x := _hands[0].get_vector2("primary").x
 			if absf(_hands[1].get_vector2("primary").x) > absf(x): x = _hands[1].get_vector2("primary").x
 			if absf(x) > 0.08: st = signf(x) * ((absf(x) - 0.08) / 0.92) ** 1.5
-		car.throttle = gas; car.brake = brk; car.steer = move_toward(car.steer, st, delta * (4.0 if absf(st) > absf(car.steer) else 6.0))
+		car.throttle = move_toward(car.throttle, gas, delta * 6.0); car.brake = move_toward(car.brake, brk, delta * 7.0) # Tasten weich, Trigger kaum verzögert
+		car.steer = move_toward(car.steer, st, delta * (3.2 if absf(st) > absf(car.steer) else 5.0))
 	if vr and car.ground != Track.ROAD and car.vel.length() > 8.0: _rumble(0.25 if car.ground == Track.KERB else 0.12)
 	for r in rivals:
 		if car.vel.length() > 1.0 or r.speed > 0.5: r.step(minf(delta, 0.1)); car.touch(r)
 	world.shade_car(car.position, delta); world.follow(car.position); car.show_helmet(view != 0)
 	if vr: aim_mirrors()
 	else: _camera(delta); world.post(cam, car, rivals, delta)
-	_hud.text = "%d km/h   Gang %d\nRunde %s   Letzte %s   Beste %s\n%s" % [int(car.vel.length() * 3.6), car.gear, Car.clock(car.lap_time) if car.lap_on else "ab Startlinie", _t(car.last_lap), _t(car.best_lap),
-		"W/S Gas/Bremse · A/D lenken · R zurück auf die Strecke · Rücktaste Neustart · C Kamera · P Autopilot · Esc beenden"]
+	_hud.text = "%d km/h   Gang %d\nRunde %s   Letzte %s   Beste %s" % [int(car.vel.length() * 3.6), car.gear, Car.clock(car.lap_time) if car.lap_on else "ab Startlinie", _t(car.last_lap), _t(car.best_lap)]
 
 
 func _t(v: float) -> String: return Car.clock(v) if v > 0.0 else "–"

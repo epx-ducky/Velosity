@@ -2,14 +2,14 @@
 Aufruf (Projektordner, braucht ffmpeg):  /Applications/Blender.app/Contents/Resources/4.5/python/bin/python3.11 tools/build_audio.py
 Lädt fehlende Aufnahmen nach .tools/audio, schreibt export/unreal/audio und docs/audio/motor-probe.mp3.
 """
-import csv, os, subprocess, wave
+import csv, os, shutil, subprocess, wave
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); RAW = os.path.join(ROOT, ".tools/audio"); OUT = os.path.join(ROOT, "export/unreal/audio"); SR = 48000
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); RAW = os.path.join(ROOT, ".tools/audio"); OUT = os.path.join(ROOT, "export/unreal/audio"); GAME = os.path.join(ROOT, "assets/audio"); SR = 48000
 FS = "https://cdn.freesound.org/previews/"
 SRC = {"gto.ogg": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Ferrari_250_GTO%2C_Engine_Sound.ogg", "fs_150337.mp3": FS + "150/150337_2214631-hq.mp3", "fs_71737.mp3": None, "fs_71738.mp3": None, "fs_726486.mp3": None, "fs_332058.mp3": None}
 rng = np.random.default_rng(1)
-os.makedirs(RAW, exist_ok=True); os.makedirs(OUT, exist_ok=True); os.makedirs(os.path.join(ROOT, "docs/audio"), exist_ok=True)
+os.makedirs(RAW, exist_ok=True); os.makedirs(OUT, exist_ok=True); os.makedirs(GAME, exist_ok=True); os.makedirs(os.path.join(ROOT, "docs/audio"), exist_ok=True)
 
 
 def load(name):
@@ -36,6 +36,7 @@ def save(name, x, level=None, peak=.89):
     m = np.abs(x).max()
     if m > peak: x = np.tanh(x / m * 1.1) / np.tanh(1.1) * peak if level else x * peak / m
     with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).round().astype("<i2").tobytes())
+    if not name.startswith("passby") and name != "tyre_squeal_loop_b": shutil.copy(os.path.join(OUT, name + ".wav"), GAME)
     return x
 
 

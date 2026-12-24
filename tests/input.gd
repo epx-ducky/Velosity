@@ -19,4 +19,8 @@ func _ready() -> void:
 	_press(KEY_R, true); await _wait(0.2); _press(KEY_R, false); _check("Zurücksetzen", car.vel.length() < 0.5 and absf(car.x) <= 4.0)
 	_press(KEY_BACKSPACE, true); await _wait(0.2); _check("Neustart", absf(fposmod(main.track.start - car.s, main.track.length) - 10.5) < 1.0)
 	var old: int = main.view; _press(KEY_C, true); await _wait(0.2); _check("Kamera", main.view != old)
+	_check("Start im Cockpit", old == 0); await _wait(1.5); _check("Tastenhilfe weg", main._help.modulate.a < 0.05); _press(KEY_H, true); await _wait(0.2); _check("Tastenhilfe", main._help.modulate.a > 0.9)
+	_press(KEY_W, true); await _wait(3.0); var on: int = 0
+	for p: AudioStreamPlayer in car.sound.get_children(): on += int(p.playing and p.volume_db > -40.0)
+	_check("Motorklang", on >= 2 and car.sound.rpm > 4500.0); print("Drehzahl %d, hörbare Spuren %d" % [car.sound.rpm, on])
 	print("EINGABE ", "FEHLER" if _bad else "OK"); get_tree().quit(_bad)

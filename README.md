@@ -38,6 +38,7 @@ sh tools/run.sh --xr-mode off --rendering-method gl_compatibility -- --quest
 | Neustart in der Startaufstellung | B | Rücktaste | |
 | Sitzposition zentrieren | X | | |
 | Autopilot an / aus | Y | P | |
+| Tastenhilfe zeigen | | H | |
 | Kamera: Cockpit, Helm, Verfolger, Fernsehen | | C | |
 | Beenden | | Esc | |
 

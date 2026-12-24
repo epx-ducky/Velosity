@@ -1,7 +1,7 @@
 """Erzeugt Bäume, eigene Texturen und Motorsound.
 Aufruf (Projektordner):  blender -b --factory-startup --python tools/build_assets.py
 """
-import bpy, math, os, wave
+import bpy, math, os
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, "assets/generated")
@@ -211,16 +211,5 @@ CAR_A, CAR_B = (.02, .20, .24), (1.0, .36, .07)
 A, O_, BLK, GREY, WHT = lin(CAR_A), lin(CAR_B), (.012, .012, .014), (.25, .26, .28), (.8, .8, .8)
 
 
-def sound():
-    """Nahtlose Motorschleife, 1 s, Grundton 80 Hz (V6, 6. Ordnung = Zündfolge)."""
-    sr = 44100; t = np.arange(sr) / sr; g = np.random.default_rng(4); a = np.zeros(sr)
-    for h in range(1, 110):
-        amp = (1.0 if h % 6 == 0 else .42 if h % 3 == 0 else .12) / (1 + h / 14) ** 1.15 * (1.4 if 25 < h < 45 else 1); a += amp * np.sin(2 * math.pi * 80 * h * t + g.uniform(0, 6.28))
-    f = np.fft.rfft(g.normal(size=sr)); fr = np.arange(len(f)); f *= np.exp(-((fr - 2600) / 1700) ** 2); nz = np.fft.irfft(f, sr); a = a / a.std() + .35 * nz / nz.std(); a = np.tanh(a * .75); a *= .8 / np.abs(a).max()
-    f = np.fft.rfft(g.normal(size=sr * 2)); fr = np.arange(len(f)) / 2; f *= np.exp(-(np.log(fr + 1) - math.log(420)) ** 2 / .9); wd = np.fft.irfft(f, sr * 2); wd *= .7 / np.abs(wd).max()
-    for n, s in (("engine", a), ("wind", wd)):
-        with wave.open(os.path.join(OUT, n + ".wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes((s * 32767).astype('<i2').tobytes())
-
-
 bpy.ops.wm.read_factory_settings(use_empty=True); os.makedirs(OUT, exist_ok=True)
-textures(); atlas(); trees(); sound(); print("FERTIG")
+textures(); atlas(); trees(); print("FERTIG")

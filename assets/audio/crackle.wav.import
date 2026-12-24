@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://b5jtksuwq26yt"
-path="res://.godot/imported/wind.wav-d51a6cfc41996f2aa094598c0ee72bd6.sample"
+uid="uid://dwkl33hwxnbow"
+path="res://.godot/imported/crackle.wav-987d09808c4b0c27e6a12a179828652f.sample"
 
 [deps]
 
-source_file="res://assets/generated/wind.wav"
-dest_files=["res://.godot/imported/wind.wav-d51a6cfc41996f2aa094598c0ee72bd6.sample"]
+source_file="res://assets/audio/crackle.wav"
+dest_files=["res://.godot/imported/crackle.wav-987d09808c4b0c27e6a12a179828652f.sample"]
 
 [params]
 

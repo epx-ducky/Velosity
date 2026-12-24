@@ -38,8 +38,7 @@ var _body: Node3D
 var _steer: Node3D
 var _steer_rest: Basis
 var _wheels: Array[Node3D] = []
-var _engine := AudioStreamPlayer.new()
-var _wind := AudioStreamPlayer.new()
+var sound := CarSound.new()
 var _screen := Label3D.new()
 
 
@@ -50,10 +49,7 @@ func _ready() -> void:
 	for w: String in ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]: _wheels.append(_body.find_child(w))
 	_screen.pixel_size = 0.00016; _screen.font_size = 96; _screen.outline_size = 0; _screen.position = Vector3(0, 0.016, 0.0178)
 	_screen.modulate = Color(0.75, 1.0, 0.85); _screen.line_spacing = -18; _steer.add_child(_screen)
-	for p: Array in [[_engine, "engine"], [_wind, "wind"]]:
-		var st: AudioStreamWAV = load("res://assets/generated/%s.wav" % p[1]).duplicate()
-		st.loop_mode = AudioStreamWAV.LOOP_FORWARD; st.loop_end = int(st.get_length() * st.mix_rate)
-		p[0].stream = st; add_child(p[0]); p[0].play()
+	add_child(sound); bump.connect(sound.hit)
 
 
 func place(at_s: float, at_x: float) -> void:
@@ -173,9 +169,8 @@ func _feedback(delta: float) -> void:
 	for i in GEARS.size():
 		if v < GEARS[i]: gear = i + 1; break
 	var top := GEARS[gear - 1]; var rev := clampf(v / top, 0.28, 1.0)
-	_engine.pitch_scale = lerpf(_engine.pitch_scale, 0.42 + 0.82 * rev, 1.0 - exp(-delta * 22.0))
-	_engine.volume_db = lerpf(_engine.volume_db, -7.0 if throttle > 0.1 else -13.0, 1.0 - exp(-delta * 12.0))
-	_wind.volume_db = linear_to_db(clampf(v / 95.0, 0.001, 1.0) ** 1.6 * 0.6); _wind.pitch_scale = 0.7 + v / 110.0
+	var slip := maxf(absf(yaw_rate) / max_yaw(v) - 0.85, 0.0) * 5.0 if v > 12.0 else 0.0
+	sound.update(delta, rev, gear, throttle, v, ground, clampf(maxf(slip, (brake - 0.9) * 6.0 if v > 12.0 else 0.0), 0.0, 1.0) * float(ground == Track.ROAD))
 	skin.tail.emission_energy_multiplier = 26.0 if brake > 0.1 else 7.0
 	skin.leds.set_shader_parameter("rev", (rev - 0.55) / 0.45)
 	_screen.text = "%d   %s\n%s" % [int(v * 3.6), "R" if vel.dot(Vector2.from_angle(yaw)) < -0.5 else str(gear), clock(lap_time) if lap_on else "--:--.---"]
