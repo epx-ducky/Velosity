@@ -64,7 +64,7 @@ class Uhr extends Taten.Ding:
 ## Am Bildschirm hängt die Uhr am Blick, zielen ginge nicht: Der Klick drückt sie, egal wohin man schaut
 class Krone extends Taten.Knopf:
 	var sp: Spieler
-	func griff(h: Hand) -> Transform3D: return global_transform if h or sp.vr or sp.auto else sp.kopf.global_transform.orthonormalized() * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.5))
+	func griff(h: Hand) -> Transform3D: return global_transform if h or sp.vr else sp.kopf.global_transform.orthonormalized() * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.5))
 
 
 func baue() -> void:
@@ -141,7 +141,7 @@ func _zweite() -> void:
 	kart.motor = false; kind.look_to = sp.kopf; await warte(1.0); await _helm_ab(); _schau = kind.eyes(); await sag("za_1", kind)
 	if sp.vr: _schau = uhr.global_position; ui.goal("Sieh auf die Uhr"); var seit := [0.0]; await bis(func() -> bool: seit[0] += get_process_delta_time() if (-sp.kopf.global_basis.z).angle_to(uhr.global_position - sp.kopf.global_position) < 0.36 else 0.0; return seit[0] > 1.6, 15.0)
 	else: for i in 2: create_tween().tween_property(uhr, "nah", 1.0, 0.45).set_trans(Tween.TRANS_SINE); await warte(1.5); create_tween().tween_property(uhr, "nah", 0.0, 0.45).set_trans(Tween.TRANS_SINE); await warte(0.7) # am Bildschirm sieht er wirklich zweimal hin
-	ui.goal(""); _schau = kind.eyes(); kind.smile(0.35); await warte(0.6); await sag("za_2", kind); await warte(1.4); nora.look_to = kind; await nora.turn(1.1); await sag("za_3", nora); kind.mood = {}; await warte(0.8); await sag("za_4", kind); await warte(0.6)
+	ui.goal(""); _schau = kind.eyes(); kind.smile(0.35); await warte(0.6); await sag("za_2", kind); await warte(1.4); nora.look_to = kind; nora.smile(0.35); await nora.turn(1.1); await sag("za_3", nora); kind.mood = {}; await warte(0.8); await sag("za_4", kind); await warte(0.6)
 
 
 ## Helm vom Kopf auf den Schoß, mit beiden Händen

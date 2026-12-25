@@ -611,7 +611,7 @@ def klappstuhl(at, ry, st="stuhl_gruen"):
 
 def kartplatz():
     rs = np.random.RandomState(71); f = "fern"
-    HIMMEL.update(farbe=[.60, .66, .84], staerke=.50, nebel=[.62, .47, .34], dichte=.0045, sonne=[-.80, .27, .42], kraft=.10, bild="sommerabend")
+    HIMMEL.update(farbe=[.86, .62, .52], staerke=.50, nebel=[1.05, .50, .19], dichte=.0050, sonne=[-.80, .27, .42], kraft=.10, bild="augustabend")
     stoff("sand", (.62, .52, .40), "gravel_floor_02", 1.5, .95, nor=1.3); stoff("gras", (.62, .62, .42), "leafy_grass", 2.4, .95); stoff("asphalt", (.36, .35, .35), "asphalt_track", 2.6, .75); stoff("weiss_alt", (.62, .61, .57), "t_schmutz", .6, .8); stoff("schwarz_alt", (.05, .05, .05), "t_schmutz", .6, .8); stoff("rinde", (.36, .40, .42), "t_holz", .5, .95); stoff("latte_rot", (.50, .08, .05), "t_holz", .5, .85); stoff("latte_weiss", (.70, .69, .65), "t_holz", .5, .85)
     stoff("stroh", (.92, .92, .92), "t_stroh", .55, .95); stoff("schnur_rot", (.30, .10, .04), None, 1, .8); stoff("blech", (.40, .43, .42), "t_schmutz", 1.6, .5); stoff("rost", (.30, .12, .06), "t_schmutz", 1.2, .8); stoff("kiosk", (.60, .56, .44), "t_schmutz", 1.4, .8); stoff("fenster", (1., .72, .36), None, 1, .4, glueh=2.4); stoff("lampion", (1., .66, .30), None, 1, .5, glueh=6.); stoff("stuhl_gruen", (.10, .27, .17), "t_holz", .4, .55); stoff("ferne", (.13, .14, .13), None, 1, 1.); stoff("bank", (.62, .70, .72), "t_holz", .7, .8); stoff("bank_gruen", (.05, .17, .09), "t_schmutz", .5, .5)
     h = lambda x, z: (.010 * math.sin(2.3 * x + 1) * math.sin(1.9 * z) + .006 * math.sin(6 * x + 5 * z)) * min(1, max(0, (z + 1.5) / .5), max(0, (7 - z) / 1.), max(0, (9 - abs(x)) / 1.))
@@ -664,7 +664,7 @@ def kartplatz():
     EXTRA["baeume"] = b; gr = []
     for i in range(900): x = rs.rand() * 24 - 12; z = -1.55 - 1.05 * rs.rand() if i % 3 else -11.7 - 2.5 * rs.rand(); gr.append([round(x, 2), round(z, 2), round(.08 + .15 * rs.rand(), 2)])
     EXTRA["gras"] = gr
-    so = np.array(HIMMEL["sonne"]); so = so / np.linalg.norm(so); lampe(tuple(so * 80), 5.4e5, (1., .66, .36), ziel=(0, 0, 0), winkel=44, radius=.7, haupt=True, art="sonne")
+    so = np.array(HIMMEL["sonne"]); so = so / np.linalg.norm(so); lampe(tuple(so * 80), 7.6e5, (1., .52, .19), ziel=(0, 0, 0), winkel=44, radius=.7, haupt=True, art="sonne")
     anker("spieler", (-.36, 0, .20)); anker("stuhl", (.64, .47, .14)); anker("kiste", (.15, .335, .02)); anker("nora", (1.95, 0, -1.30))
 
 

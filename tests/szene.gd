@@ -1,5 +1,5 @@
 extends Node
-## Spielt eine Szene neben der Strecke ohne Mensch durch: story_scene.tscn --fixed-fps 24 -- --teil=<id> --test=szene --auto [--bilder=<Sekunden>] [--schnell]
+## Spielt eine Szene neben der Strecke ohne Mensch durch: story_scene.tscn --fixed-fps 24 -- --teil=<id> --test=szene --auto [--bilder=<Sekunden>] [--schnell] [--kopf=ja|nein]
 ## PASS, wenn sie endet und keine Tat stecken blieb. Bilder nach <--ordner>/<id>_<nn>.jpg, sonst /tmp/b
 var main: Node
 var t := 0.0
@@ -10,6 +10,7 @@ var von := 0.0
 var grenze := 600.0
 var ordner := "/tmp/b" ## für die Bilder
 var fertig := false
+var antwort := "" ## ja oder nein: antwortet auf jede Frage mit dem Kopf
 var robot := "" ## maus oder brille: bedient die Szene über die echten Eingaben
 var sp: Spieler
 var ziel: Tat
@@ -25,6 +26,7 @@ func _ready() -> void:
 		if a.begins_with("--bilder="): alle = float(a.get_slice("=", 1))
 		if a.begins_with("--ab="): von = float(a.get_slice("=", 1)); naechstes = von + 0.6
 		if a.begins_with("--robot="): robot = a.get_slice("=", 1)
+		if a.begins_with("--kopf="): antwort = a.get_slice("=", 1)
 		if a == "--schnell": main.talk.fast = true
 		if a.begins_with("--ordner="): ordner = a.get_slice("=", 1)
 		if a.begins_with("--grenze="): grenze = float(a.get_slice("=", 1))
@@ -40,6 +42,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	t += delta; if robot and not fertig: _bediene(delta)
+	if antwort and main.talk.listening: (main.talk.nodded if antwort == "ja" else main.talk.shook).emit()
 	if t > grenze and not fertig: fertig = true; print("FAIL Szene endet nicht, zuletzt: ", main.talk.said.slice(-3), " aktiv: ", get_tree().get_nodes_in_group("tat").filter(func(x: Tat) -> bool: return x.aktiv).map(func(x: Tat) -> String: return "%s %.2f %s" % [x.name, x.wert, x.getan]), " Hand: ", main.scene.sp.haende[1].haelt, " sucht: ", main.scene.sp._atz, " Fokus: ", sp.fokus, " Ziel: ", ziel, " Blick: ", sp.blick, " t ", zeit, " Zeiger ", sp.haende[1].zeiger.origin, stelle, " Griff ", sp.haende[1].ctl.get_float("grip") if sp.haende[1].ctl else -1.0, sp._war); get_tree().quit(1)
 	if alle > 0.0 and t >= naechstes: naechstes += alle; _knips()
 

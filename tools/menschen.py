@@ -293,7 +293,7 @@ def leute():
         "spieler": p("male", {"young": 1}, "young_caucasian_male", "short02", "brown", "eyebrow001", "shoes04", huelle=adler("SPATZ"), nur_arme=True, muskel=.55, gewicht=.4),
         "spieler_beine": p("male", {"young": 1}, "young_caucasian_male", "short02", "brown", "eyebrow001", "shoes04", huelle=adler("SPATZ"), nur_beine=True, muskel=.55, gewicht=.4),
         "mechaniker": p("male", {"young": .6, "old": .4}, "middleage_caucasian_male", "short01", "blue", "eyebrow009", "shoes04", huelle=dict(art="anzug", farben=[NAVY, (.06, .08, .13), ROT], text="ADLER", schrift=WEISS, schmutz=.4), muskel=.6, gewicht=.6),
-        "kind": p("male", {"child": 1}, "young_caucasian_male", "short02", "blue", "eyebrow002", "shoes06", huelle=dict(art="anzug", farben=[(.10, .32, .20), (.75, .75, .72), (.8, .6, .1)], schmutz=.5, kragen=.02), groesse=-.25, muskel=.45, gewicht=.42)}
+        "kind": p("male", {"child": 1}, "young_caucasian_female2", "short02", "blue", "eyebrow010", "shoes06", huelle=dict(art="anzug", farben=[(.10, .32, .20), (.75, .75, .72), (.8, .6, .1)], schmutz=.5, kragen=.02), groesse=-.25, muskel=.40, gewicht=.52, regler={"head/head-age-decr": .7, "head/head-round": .5, "head/head-fat-incr": .25, "nose/nose-volume-decr": .5, "nose/nose-scale-vert-decr": .45, "nose/nose-scale-depth-decr": .3, "nose/nose-point-up": .3, "chin/chin-bones-decr": .5, "chin/chin-height-decr": .35, "chin/chin-prominent-decr": .3, "eyebrows/eyebrows-angle-up": .8, "eyebrows/eyebrows-trans-up": .5, "mouth/mouth-angles-up": .4, "mouth/mouth-scale-horiz-decr": .15, **seiten("cheek/cheek-volume-incr", .7), **seiten("cheek/cheek-bones-decr", .4), **seiten("eyes/eye-scale-incr", .45)})}
 
 
 def begleiter():
