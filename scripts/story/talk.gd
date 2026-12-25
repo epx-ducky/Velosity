@@ -5,6 +5,7 @@ class_name StoryTalk extends Node
 signal nodded
 signal shook
 signal knocked
+signal never ## Szene wird gerade abgeräumt: hier endet jeder Satz
 
 static var lines := {}
 var ui: StoryUi
@@ -35,25 +36,42 @@ static func sound(n: String) -> AudioStream: var p := "res://assets/audio/story/
 func _init(u: StoryUi) -> void: ui = u
 
 
+static func _load() -> void:
+	if not lines.is_empty(): return
+	for f in ResourceLoader.list_directory("res://data/story"):
+		if f.get_extension() == "json": var d: Variant = Prefs.data("story/" + f.get_basename()); if d is Dictionary and d.has("saetze"): lines.merge(d.saetze)
+
+
+static func text(id: String) -> String: _load(); return lines.get(id, ["", ""])[1]
+
+
 func _ready() -> void:
-	buses()
-	if lines.is_empty():
-		for f in DirAccess.get_files_at("res://data/story"):
-			if f.get_extension() == "json": var d: Variant = Prefs.data("story/" + f.get_basename()); if d is Dictionary and d.has("saetze"): lines.merge(d.saetze)
+	buses(); _load()
 	for a: Array in [[_radio, "", "Stimmen", 0.0], [_music, "", "Stimmen", -7.0], [_knock, "klopfen", "Effekte", -3.0]]:
 		var p: AudioStreamPlayer = a[0]; p.bus = a[2]; p.volume_db = a[3]; add_child(p); if a[1]: p.stream = sound(a[1])
 
 
 ## Ein Satz. by: Figur im Raum, sonst Funk im Helm. Sätze reihen sich ein, await wartet bis zum Ende.
 func say(id: String, by: Person = null) -> void:
+	if not is_inside_tree(): await never
 	var me := [id]; _queue.append(me)
-	while _queue[0] != me or _run: await get_tree().process_frame
+	while me in _queue and (_queue[0] != me or _run):
+		await get_tree().process_frame
+		if not is_inside_tree(): await never
+	if me not in _queue: return # jemand ist dazwischengegangen
 	_run = true; var l: Array = lines.get(id, ["", "[" + id + "]"]); said.append(id); ui.line(l[0], l[1]); var st := sound(id); var sec := st.get_length() if st else 1.2 + String(l[1]).length() * 0.055; speaker = by
 	if by: by.say(st)
 	else: _radio.stream = st; _radio.play()
 	var t := 0.0
-	while t < sec + 0.25: await get_tree().process_frame; t += get_process_delta_time() * (40.0 if fast else 1.0)
-	speaker = null; ui.line("", ""); _run = false; _queue.pop_front()
+	while t < sec + 0.25 and me in _queue:
+		await get_tree().process_frame
+		if not is_inside_tree(): await never
+		t += get_process_delta_time() * (40.0 if fast else 1.0)
+	speaker = null; ui.line("", ""); _run = false; _queue.erase(me)
+
+
+## Dazwischenrufen: bricht alles ab, was gerade gesagt wird oder noch wartet
+func cut(id: String) -> void: _queue.clear(); _radio.stop(); await say(id)
 
 
 func quiet() -> bool: return _queue.is_empty()

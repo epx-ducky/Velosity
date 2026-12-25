@@ -152,7 +152,7 @@ func _windschatten() -> void:
 	g.on_step = func(d: float) -> void:
 		var gap := g.ahead(r) - 1.9; var top := 7.5 if not near[2] else 15.0
 		r.limit = top if gap < 9.0 else top * 0.6 if gap < 40.0 else 4.0; if gap < -0.3: r.limit = 26.0
-		if not near[2]: near[2] = g.talk.quiet(); g.me.cap = INF if near[2] else 9.5; g.me.limit = maxf(r.vel.length() + (gap - 2.5) * 0.8, 0.0); if near[2]: g.ui.goal("Bleib zehn Sekunden dicht hinter Rolf")
+		if not near[2]: near[2] = g.talk.quiet(); g.me.cap = INF if near[2] else 9.5; g.me.limit = maxf(r.vel.length() + (gap - 2.5) * 0.8, 0.0); g.ui.goal("Bleib zehn Sekunden dicht hinter Rolf" if near[2] else "Fahr Rolf hinterher")
 		else:
 			if gap > -0.3 and gap < 6.0: near[0] += d
 			g.me.limit = maxf(r.vel.length() + (gap - 2.5) * 0.8, 0.0); g.ui.hud("%d m Abstand     %d von 10 Sekunden" % [maxi(0, roundi(gap)), mini(10, int(near[0]))]); if near[0] > 4.0 and not near[1]: near[1] = true; g.say("rolf20")

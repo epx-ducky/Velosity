@@ -35,3 +35,15 @@ Jede Datei `data/story/*.json` mit `"saetze": {"id": ["Sprecher", "Text"]}` wird
 
 ## Kart
 `Kart` erbt von `Vehicle`, eigene Kollisionskästen über `boxes`, `nose`, `edge`. `KartField` rechnet Zusammenstöße. Die Rennwagen bleiben unberührt.
+
+## Fahrten (Kapitel 2 bis 6)
+
+`scripts/story/drives.gd`: je Teil eine Funktion mit der Kennung aus `ablauf.json`, sie läuft in der normalen Rennwelt (`main.tscn`). Funktexte in `data/story/fahrten.json`, Starterfeld in `data/story/fahrer.json` (Elias steht immer am Ende). Totalschaden mitten im Teil: schwarz, dann ab dem Kontrollpunkt. `talk.cut(id)` ruft dazwischen und bricht alles andere ab.
+
+Finale: gemessen wird 1,15 s lang ab dem Ruf "Gelb", ob du auf dem Gas bleibst (`k6_finale`). Mehr als 60 % der Zeit Gas: Ende 1, sonst Ende 2. Kein Hinweis, keine Auswahl.
+
+Falle in GDScript: Nach `if a: x; if b: y` gehört alles hinter dem zweiten Doppelpunkt zum inneren `if`, auch ein `else` in der nächsten Zeile.
+
+Test ohne Bild: `--headless --fixed-fps 60 res://scenes/main.tscn -- --novr --teil=k6_finale --test=story_drive --schnell [--kurz] [--ab=2300] [--lupfen]`. `--kurz` fährt nur eine Runde, `--ab` setzt alle nach vorn, `--lupfen` geht im Finale vom Gas.
+
+Stimmen: `tools/build_voices.py <Ordner mit piper-Modellen> [Kennungen]` erzeugt ohne Kennung nur, was noch fehlt.
