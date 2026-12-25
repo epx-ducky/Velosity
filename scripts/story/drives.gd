@@ -277,7 +277,7 @@ func k6_finale() -> void:
 	await until(func() -> bool: return car.gone > laps_ + last - 420.0 or car.out)
 	main.field.cars.erase(dead); dead.pilot = Callable(); dead.held = true; dead.cap = INF; dead.visible = true; dead.place(track.start + last - 12.0, line * 0.2); dead.yaw += 1.35; dead.out = true; main.wreck._trail(dead); dead.show_pose(1.0)
 	await until(func() -> bool: return car.gone > laps_ + last - 235.0 or car.out); if car.out: await never
-	mine[0] = signf(car.x - elias.x) if absf(car.x - elias.x) > 0.4 else -1.0; dead.place(track.start + last - 12.0, -mine[0] * 1.4); dead.yaw += 1.35; dead.show_pose(1.0); talk.cut("w9"); talk.music("", 0.4)
+	mine[0] = signf(car.x - elias.x) if absf(car.x - elias.x) > 0.4 else -1.0; dead.place(track.start + last - 12.0, mine[0] * 3.4); dead.yaw += 1.35; dead.show_pose(1.0); talk.cut("w9"); talk.music("", 0.4)
 	var held := 0.0; var t := 0.0
 	while t < 1.15 and not car.out: var d := get_process_delta_time(); t += d; held += d * float(car.throttle > 0.45 and car.brake < 0.25); await get_tree().process_frame
 	_over = true; on_step = Callable(); main.laps = 0
@@ -286,13 +286,14 @@ func k6_finale() -> void:
 	else: await _lifts()
 
 
-## Du bleibst auf dem Gas. Elias hat zuerst gelenkt.
+## Du bleibst auf dem Gas. Das Auto steht auf deiner Seite, Elias hat zuerst gelenkt: Er gibt dir seinen Platz und fährt nach außen.
 func _stays(last: float, from: float, side: float) -> void:
 	elias.pilot = func(c: Vehicle, _dt: float) -> void: c.throttle = 0.0; c.brake = 0.0; c.steer = clampf(-side * 0.55, -1.0, 1.0)
-	car.pilot = func(c: Vehicle, _dt: float) -> void: c.steer_to(16.0 + c.vel.length() * 0.2, side * (track.half - 1.6), minf(car.track.speed[int(car.s / track.length * track.n)] * 1.02, 60.0)) # zwei Sekunden lang führt das Auto dich durch die Lücke
+	car.pilot = func(c: Vehicle, _dt: float) -> void: c.steer_to(16.0 + c.vel.length() * 0.2, -side * 2.2, minf(car.track.speed[int(car.s / track.length * track.n)] * 1.02, 60.0)) # zwei Sekunden lang führt das Auto dich durch die Lücke
 	Vehicle.harm = 1.0; var hit := [false]; var t := 0.0; elias.broke.connect(func(_w: String, _a: Vector3, _d: float) -> void: hit[0] = true)
 	while t < 2.6 and car.gone < from + last + 40.0: t += get_process_delta_time(); await get_tree().process_frame
 	if not elias.burnt: elias._blast(26.0, 62.0, 0.9, Vector2(track.right[int(elias.s / track.length * track.n) % track.n]) * -side)
+	if "--test=story_drive" in OS.get_cmdline_user_args(): print("  Entscheidung danach: du %.1f m quer mit %.0f km/h, gerammt %s, Elias %.1f m quer, das Auto %.1f m, Schaden %.2f" % [car.x, car.vel.length() * 3.6, car.out, elias.x, side * 3.4, car.bent if "bent" in car else -1.0])
 	elias.vel *= 0.2; elias.pilot = Callable(); car.pilot = Callable(); ui.hud(""); for b: String in ["Motor", "Effekte"]: create_tween().tween_method(func(v: float) -> void: AudioServer.set_bus_volume_db(AudioServer.get_bus_index(b), v), 0.0, -26.0, 2.5)
 	await wait(_sec(3.0)); await say("w10"); await wait(_sec(2.5)); talk.say("w11"); await until(func() -> bool: return car.gone > from + track.length - 2.0 or car.out)
 	car.cap = 30.0; await wait(_sec(5.0)); await ui.dark(1.0, _sec(3.0)); CarSound.levels(); StoryBook.finish(get_tree(), {"ende": 1})
