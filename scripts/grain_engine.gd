@@ -2,7 +2,7 @@ class_name GrainEngine extends AudioStreamPlayer
 ## Motorton aus kurzen Körnern einer echten Aufnahme (tools/build_engine_d.py). Sucht laufend zufällig Körner nahe der
 ## Drehzahl, nie dasselbe kurz hintereinander, und blendet sie im Takt der Zündung über. Rechnet in einem eigenen Thread.
 
-const BANK := {"E": "res://private_audio/engine_e"}
+const FILES := {"E": "private_audio/engine_e"} ## .wav und .json, gekauft und deshalb nie im Spielpaket
 const GAIN := {"E": 0.93} ## gleich laut wie B2
 var kind: String
 var rpm := 4000.0
@@ -42,6 +42,15 @@ var _pop_end := 0
 var _pop_amp := 0.0
 
 
+## Wo der Klang liegt: im Projektordner, sonst auf der Brille im eigenen Ordner der App (tools/quest_motor_e.sh legt ihn dort ab). "" = nicht da
+static func bank(k: String) -> String:
+	var at: Array[String] = ["res://", "user://"]; if OS.has_feature("android"): at.append(OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS, false) + "/")
+	for a in at:
+		var b: String = a + FILES[k]
+		if FileAccess.file_exists(b + ".json") and (ResourceLoader.exists(b + ".wav") or FileAccess.file_exists(b + ".wav")): return b
+	return ""
+
+
 func _init(k: String) -> void:
 	kind = k; var gen := AudioStreamGenerator.new(); gen.mix_rate = 44100.0; gen.buffer_length = 0.12; stream = gen
 
@@ -70,8 +79,8 @@ func _run() -> void:
 
 
 func _read() -> void:
-	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BANK[kind] + ".json"))
-	var w: AudioStreamWAV = load(BANK[kind] + ".wav") if ResourceLoader.exists(BANK[kind] + ".wav") else AudioStreamWAV.load_from_file(BANK[kind] + ".wav", {"compress/mode": 0})
+	var at := bank(kind); var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(at + ".json"))
+	var w: AudioStreamWAV = load(at + ".wav") if ResourceLoader.exists(at + ".wav") else AudioStreamWAV.load_from_file(at + ".wav", {"compress/mode": 0})
 	assert(w.format == AudioStreamWAV.FORMAT_16_BITS, "unkomprimiert importieren"); var raw := w.data; var n := raw.size() / 2; _d.resize(n)
 	for i in n: _d[i] = raw.decode_s16(i * 2) / 32768.0
 	_g = j.grains; _follow = j.follow; _pop_at = j.pops; _cycles = int(j.cycles); _rng.randomize()

@@ -8,7 +8,8 @@ const BOARD := Vector2i(1200, 330) ## Rennanzeige über dem Halo
 const SEAT_PANEL := [Vector3(0, 0.03, -1.70), 1.95] ## Mitte vom Auge aus und Breite in Metern, im Cockpit
 const ROOM_PANEL := [Vector3(-0.52, 0.12, -2.05), 2.0] ## links vor dem Betrachter, rechts daneben steht das Auto
 const LAYER := 100 ## Zeichenreihenfolge über Cockpit und Strecke
-const HELP := [["Rechter Trigger", "Gas"], ["Linker Trigger", "Bremse"], ["Stick links oder rechts", "Lenken, andere Arten unter Pause"], ["Rechter Griff", "Hochschalten, am Ende von Gelb"], ["Linker Griff", "Runterschalten, im Stand rückwärts"], ["A", "Halten: Tempo 80 für die Box"], ["B", "Halten: zurück auf die Strecke"], ["X", "Reifen für den Stopp wählen"], ["Y", "Pause"]]
+var sound := QuestSound.new() ## belebt den Ton nach dem Absetzen der Brille
+const HELP := [["Rechter Trigger", "Gas"], ["Linker Trigger", "Bremse"], ["Stick links oder rechts", "Lenken, andere Arten unter Pause"], ["Rechter Griff (Mittelfinger)", "Hochschalten, am Ende von Gelb"], ["Linker Griff (Mittelfinger)", "Runterschalten, im Stand rückwärts"], ["B", "Halten: zurück auf die Strecke"], ["X", "Reifen für den Stopp wählen"], ["Y", "Pause"]]
 const DRS := {"a": ["ax_button", 1, "A kurz"], "b": ["by_button", 1, "B kurz"], "x": ["ax_button", 0, "X"], "rechts": ["primary_click", 1, "Rechter Stick"], "links": ["primary_click", 0, "Linker Stick"]} ## wählbarer Knopf für den Heckflügel
 const SHIFT := {"stick": "Sticks antippen", "griff": "Griffe drücken"} ## Einstellung Schalten, solange man am Lenkrad dreht
 const NEAR := 0.17 ## so nah am Griff fasst eine Hand das Lenkrad, mit gedrücktem Griff ab NEAR_GRIP
@@ -80,7 +81,7 @@ static func help() -> Array:
 
 
 func start(m: Node3D, x: OpenXRInterface) -> void:
-	main = m; xr = x; process_mode = PROCESS_MODE_ALWAYS; process_priority = 1; add_child(origin); origin.process_mode = PROCESS_MODE_ALWAYS
+	main = m; xr = x; add_child(sound); process_mode = PROCESS_MODE_ALWAYS; process_priority = 1; add_child(origin); origin.process_mode = PROCESS_MODE_ALWAYS
 	head = Camera3D.new() if fake else XRCamera3D.new(); head.near = 0.05; head.far = 9000.0; origin.add_child(head); head.current = true
 	for h: String in ["left_hand", "right_hand"]:
 		var c := XRController3D.new(); c.tracker = h; origin.add_child(c); hands.append(c); c.button_pressed.connect(press.bind(hands.size() - 1))
@@ -93,6 +94,7 @@ func start(m: Node3D, x: OpenXRInterface) -> void:
 	if xr:
 		xr.session_begun.connect(_begun); xr.pose_recentered.connect(recenter)
 		xr.session_focussed.connect(func() -> void: if not centred: centred = true; recenter())
+		xr.session_focussed.connect(sound.back)
 		xr.session_visible.connect(func() -> void: if centred and not main.menu.visible: main.menu.pause()) # Brille abgesetzt oder Meta-Menü offen
 
 
@@ -206,9 +208,9 @@ func click(up: bool) -> void: _touch(int(up), 0.85)
 func _touch(h: int, hard: float) -> void: hands[h].trigger_haptic_pulse("haptic", 0.0, minf(hard * float(BUZZ[Prefs.get_("vibration")]), 1.0), 0.05, 0.0); _pulse = 0.06
 
 
-## A und B liegen neben dem Stick. Bei Tempo müssen sie gehalten werden, sonst kostet ein Versehen das Rennen
+## B liegt neben dem Stick. Bei Tempo muss er gehalten werden, sonst kostet ein Versehen das Rennen
 func _long(delta: float) -> void:
-	for a: Array in [["ax_button", 0.35, "limiter", "A halten: Tempo 80 für die Box"], ["by_button", 0.6, "reset", "B halten: zurück auf die Strecke"]]:
+	for a: Array in [["by_button", 0.6, "reset", "B halten: zurück auf die Strecke"]]:
 		var b: String = a[0]
 		if down(b, 1):
 			if _press.get(b, -1.0) < 0.0: continue
@@ -246,7 +248,7 @@ func press(b: String, hand: int) -> void:
 		return
 	var car: Car = main.car; var way: String = Prefs.get_("vr_drs")
 	if b == DRS[way][0] and hand == DRS[way][1]:
-		if way in ["a", "b"]: # liegt auch auf Halten: ein gültiger Druck gilt nur dem Heckflügel, sonst käme bei Tempo 300 der Begrenzer dazu
+		if way == "b": # liegt auch auf Halten: ein gültiger Druck gilt nur dem Heckflügel
 			if car.flap_open or main.drs.why(car) == "": _act("drs"); _press[b] = -1.0
 		else: _act("drs")
 		return

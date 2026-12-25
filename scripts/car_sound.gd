@@ -24,6 +24,8 @@ var _hard := _player("impact_heavy", false)
 
 
 func _init() -> void:
+	if OS.has_feature("android"): print("TON Motorsounds: ", choices(), ", eigene Dateien nach ", OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS, false), "/private_audio")
+	if OS.has_feature("android") and "E" in choices() and not Prefs.get_("motor_e_neu"): Prefs.put("motor_e_neu", true); Prefs.put("motorsound", "E") # auf die Brille kopiert, also gewollt: beim ersten Mal gleich wählen
 	choice = Prefs.get_("motorsound") if Prefs.get_("motorsound") in choices() else "B2"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--motor=") and arg.substr(8) in choices(): choice = arg.substr(8)
@@ -69,8 +71,7 @@ static func levels() -> void:
 ## Wählbare Motorsounds, Namen in NAMES. E (gekaufte Sounds) gibt es nur, wenn die Dateien lokal da sind.
 static func choices() -> Array[String]:
 	var a: Array[String] = ["B2"]
-	for k: String in GrainEngine.BANK:
-		if FileAccess.file_exists(GrainEngine.BANK[k] + ".json") and ResourceLoader.exists(GrainEngine.BANK[k] + ".wav") or FileAccess.file_exists(GrainEngine.BANK[k] + ".wav"): a.append(k)
+	for k: String in GrainEngine.FILES: if GrainEngine.bank(k): a.append(k)
 	return a
 
 
