@@ -49,10 +49,11 @@ func _strip(st: SurfaceTool, s0: float, s1: float, x0: float, x1: float, c: Colo
 func begin(cars: Array[Vehicle], own: Car, n: int, seed_ := 0) -> void:
 	stop(); laps = n; player = own; rng.seed = seed_ if seed_ else randi()
 	for c in cars:
-		var p := {"box": 7, "phase": "", "t": 0.0, "need": 0.0, "stops": [], "fined": false, "warned": false, "ab": 99.0}; var start: String = Prefs.get_("startreifen")
+		var p := {"box": 7, "phase": "", "t": 0.0, "need": 0.0, "stops": [], "fined": false, "warned": false, "ab": 99.0}; var start: String = Prefs.get_("startreifen"); var wet := Tyres.suited()
 		if c is Rival:
 			var care: float = c.who.get("reifen", 0.6); p.box = cars.find(c); start = ("mittel" if rng.randf() < 0.5 else "hart") if n < 5 else "weich" if care < 0.45 else "mittel" if care < 0.85 else "hart"
-			if n >= 5: p.stops = [clampi(roundi(n * (float(Pit.D.sorten[start].dauer) * 0.85 + rng.randf_range(-0.06, 0.06))), 2, n - 1)]
+			if wet: start = wet
+			if n >= 5 and not wet: p.stops = [clampi(roundi(n * (float(Pit.D.sorten[start].dauer) * 0.85 + rng.randf_range(-0.06, 0.06))), 2, n - 1)]
 		plans[c] = p; c.tyres.fit(start, _life(c)); c.skin.compound(start)
 
 
@@ -62,7 +63,7 @@ func _life(c: Vehicle) -> float: return maxi(laps, 5) * track.length * ((0.92 + 
 func stop() -> void:
 	for c: Vehicle in plans:
 		if plans[c].phase != "": c.pilot = Callable(); c.held = false
-		c.cap = INF; c.penalty = 0.0; c.tyres.fit("mittel", INF); c.skin.compound("mittel")
+		c.cap = INF; c.penalty = 0.0; var k := Tyres.suited() if Tyres.water >= 0.05 else "mittel"; c.tyres.fit(k, INF); c.skin.compound(k)
 	for k in _crews: k.drop(); k.show_at(-1.0, 99.0)
 	if player: player.limiter = false
 	plans.clear(); _sign.visible = false
@@ -106,6 +107,7 @@ func _wants(c: Rival, p: Dictionary) -> bool:
 
 
 func _next(left: int) -> String:
+	if Tyres.suited(): return Tyres.suited()
 	for k: String in ["weich", "mittel"]: if float(left) / maxi(laps, 5) <= D.sorten[k].dauer * 0.98: return k
 	return "hart"
 

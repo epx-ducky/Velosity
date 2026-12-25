@@ -47,16 +47,16 @@ func corner_after_start(k: int) -> float: var l: Array = d.corners.map(func(c: D
 
 ## Tempoplan einer Spur. corner und brake: Können des Fahrers, 1 = Autopilot
 func plan(off := 0.0, corner := 1.0, brake := 1.0) -> PackedFloat32Array:
-	var out := PackedFloat32Array(); out.resize(n); var ds := length / n; var way := PackedVector2Array(); way.resize(n)
+	var wet := Tyres.base(); var out := PackedFloat32Array(); out.resize(n); var ds := length / n; var way := PackedVector2Array(); way.resize(n)
 	for i in n: way[i] = Vector2(pos[i].x, pos[i].z) + right[i] * (clampf(d.line[i] + off, -half + 1.35, half - 1.35) if off else d.line[i])
 	for i in n:
 		var a := way[posmod(i - 5, n)]; var b := way[i]; var c := way[(i + 5) % n]
 		var k := absf((b - a).angle_to(c - b)) / maxf((c - a).length() * 0.5, 0.1)
-		out[i] = clampf(sqrt(13.0 / maxf(k - 0.0036, 13.0 / 8100.0)) * corner, 8.0, 90.0)
+		out[i] = clampf(sqrt(13.0 * wet / maxf(k - 0.0036 * wet, 13.0 / 8100.0)) * corner, 8.0, 90.0)
 	for r in 2:
 		for q in range(n - 1, -1, -1): # rückwärts: rechtzeitig bremsen
 			var v := out[(q + 1) % n]
-			out[q] = minf(out[q], sqrt(v * v + 2.0 * ds * (14.0 + 0.003 * v * v) * brake))
+			out[q] = minf(out[q], sqrt(v * v + 2.0 * ds * (14.0 + 0.003 * v * v) * brake * wet))
 	return out
 
 

@@ -28,6 +28,7 @@ var jolt := 0.0 ## senkrechte Erschütterung in Metern
 var rush := 0.0 ## Tempogefühl: 0 im Stand, 1 bei 340 km/h, wächst nach oben hin immer schneller
 var buzz := Vector3.ZERO ## Zittern durch Tempo und Untergrund, je Achse etwa -1 bis 1
 var _buzz_t := 0.0
+var beat := 0.0 ## Uhr für das Rücklicht
 
 var _half_way := false
 var _marks: PackedFloat32Array = []
@@ -140,7 +141,7 @@ func _feedback(delta: float) -> void:
 	note_t -= delta; var v := vel.length(); var lit := gears.dots(); var blink := gears.limiting(); var off := Color.TRANSPARENT
 	var skid := 1.0 if loose else maxf(absf(yaw_rate) / max_yaw(v) - 0.85, 0.0) * 5.0 if v > 12.0 else 0.0
 	sound.update(delta, gears, throttle, v, ground, clampf(maxf(skid, (brake - 0.9) * 6.0 if v > 12.0 else 0.0), 0.0, 1.0) * float(ground == Track.ROAD))
-	skin.tail.emission_energy_multiplier = 26.0 if brake > 0.1 else 7.0
+	skin.lamp(Weather.lamp(self, beat))
 	var lamps := PackedVector4Array()
 	for q in 21:
 		var c := Dash.dot_color(q, lit, blink) if q < 15 else (Color(0.05, 0.25, 1.0) if slip else off) if q < 18 else (Dash.YELLOW if lap_bad or _shake > 0.05 else off)

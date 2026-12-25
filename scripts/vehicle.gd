@@ -56,7 +56,7 @@ func hold(v: float) -> float: return minf(hold_flat + hold_wing * v * v * lerpf(
 
 
 ## Anteil des normalen Kurventempos, der mit Schaden noch geht
-func pace(v: float) -> float: return sqrt(hold(v) / Track.grip(v))
+func pace(v: float) -> float: return sqrt(hold(v) / (Track.grip(v) * Tyres.base())) # der Tempoplan rechnet die Nässe schon ein
 
 
 func mend() -> void: wing = [0.0, 0.0, 0.0]; bent = 0.0; pull = 0.0; out = false; burnt = false; dead = false; lost = -1; worn = 0.0; out_t = 0.0; tyres.fill(Tyres.D.warm)
@@ -93,7 +93,7 @@ func step(dt: float) -> void:
 	if vel.length() > cap: throttle = 0.0; brake = maxf(brake, clampf((vel.length() - cap) * 0.25, 0.0, 0.8))
 	if out: out_t += dt; throttle = 0.0; brake = 0.45; steer = pull
 	ground = track.surface(s, x); _kick = maxf(0.0, _kick - dt)
-	var mu: float = [1.0, 0.95, 0.5, 0.42, 0.92][ground]; var roll: float = minf([0.15, 0.4, 3.0, 9.0, 0.3][ground], 2.0 + vel.length() * 0.7) + (H.schleifen_rollen if out else H.aufhaengung_rollen * bent) # langsam kommt man aus dem Kies wieder heraus
+	var mu: float = lerpf([1.0, 0.95, 0.5, 0.42, 0.92][ground], [1.0, 0.76, 0.34, 0.42, 0.84][ground], Tyres.water); var roll: float = minf([0.15, 0.4, 3.0, 9.0, 0.3][ground], 2.0 + vel.length() * 0.7) + (H.schleifen_rollen if out else H.aufhaengung_rollen * bent) # langsam kommt man aus dem Kies wieder heraus
 	var a := drive(dt, vl, mu * tyres.grip()); tyres.step(dt, v, vl * yaw_rate, a * signf(vl), loose); var want := clampf(steer + pull * float(not out), -1.0, 1.0) * max_yaw(v) * mu * signf(vl) * (1.0 - 0.2 * brake)
 	if not loose and _kick > 0.0 and absf(vs) > P.schraeglauf_grenze * v and vel.length() > 6.0: loose = true
 	if loose: # Räder rutschen: Bremswirkung gegen die Bewegung, Drehung läuft aus, Gegenlenken hilft

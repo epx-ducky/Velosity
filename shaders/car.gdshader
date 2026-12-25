@@ -25,6 +25,7 @@ uniform vec3 sky_top = vec3(0.35, 0.48, 0.7);
 uniform vec3 sky_hor = vec3(1.0, 0.8, 0.6);
 uniform float plain = 0.0; // Gegner: ohne die 07 der Lackierung, sie tragen eigene Startnummern
 uniform vec3 band = vec3(0.75, 0.42, 0.01); // Farbe der Reifensorte
+uniform float tread = 0.0; // Rillen: 0 Slick, 1 Intermediate, 2 Regenreifen
 uniform float blur = 0.0; // Drehunschärfe der Räder
 uniform vec4 along = vec4(0.0); // Streckenmeter, Querabstand, Mastabstand, Lampenhöhe
 varying vec3 lp;
@@ -79,6 +80,11 @@ vec2 pattern(vec3 p, float w) {
 
 vec3 bump(vec3 n, vec3 g) { return normalize(n - (g - n * dot(g, n))); }
 
+float grooves(float x, float an, float kind_, float smear) { // Profil: Längsrillen und schräge Rillen, in Fahrt verwischt
+	float ax = abs(x); float rib = kind_ > 1.5 ? smoothstep(0.007, 0.004, abs(ax - 0.045)) + smoothstep(0.007, 0.004, abs(ax - 0.110)) : smoothstep(0.005, 0.003, abs(ax - 0.07)); float q = fract(an * (kind_ > 1.5 ? 34.0 : 46.0) + ax * 5.0) - 0.5; float cut = smoothstep(0.17, 0.12, abs(q)) * smoothstep(0.012, 0.03, ax) * smoothstep(0.186, 0.17, ax) * (kind_ > 1.5 ? 1.0 : 0.8);
+	return clamp(rib + mix(cut, 0.28, smear), 0.0, 1.0);
+}
+
 void fragment() {
 	vec3 n = normalize(ln); vec3 c = COLOR.rgb; float ao = COLOR.a; float rough = 0.5; float metal = 0.0; float coat = 0.0; float spec = 0.5; float px = length(fwidth(lp)); vec3 emi = vec3(0.0);
 	vec3 a = abs(n); vec2 uv = a.y > max(a.x, a.z) ? lp.xz : (a.x > a.z ? lp.zy : lp.xy);
@@ -115,6 +121,7 @@ void fragment() {
 		} else {
 			/* im Stand körnig, in Fahrt längs verwischt */ float gr = mix(texture(detail, vec2(lp.x * 9.0, an * 20.0)).a * 0.5 + texture(detail, vec2(lp.x * 11.0, an * 25.0)).b, texture(detail, vec2(lp.x * 9.0, an * 6.0)).a * 0.5 + texture(detail, vec2(lp.x * 11.0, an * 1.5)).b, blur); float ed = smoothstep(0.55, 1.0, abs(lp.x) / 0.19);
 			c = vec3(0.030) * (0.55 + 0.7 * gr) * mix(1.0, 1.5, ed); rough = mix(0.58, 0.85, ed) + gr * 0.08; n = bump(n, vec3(gr - 0.5, 0.0, 0.0) * 0.25);
+			if (tread > 0.5) c *= 1.0 - 0.85 * grooves(lp.x, an, tread, blur);
 		}
 		spec = 0.35;
 	} else if (kind == HELMET) {
@@ -134,8 +141,14 @@ void fragment() {
 	} else if (kind == HUB) { c = mix(base, vec3(0.02), 0.5); metal = 0.7; rough = 0.35; coat = 0.8; float r = length(lp.yz); c = mix(c, accent, smoothstep(0.002, 0.0, abs(r - 0.19) - 0.006));
 	} else if (kind == RUBBER) { rough = 0.75; spec = 0.35; n = bump(n, vec3(h21(floor(uv * 1500.0)) - 0.5) * 0.2 * clamp(1.0 - px * 900.0, 0.0, 1.0));
 	} else { rough = 0.34; coat = 0.5; c = max(c, vec3(0.014)); if (tinted > 0.5) { c = tint; coat = 1.0; } emi = c * 0.05 * smoothstep(0.25, 0.5, max(c.r, max(c.g, c.b))); /* Knöpfe leuchten schwach */ n = normalize(n + (vec3(h31(floor(lp * 700.0)), h31(floor(lp * 700.0) + 3.0), h31(floor(lp * 700.0) + 9.0)) - 0.5) * 0.03 * clamp(1.0 - px * 500.0, 0.0, 1.0)); }
+	vec3 pearl = vec3(0.0);
+	if (wet_level > 0.01 && (kind == PAINT || kind == CARBON || kind == HELMET || kind == VISOR || kind == MATT)) { // Regen auf dem Auto
+		float f = clamp(1.0 - px * 170.0, 0.0, 1.0); if (f > 0.0) { pearl = beads(uv * 95.0) * f; vec3 g = a.y > max(a.x, a.z) ? vec3(pearl.x, 0.0, pearl.y) : (a.x > a.z ? vec3(0.0, pearl.y, pearl.x) : vec3(pearl.xy, 0.0)); n = normalize(n + g * 0.9); }
+		coat = max(coat, 0.55 * wet_level); rough = mix(rough, 0.16, pearl.z); c *= 1.0 - 0.18 * wet_level;
+	}
+	if (kind == TYRE && wet_level > 0.01) { rough = mix(rough, 0.30, wet_level); c *= 0.8; spec = 0.5; }
 	vec3 nw = normalize(mat3(MODEL_MATRIX) * n); vec3 v = normalize(CAMERA_POSITION_WORLD - wpos); 
-	vec3 smooth_n = normalize(mix(nw, normalize(wn), kind == PAINT || kind == HELMET ? 0.93 : 0.4)); if (!FRONT_FACING) { nw = -nw; smooth_n = -smooth_n; }
+	vec3 smooth_n = normalize(mix(nw, normalize(wn), (kind == PAINT || kind == HELMET ? 0.93 : 0.4) * (1.0 - pearl.z))); if (!FRONT_FACING) { nw = -nw; smooth_n = -smooth_n; }
 	float occ = clamp(ao * 1.6, 0.0, 1.0); float nv = clamp(dot(smooth_n, v), 0.0, 1.0); float fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
 	vec3 rc = surround(reflect(-v, smooth_n), 0.004); vec3 f0 = mix(vec3(0.04 * spec * 2.0), c, metal); vec3 f = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 5.0) * (1.0 - 0.85 * coat * sunlit); // am Tag spiegelt flach gesehen nur der Klarlack
 	vec3 rb = surround(reflect(-v, nw), rough * rough);

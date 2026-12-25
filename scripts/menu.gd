@@ -7,6 +7,7 @@ signal leave ## zurück ins Hauptmenü
 signal restart
 signal other_track ## gewählte Strecke laden
 signal level_changed
+signal weather_changed(kind: String)
 signal keys_changed
 signal look_changed ## Grafik oder Lautstärke geändert
 
@@ -144,7 +145,7 @@ func _draw_wipe() -> void:
 func home() -> void:
 	at_home = true; shot = "start"; driver = -1; _open("", "Vollgas durch die Nacht", Callable(), 268.0)
 	_go("Rennen", "Runden, Gegner und Strecke wählen, dann ab in die Startaufstellung", race, true).grab_focus()
-	_go("Freies Fahren", "Allein auf der Strecke, ohne Rundenziel", _start.bind("frei"), true)
+	_go("Freies Fahren", "Allein auf der Strecke, ohne Rundenziel. Wetter: %s, einstellen unter Rennen" % Weather.D[Weather.kind].name, _start.bind("frei"), true)
 	_go("Garage", ("%d Upgrades frei: " % Tuning.points() if Tuning.points() > 1 and not Tuning.unlimited else "") + "Auto gestalten, tunen und Werte ansehen", _garage, true)
 	_go("Einstellungen", _about(), settings, true)
 	_go("Beenden", "Spiel schließen", func() -> void: get_tree().quit(), true); _version()
@@ -176,9 +177,22 @@ func race() -> void:
 	_pick("Runden", ("%.1f Kilometer je Runde" % (tr.laenge / 1000.0)).replace(".", ","), {3: "3 Runden", 5: "5 Runden", 10: "10 Runden"}, int(Prefs.get_("runden")), func(v: int) -> void: Prefs.put("runden", float(v))).grab_focus()
 	_pick("Gegnerstärke", "Wie schnell und wie sicher die sieben Gegner fahren", LEVELS, Prefs.get_("gegner_staerke"), func(v: String) -> void: Prefs.put("gegner_staerke", v); level_changed.emit())
 	_go("Strecke", "Strecke wählen, gewählt ist " + tr.name, tracks); _go("Starterliste", "Wer mitfährt und wie", starters)
-	_onoff("Aufwärmrunde", "Eine Runde hinter dem Feld: Schlangenlinien und Bremsen wärmen die Reifen vor", "aufwaermrunde"); _pick("Startreifen", "Weich hat mehr Halt, ist aber schneller abgefahren. Bei 5 und 10 Runden lohnt sich ein Stopp", {"weich": "Weich", "mittel": "Mittel", "hart": "Hart"}, Prefs.get_("startreifen"), func(v: String) -> void: Prefs.put("startreifen", v))
+	_onoff("Aufwärmrunde", "Eine Runde hinter dem Feld: Schlangenlinien und Bremsen wärmen die Reifen vor", "aufwaermrunde"); var tyre := _pick("Startreifen", _tyre_hint(), {"weich": "Weich", "mittel": "Mittel", "hart": "Hart", "inter": "Intermediate", "regen": "Regen"}, Prefs.get_("startreifen"), func(v: String) -> void: Prefs.put("startreifen", v))
+	var names := {}; for k: String in Weather.D: names[k] = Weather.D[k].name
+	var sky: MenuRow = _pick("Wetter", Weather.D[Weather.kind].text, names, Weather.kind, func(v: String) -> void: _weather(v, tyre)); _list.move_child(sky, 3); sky.name = "wetter"
 	_gap(6.0); _go("Rennen starten", "%s, du startest von Platz 8" % tr.name, _start.bind("rennen"), true).lead = true
 	var c := _card(tr); c.disabled = true; c.position = Vector2(_screen().x - 96 - 338, 90); _side.add_child(c)
+
+
+## Wetter sofort zeigen, passende Reifen mit einstellen
+func _weather(v: String, tyre: MenuRow) -> void:
+	Prefs.put("wetter", v); weather_changed.emit(v); var fit := Tyres.suited(); var now: String = Prefs.get_("startreifen")
+	if fit: Prefs.put("startreifen", fit)
+	elif Tyres.rainy(now): Prefs.put("startreifen", "mittel")
+	tyre.at = ["weich", "mittel", "hart", "inter", "regen"].find(Prefs.get_("startreifen")); tyre.hint = _tyre_hint(); tyre.queue_redraw(); var row := _list.get_node("wetter") as MenuRow; row.hint = Weather.D[v].text; _hint.text = row.hint
+
+
+func _tyre_hint() -> String: return "Weich hat mehr Halt, ist aber schneller abgefahren. Bei 5 und 10 Runden lohnt sich ein Stopp" if Tyres.suited() == "" else "Slicks rutschen im Nassen. Hier passt: %s" % Pit.D.sorten[Tyres.suited()].name
 
 
 func _card(d: Dictionary) -> TrackCard: var c := TrackCard.new(); c.info = d; c.best = (Prefs.get_("bestzeiten") as Dictionary).get(d.id, 0.0); c.chosen = d.id == TrackInfo.find(Prefs.get_("strecke")).id; return c

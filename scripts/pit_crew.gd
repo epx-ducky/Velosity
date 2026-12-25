@@ -35,7 +35,7 @@ func _ready() -> void: set_process(CarSkin.quest); show_at(-1.0, 99.0) # Knochen
 
 ## Räder zum Tragen: Kopien der Autoräder, die neuen in der Farbe der neuen Sorte
 func take(c: Vehicle, wheels: Array[Node3D], kind: String) -> void:
-	drop(); var band: Array = Pit.D.sorten[kind].farbe; var rubber: ShaderMaterial = c.skin.tyre.duplicate(); rubber.set_shader_parameter("band", Vector3(band[0], band[1], band[2])); rubber.set_shader_parameter("blur", 0.0)
+	drop(); var band: Array = Pit.D.sorten[kind].farbe; var rubber: ShaderMaterial = c.skin.tyre.duplicate(); rubber.set_shader_parameter("band", Vector3(band[0], band[1], band[2])); rubber.set_shader_parameter("blur", 0.0); rubber.set_shader_parameter("tread", float(Pit.D.sorten[kind].get("profil", 0)))
 	var worn: ShaderMaterial = c.skin.tyre.duplicate()
 	for q in 4:
 		for k in 2:

@@ -266,7 +266,7 @@ func _beside(p: Vector3, b: Basis, angle: float, far: float) -> Transform3D:
 
 
 ## ersetzt im Hauptmenü die Kamerafahrt des Bildschirms
-func _stage(_delta: float) -> void: main.world.follow(main.car.global_position)
+func _stage(delta: float) -> void: main.world.follow(main.car.global_position); main.weather.advance(delta, head.global_transform, false)
 
 
 ## Stick als Steuerkreuz mit Wiederholung

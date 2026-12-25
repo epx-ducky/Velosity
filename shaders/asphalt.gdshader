@@ -1,4 +1,5 @@
 shader_type spatial;
+#define PAVED
 #define NSCALE 0.4
 #define LAMPS
 #include "ground_head.gdshaderinc"
@@ -7,14 +8,15 @@ shader_type spatial;
 // Lichtstraßen der Masten: je Seite der Mast, in dessen Richtung der Blick gespiegelt wird
 float lamps(vec2 uv, vec3 v, float r, float fw) {
 	if (lamp_row.w <= 0.0) return 0.0;
+	r = max(r, 0.19 * step(0.01, wet_level)); // sonst werden aus den Lampen in Pfützen harte weiße Flecken
 	vec2 a = dFdx(wp.xz); vec2 b = dFdy(wp.xz); float da = dFdx(uv.x); float db = dFdy(uv.x); vec2 g = vec2(da * b.y - db * a.y, a.x * db - b.x * da) * sign(a.x * b.y - a.y * b.x);
 	g = normalize(g + vec2(1e-9, 0.0)); vec2 f = vec2(g.y, -g.x); /* rechts und vorn */ float s = 1.0 - uv.y; float vx = dot(v.xz, g); float vs = dot(v.xz, f); float hit = s - vs / max(v.y, 0.03) * lamp_row.y; float o = 0.0; float al = r * r; float a2 = al * al;
 	for (int k = 0; k < 2; k++) {
 		float sg = k == 0 ? -1.0 : 1.0; float q = float(k) * lamp_row.x * 0.5; float cell = (hit - q) / lamp_row.x + 0.5; float sl = (floor(cell) * lamp_row.x) + q; float soft = smoothstep(0.5, 0.22, abs(fract(cell) - 0.5)); vec3 l = vec3(sg * lamp_row.z - uv.x, lamp_row.y, sl - s); float d = length(l); l /= d;
 		vec3 h = normalize(l + vec3(vx, v.y, vs)); float x = h.y * h.y * (a2 - 1.0) + 1.0; float fr = 0.04 + 0.96 * pow(1.0 - max(dot(h, l), 0.0), 5.0);
-		o += min(a2 / (PI * x * x) * fr * 0.25 / max(max(v.y, 0.12), l.y), 6.0) * l.y * smoothstep(150.0, 60.0, d) * soft;
+		o += min(a2 / (PI * x * x) * fr * 0.25 / max(max(v.y, 0.12), l.y), 6.0) * l.y * smoothstep(mix(150.0, 420.0, wet_level), mix(60.0, 160.0, wet_level), d) * soft;
 	}
-	return min(o * lamp_row.w, 2.5) * clamp(fw * 1.2, 0.0, 1.0);
+	o *= lamp_row.w * (1.0 + 0.4 * wet_level); return mix(min(o, 2.5), 0.75 * o / (o + 0.75), smoothstep(0.0, 0.3, wet_level)) * clamp(fw * 1.2, 0.0, 1.0);
 }
 #endif
 
