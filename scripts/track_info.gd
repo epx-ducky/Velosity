@@ -22,7 +22,7 @@ static func find(id: String) -> Dictionary:
 static func chosen() -> Dictionary:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--strecke="): for d in all(): if d.id == a.get_slice("=", 1): return d
-	return find(Prefs.get_("strecke"))
+	StoryBook.from_args(); return find(StoryBook.now.strecke if StoryBook.driving() else Prefs.get_("strecke"))
 
 
 ## Eckpunkte mit Radius zu einem Linienzug, y zeigt im Bild nach unten (Norden oben)

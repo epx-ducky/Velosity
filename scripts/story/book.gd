@@ -3,6 +3,7 @@ class_name StoryBook extends RefCounted
 ## Direkt starten: -- --teil=k2_nacht
 
 const SCENES := {"kart": "res://scenes/story.tscn", "szene": "res://scenes/story_scene.tscn", "fahrt": "res://scenes/main.tscn"}
+const TITLES := {1: "Spatz", 2: "Die Gurke", 3: "Zwei Klopfer", 4: "Ein Platz", 5: "Ganz oben", 6: "Windschatten"}
 static var now := {} ## laufender Teil, {} = keine Story
 static var _parts: Array = []
 
@@ -31,8 +32,9 @@ static func after(id: String) -> Dictionary:
 
 
 static func begin(tree: SceneTree, id := "") -> void:
-	if id == "": StorySave.clear(); id = parts()[0].id
-	now = part(id); StorySave.put("punkt", id); tree.paused = false; tree.change_scene_to_file(SCENES[now.art])
+	if id == "": var far: int = StorySave.get_("kapitel", 1); StorySave.clear(); StorySave.put("kapitel", far); id = parts()[0].id
+	now = part(id); StorySave.put("punkt", id); if now.kapitel < 7: StorySave.put("kapitel", maxi(now.kapitel, int(StorySave.get_("kapitel", 1))))
+	tree.paused = false; tree.change_scene_to_file(SCENES[now.art])
 
 
 ## Teil geschafft: Ergebnis merken und weiter. Gibt false zurück, wenn die Geschichte zu Ende ist.
@@ -47,3 +49,21 @@ static func again(tree: SceneTree) -> void: tree.paused = false; tree.change_sce
 
 
 static func leave(tree: SceneTree) -> void: now = {}; tree.paused = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; tree.change_scene_to_file(SCENES.fahrt)
+
+
+## Starterfeld: in der Story eigene Namen und Farben, Elias am Ende
+static func drivers() -> Dictionary: return Prefs.data("story/fahrer" if now.get("art") == "fahrt" else Wagen.D.fahrer)
+
+
+## Aktuell als Fahrt unterwegs?
+static func driving() -> bool: return now.get("art") == "fahrt"
+
+
+## Erster Teil jedes schon erreichten Kapitels
+static func reached() -> Array:
+	var out := []
+	for k in range(2, int(StorySave.get_("kapitel", 1)) + 1): out.append(parts().filter(func(p: Dictionary) -> bool: return p.kapitel == k)[0])
+	return out
+
+
+static func teaser() -> String: var p := part(str(StorySave.get_("punkt", ""))); return "Windschatten: vom Kart bis in die Formel 1" if p.is_empty() else "Weiter mit: " + str(p.name)

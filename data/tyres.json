@@ -1,5 +1,6 @@
 {
  "hinweis": "Reifentemperatur je Rad in Grad. halt: [Temperatur, Anteil des Halts], dazwischen gerade. kurve, bremse_vorn, bremse_hinten, antrieb, rutschen, rollen: Erwärmung in Grad je Sekunde bei 180 km/h und vollem Halt. kuehlen: Anteil je Sekunde zur Luft hin.",
+ "nass": {"hinweis": "Anteil des Halts auf nasser Strecke", "regen": 0.86, "glatt": 0.68},
  "luft": 25.0,
  "kalt": 60.0,
  "warm": 98.0,

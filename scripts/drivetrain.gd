@@ -1,5 +1,5 @@
 class_name Drivetrain extends RefCounted
-## Motor und Getriebe: Drehmomentkurve, acht Gänge, Begrenzer, Schaltpunkte. Werte: data/drivetrain.json, für Unreal: export/unreal/tuning/drivetrain.json
+## Motor und Getriebe: Drehmomentkurve, Gänge, Begrenzer, Schaltpunkte. Werte setzt Wagen.waehle(), Formel 1: data/drivetrain.json, für Unreal: export/unreal/tuning/drivetrain.json
 
 signal shifted(up: bool)
 signal denied
@@ -27,7 +27,7 @@ static func use(d: Dictionary) -> void:
 	TORQUE = D.drehmoment.map(func(p: Array) -> Vector2: return Vector2(p[0], p[1])); _peak = 0.0; yellow = []; red = []
 
 
-var gear := 1 ## -1 rückwärts, 1 bis 8
+var gear := 1 ## -1 rückwärts, 1 bis TOP
 var rpm := IDLE ## angezeigte Drehzahl
 var auto := false
 var cut := 0.0
@@ -41,12 +41,13 @@ var lo: Array[float] ## yellow und red dieses Autos
 var hi: Array[float]
 var _hot := 0.0
 var _gas := 0.0
-static var yellow: Array[float] = [] ## Drehzahl des ersten gelben Punkts (6) je Gang, Gang 8 ohne
+static var yellow: Array[float] = [] ## Drehzahl des ersten gelben Punkts (6) je Gang, der letzte ohne
 static var red: Array[float] = [] ## Drehzahl des ersten roten Punkts (11): zu spät
 static var _peak := 0.0
 
 
 func _init() -> void:
+	if GEARS.is_empty(): Wagen.waehle(Wagen.id)
 	if yellow.is_empty(): var p := _plan(); yellow = p[0]; red = p[1]
 	lo = yellow; hi = red
 
@@ -99,6 +100,12 @@ func dots() -> int:
 	if rpm < from: return 0
 	if rpm < y: return 1 + int((rpm - from) / (y - from) * 5.0)
 	return 6 + int((rpm - y) / (r - y) * 5.0) if rpm < r else mini(15, 11 + int((rpm - r) / (LIMIT - 30.0 - r) * 5.0))
+
+
+## passender Gang für ein Tempo, zum Einsetzen mitten in der Fahrt
+func pick(v: float) -> void:
+	gear = 1; while gear < TOP and at_revs(v, gear) > LIMIT * 0.86: gear += 1
+	rpm = maxf(at_revs(v, gear), IDLE)
 
 
 func limiting() -> bool: return _hot > 0.0 and gear in range(1, TOP)

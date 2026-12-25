@@ -34,6 +34,12 @@ Abgerufen am 24.12.2026, bearbeitet mit `tools/build_audio.py` (geschnitten, auf
 | `x_klappern.wav` | [Freesound 421154](https://freesound.org/s/421154/), [852144](https://freesound.org/s/852144/) | GiocoSound, studiogreenhill | CC0 |
 | `x_abblasen.wav`, `x_regen.wav`, `x_wischer.wav` | [Freesound 801435](https://freesound.org/s/801435/), [344460](https://freesound.org/s/344460/), [797982](https://freesound.org/s/797982/) | okpato123, eRobb4, Rae_chuuu | CC0 |
 | `wind_loop`, `kerb_loop`, `crackle`, `explosion`, `x_getriebe` | selbst erzeugt | | |
+| `story/*.ogg`, Männerstimmen (Computerstimme) | [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice), gesprochen mit piper | Thorsten Müller | CC0 |
+| `story/*.ogg`, Frauen- und Kinderstimmen (Computerstimme) | [dataset-voice-kerstin](https://github.com/rhasspy/dataset-voice-kerstin), gesprochen mit piper | Kerstin | CC0 |
+| `story/`: Musik, Summen, Regen, Klopfen, Kartmotor | selbst erzeugt | | |
+| `story/`: Ratsche, Ablegen, Metall, Wischen, Schritt, Knopf, Pedal, Werkstatt | selbst erzeugt (`tools/build_story_sounds.py`) | | |
+
+Die Menschen in `assets/generated/menschen` baut `tools/menschen.py` aus Körper-, Gesichts- und Kleidungsdaten von [MakeHuman](https://www.makehumancommunity.org) (CC0), Rennanzüge und Beschriftung sind selbst erzeugt. Orte in `assets/generated/orte`: `tools/orte.py`.
 
 Alles in `assets/generated` erzeugen die Skripte `tools/build_*.py` selbst: Strecke, Auto, Bäume, Zuschauer, Werbung, Motorsound. Alle Namen, Marken und Designs sind erfunden.
 

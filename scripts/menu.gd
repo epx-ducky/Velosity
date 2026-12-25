@@ -144,6 +144,7 @@ func _draw_wipe() -> void:
 func home() -> void:
 	at_home = true; shot = "start"; driver = -1; _open("", "Vollgas durch die Nacht", Callable(), 268.0)
 	_go("Rennen", "Runden, Gegner und Strecke wählen, dann ab in die Startaufstellung", race, true).grab_focus()
+	_go("Story", StoryBook.teaser(), story, true)
 	_go("Freies Fahren", "Allein auf der Strecke, ohne Rundenziel", _start.bind("frei"), true)
 	_go("Garage", ("%d Upgrades frei: " % Tuning.points() if Tuning.points() > 1 and not Tuning.unlimited else "") + "Auto gestalten, tunen und Werte ansehen", _garage, true)
 	_go("Einstellungen", _about(), settings, true)
@@ -179,6 +180,20 @@ func race() -> void:
 	_onoff("Aufwärmrunde", "Eine Runde hinter dem Feld: Schlangenlinien und Bremsen wärmen die Reifen vor", "aufwaermrunde"); _pick("Startreifen", "Weich hat mehr Halt, ist aber schneller abgefahren. Bei 5 und 10 Runden lohnt sich ein Stopp", {"weich": "Weich", "mittel": "Mittel", "hart": "Hart"}, Prefs.get_("startreifen"), func(v: String) -> void: Prefs.put("startreifen", v))
 	_gap(6.0); _go("Rennen starten", "%s, du startest von Platz 8" % tr.name, _start.bind("rennen"), true).lead = true
 	var c := _card(tr); c.disabled = true; c.position = Vector2(_screen().x - 96 - 338, 90); _side.add_child(c)
+
+
+## Story: weiterspielen, neu anfangen, ein erreichtes Kapitel wählen, die letzte Nachricht
+func story() -> void:
+	shot = "seite"; _open("Windschatten", "Die Geschichte von Spatz und Elias", home, 224.0); var at := StoryBook.part(str(StorySave.get_("punkt", ""))); var first: MenuRow
+	if at: first = _go("Weiterspielen", "Kapitel %d: %s" % [at.kapitel, at.name] if at.kapitel < 7 else str(at.name), StoryBook.begin.bind(get_tree(), at.id), true)
+	var fresh := _go("Von vorn beginnen", "Kapitel 1, ein Abend im August" + (". Der alte Spielstand wird überschrieben" if at else ""), StoryBook.begin.bind(get_tree()), true); if not first: first = fresh
+	if StorySave.get_("durchgespielt", false): first = _go("1 neue Nachricht" if StorySave.get_("ende") == 1 else "Nachricht nicht zugestellt", "Von Elias, kurz vor dem Start" if StorySave.get_("ende") == 1 else "An Elias", _message, true)
+	for p: Dictionary in StoryBook.reached(): _go("Kapitel %d" % p.kapitel, StoryBook.TITLES[p.kapitel], StoryBook.begin.bind(get_tree(), p.id))
+	first.grab_focus()
+
+
+func _message() -> void:
+	var id := "nachricht%d" % int(StorySave.get_("ende", 1)); _hint.text = StoryTalk.text(id); var p := AudioStreamPlayer.new(); p.stream = StoryTalk.sound(id if id == "nachricht1" else "klopfen"); add_child(p); p.play(); p.finished.connect(p.queue_free)
 
 
 func _card(d: Dictionary) -> TrackCard: var c := TrackCard.new(); c.info = d; c.best = (Prefs.get_("bestzeiten") as Dictionary).get(d.id, 0.0); c.chosen = d.id == TrackInfo.find(Prefs.get_("strecke")).id; return c
@@ -238,6 +253,10 @@ func settings() -> void:
 func pause() -> void:
 	at_home = false; _open("Pause", vr.speed() if vr else "", close, 224.0)
 	_go("Weiterfahren", "Zurück ins Auto", close, true).grab_focus()
+	if StoryBook.now:
+		_go("Ab dem letzten Kontrollpunkt", str(StoryBook.now.name), func() -> void: StoryBook.again(get_tree()), true); _go("Einstellungen", _about(), settings, true); _go("Story verlassen", "Der Kontrollpunkt bleibt gespeichert", func() -> void: StoryBook.leave(get_tree()), true, "back")
+		if vr: _go("Sitz zentrieren", "Geradeaus schauen, dann bestätigen", func() -> void: vr.recenter(); close())
+		return
 	_go("Neustart", "Alle zurück in die Startaufstellung", func() -> void: _cut(func() -> void: close(); restart.emit(); _page.visible = false), true)
 	_go("Einstellungen", _about(), settings, true)
 	_go("Hauptmenü", "Die laufende Fahrt wird beendet", func() -> void: _cut(func() -> void: leave.emit(); home()), true, "back")

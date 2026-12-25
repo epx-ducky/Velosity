@@ -4,10 +4,19 @@
  "modell": {"auto": "gt3", "quest": "gt3_quest", "gegner": "gt3_quest", "gegner_quest": "gt3_gegner_quest"},
  "lack": {"bild": "gt3_lack", "relief": "gt3_lack_n", "logos": "gt3_lack_logos", "enden": 1},
  "lack_alt": {"bild": "gt3_alt", "relief": "gt3_alt_n", "logos": "gt3_alt_logos", "enden": 1},
+ "lack_gegner": {"bild": "gt3_gegner", "relief": "gt3_gegner_n", "logos": "gt3_gegner_logos", "enden": 1},
+ "nur_innen": ["scheibe", "scheiben_rest", "banner", "warnleuchte", "wischer"],
+ "innenraum": [[-0.72, 0.16, -0.62], [1.44, 0.98, 1.70]],
+ "helm": [-0.36, 1.01, 0.46],
+ "innenlicht": 0.10,
+ "rauch_ort": [0, 0.90, -1.25],
+ "wischer": {"ruhe": [1, 0, 0], "innen": 0.05, "aussen": 0.50, "winkel": 2.3},
+ "ruecklichter": [[-0.62, 0.74, 2.28], [0.62, 0.74, 2.28], [0, 0.22, 2.36]],
+ "scheinwerfer": [[-0.66, 0.60, -2.20], [0.66, 0.60, -2.20]],
  "auge": [-0.36, 1.015, 0.45],
  "helmkamera": [-0.36, 1.55, 0.95],
  "anzeige": {"art": "gt3", "am": "body", "ort": [-0.36, 0.8857, -0.3222], "drehung": -0.20, "groesse": [0.210, 0.11375]},
- "fahren": {"halt": 14.5, "abtrieb": 0.00125, "hoechstens": 26.0, "bremse": 15.5, "bremse_tempo": 0.0014, "antritt": 8.5, "luft": 0.00059, "wendekreis": 7.5, "plan": [11.2, 0.00095, 80.0, 12.0, 0.0010]},
+ "fahren": {"halt": 14.5, "abtrieb": 0.00125, "hoechstens": 26.0, "bremse": 15.5, "bremse_tempo": 0.0014, "antritt": 8.5, "luft": 0.00059, "wendekreis": 7.5, "waerme": 1.25, "wanken": 1.0, "plan": [11.2, 0.00095, 80.0, 12.0, 0.0010]},
  "antrieb": {
   "hinweis": "V8 vorn, etwa 540 PS bei 1370 kg mit Fahrer, sechs Gänge, Begrenzer bei 8100. Einheiten wie in drivetrain.json.",
   "leistung_w_kg": 293.0,
@@ -44,5 +53,5 @@
   {"id": "lack", "name": "Lack", "fehlt": {}, "zeigt": ["banner", "brett_neu"], "versteckt": ["flicken", "riss", "zettel", "brett_alt"]},
   {"id": "gewicht", "name": "Gewicht", "fehlt": {"kraft": 0.95, "halt": 0.98, "bremse": 0.97, "antritt": 0.96, "schalten": 1.5}, "zeigt": ["innen_neu"], "versteckt": ["innen_alt"]}
  ],
- "fahrer": "fahrer_gt3"
+ "fahrer": "fahrer_klassen"
 }

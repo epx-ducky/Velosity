@@ -36,16 +36,16 @@ static func hold(t: float) -> float:
 func grip() -> float:
 	var g := 0.0
 	for i in 4: g += hold(heat[i]) * left(wear[i])
-	return g * 0.25 * float(Pit.D.sorten[kind].halt)
+	return g * 0.25 * float(Pit.D.sorten[kind].halt) * (lerpf(1.0, D.nass.regen if kind == "regen" else D.nass.glatt, Vehicle.nass) if Vehicle.nass > 0.0 else 1.0)
 
 
 ## Heißer Gummi nimmt weniger Wärme auf, dadurch pendelt sich die Temperatur ein.
 ## lat: Querbeschleunigung (plus = Rechtskurve), a: Antrieb oder Bremse, beides in m/s²
 func step(dt: float, v: float, lat: float, a: float, slide: bool) -> void:
-	var most := Track.grip(v) * firm; var work := v / 50.0; var u := clampf(lat / most, -1.2, 1.2); var push: float = (maxf(a, 0.0) / (Drivetrain.TRACTION * bite)) ** 2; var stop := minf(maxf(-a, 0.0) / (18.0 + 0.004 * v * v), 1.0) ** 2
+	var most := Track.grip(v) * firm; var load_ := minf(17.0 + 0.0046 * v * v, 47.0) * firm; var work := v / 50.0 * Wagen.waerme; var u := clampf(lat / most, -1.2, 1.2); var push: float = (maxf(a, 0.0) / (Drivetrain.TRACTION * bite)) ** 2; var stop := minf(maxf(-a, 0.0) / (Wagen.bremse + Wagen.bremse_v * v * v), 1.0) ** 2
 	for i in 4:
 		var outer := 0.5 + 0.35 * u * (1.0 if i % 2 == 0 else -1.0)
-		var q: float = D.rollen + D.kurve * u * u * most / 20.0 * outer * 2.0 + (D.bremse_vorn * stop if i < 2 else D.bremse_hinten * stop + D.antrieb * push) + (D.rutschen if slide else 0.0)
+		var q: float = D.rollen + D.kurve * u * u * load_ / 20.0 * outer * 2.0 + (D.bremse_vorn * stop if i < 2 else D.bremse_hinten * stop + D.antrieb * push) + (D.rutschen if slide else 0.0)
 		wear[i] += (0.55 + 0.45 * minf(q / D.arbeit, 3.0)) * v * dt / _span
 		heat[i] += (q * work * clampf(remap(heat[i], 60.0, 130.0, 1.5, 0.35), 0.35, 1.5) - (heat[i] - D.luft) * D.kuehlen * (0.3 + v / 60.0)) * dt
 

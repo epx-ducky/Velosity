@@ -3,7 +3,7 @@ class_name StoryUi extends Control
 
 signal chosen(i: int)
 
-const WHO := {"Rolf": Color(0.98, 0.76, 0.42), "Mila": Color(0.55, 0.86, 0.72), "Jojo": Color(0.56, 0.76, 1.0), "Elias": Color(1.0, 0.52, 0.40), "Ruth": Color(0.88, 0.70, 0.95)}
+const WHO := {"Rolf": Color(0.98, 0.76, 0.42), "Mila": Color(0.55, 0.86, 0.72), "Jojo": Color(0.56, 0.76, 1.0), "Elias": Color(1.0, 0.52, 0.40), "Ruth": Color(0.88, 0.70, 0.95), "Nora": Color(1.0, 0.80, 0.30), "Reuss": Color(0.60, 0.80, 0.95)}
 var vr := false
 var open := false ## Antworten stehen offen
 var darkness := 1.0 ## 1 = schwarz
@@ -71,7 +71,8 @@ func _draw() -> void:
 	if _count: Look.write(self, Look.bold, _count, Rect2(0, z.y * 0.24, z.x, 180), 170, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	if _goal:
 		var w := Look.semi.get_string_size(_goal, HORIZONTAL_ALIGNMENT_LEFT, -1, 31).x; var r := Rect2((z.x - w) * 0.5 - 40, 34, w + 80, 56); Look.slab(self, r, Color(Look.INK, 0.72)); Look.write(self, Look.semi, _goal, r, 31, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	if _hud: Look.write(self, Look.bold, _hud, Rect2(0, 98, z.x, 44), 34, Look.ACCENT.lightened(0.25), HORIZONTAL_ALIGNMENT_CENTER)
+	if _hud:
+		var w := Look.bold.get_string_size(_hud, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x; var r := Rect2((z.x - w) * 0.5 - 34, 96, w + 68, 48); Look.slab(self, r, Color(Look.INK, 0.60)); Look.write(self, Look.bold, _hud, r, 34, Look.ACCENT.lightened(0.25), HORIZONTAL_ALIGNMENT_CENTER)
 	var y := z.y - 60.0
 	if _hint and not open: var hw := Look.semi.get_string_size(_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x; var hr := Rect2((z.x - hw) * 0.5 - 30, y - 8.0, hw + 60, 46); Look.slab(self, hr, Look.ACCENT); Look.write(self, Look.semi, _hint, hr, 27, Look.INK, HORIZONTAL_ALIGNMENT_CENTER); y -= 52.0
 	if open:

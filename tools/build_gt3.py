@@ -402,7 +402,7 @@ def cabin():
         tube("fensterband", [flank(a, v, s) + [s * .003, 0, .001] for a, v in ((.055, .07), (.055, .925))], .0035, "rubber", BLACK, 6, steps=12)
         tube("fensterband", [flank(.33, v, s) + [s * .003, 0, 0] for v in L(.07, .925, 6)], .005, "rubber", BLACK, 6)
         for a in L(.075, .55, 9):
-            for v in (.095, .90): p = flank(a, v, s); disc(p, np.array([s * .8, 0, .5]), .0055, .003, GREY, "metal", seg=8, cap=True)
+            for v in (.050, .945): p = flank(a, v, s); disc(p, np.array([s * .8, 0, .5]), .0055, .003, GREY, "metal", seg=8, cap=True)
     skin("rahmen", lambda v, u: screen(u, v), L(0, .085, 4), L(-.93, .93, 25), "rubber", DARK, inner=DARK); skin("rahmen", lambda v, u: screen(u, v), L(.972, 1, 3), L(-.95, .95, 25), "rubber", BLACK, inner=DARK)
     tube("dichtung", [screen(u, 1.) + [0, .004, .004] for u in L(-1, 1, 41)], .008, "rubber", BLACK, 8)
     # Schrift auf dem Sonnenstreifen, nur beim eigenen Team

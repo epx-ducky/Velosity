@@ -2,7 +2,8 @@ class_name PitCrew extends Node3D
 ## Mannschaft einer Box: je Rad einer mit Schrauber, einer nimmt ab, einer steckt auf, dazu je ein Wagenheber vorn und hinten.
 ## Eigener Raum: Auto steht im Ursprung, Nase nach -z. Alle Zeiten in Sekunden nach dem Halt, Wechsel in Pit.D.stopp.
 
-const HUB := Vector3(0.80, 0.36, 1.75)
+static var HUB := Vector3.ZERO:
+	get: return Vector3(Wagen.D.rad.spur, Wagen.D.rad.radius, Wagen.D.rad.achse)
 const LIFT := 0.055
 var _gun: Array[Mechanic] = []
 var _off: Array[Mechanic] = []

@@ -27,6 +27,8 @@ var _shoulder := 0.0 ## bei einem Hindernis darf es so weit über die weiße Lin
 var _wide := 0.0
 var go := false ## vor dem Start stehen die Gegner
 var skin: CarSkin
+var tail: TailLight
+var power_k := 1.0 ## Motorleistung, damit die Regie einen Gegner schneller oder langsamer machen kann
 var field: Field
 var rescues := 0 ## Notlösungen, sollten 0 bleiben
 var _dir := 1.0 ## beim Wenden vorwärts oder rückwärts
@@ -35,28 +37,19 @@ var _stuck := 0.0
 var _wheels: Array[Node3D] = []
 
 
-func setup(t: Track, night: bool, detail: String, base: Color, accent: Color) -> void:
-	track = t; if CarSkin.quest and night: _quest(base, accent); return
-	var body: Node3D = load("res://assets/generated/%s.glb" % detail).instantiate(); add_child(body); skin = CarSkin.new(body, night, base, accent); CarSkin.arms(body, body.find_child("steer"))
+func setup(t: Track, night: bool, base: Color, accent: Color) -> void:
+	track = t; tail = TailLight.make(self); if CarSkin.quest and night: _quest(base, accent); return
+	var body: Node3D = load("res://assets/generated/%s.glb" % Wagen.D.modell.gegner).instantiate(); Wagen.ruesten(body, true); add_child(body); skin = CarSkin.new(body, night, base, accent, Wagen.lack(not who.get("team", false))); CarSkin.arms(body, body.find_child("steer"))
 	for w: String in ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]: _wheels.append(body.find_child(w))
 	for m in skin.mats: m.set_shader_parameter("plain", 1.0)
-	_number(who.get("nummer", 0), accent)
+	CarSkin.number(self, who.get("nummer", 0), accent)
 
 
 ## Quest: fertig zusammengefasste Netze in drei Stufen aus tools/build_quest.gd, Nummer im Material
 func _quest(base: Color, accent: Color) -> void:
-	var body: Node3D = load("res://assets/generated/rival_quest.scn").instantiate(); body.set_meta("gegner", true); add_child(body); skin = CarSkin.new(body, true, base, accent)
+	var body: Node3D = load("res://assets/generated/%s.scn" % Wagen.D.modell.gegner_quest).instantiate(); body.set_meta("gegner", true); add_child(body); skin = CarSkin.new(body, true, base, accent, Wagen.lack(not who.get("team", false)))
 	for w: String in ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]: _wheels.append(body.find_child(w))
 	skin.named.paint.set_shader_parameter("plain", 1.0); skin.named.paint.set_shader_parameter("number", float(who.get("nummer", 0)))
-
-
-## Startnummer auf Nase und Finne, überdeckt die 07 der gemeinsamen Lackierung
-func _number(n: int, accent: Color) -> void:
-	var m := StandardMaterial3D.new(); m.albedo_color = accent.linear_to_srgb(); m.roughness = 0.35; var dark := accent.get_luminance() > 0.3
-	for b: Basis in [Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -PI * 0.5 - 0.17), Basis(Vector3.UP, PI * 0.5), Basis(Vector3.UP, -PI * 0.5)]:
-		var nose := absf(b.z.y) > 0.5; var p := Node3D.new(); p.basis = b; p.position = (Vector3(0, 0.525, -1.95) if nose else Vector3(0, 0.86, 1.73)) + b.z * 0.009; add_child(p)
-		var q := MeshInstance3D.new(); var h := QuadMesh.new(); h.size = Vector2(0.21 if nose else 0.29, 0.19); q.mesh = h; q.material_override = m; q.layers = World.CARS | 1; p.add_child(q)
-		var l := Label3D.new(); l.text = str(n); l.font_size = 128; l.outline_size = 0; l.pixel_size = 0.0013; l.modulate = Color(0.02, 0.02, 0.03) if dark else Color.WHITE; l.shaded = true; l.position.z = 0.002; p.add_child(l)
 
 
 ## Fahrer zuweisen und Tempopläne rechnen. strength: Schwierigkeit
@@ -179,7 +172,7 @@ func _brake_for(q: Array, me: float, v: float, room: float) -> void:
 	var rate := clampf(v * 0.12, 0.8, 5.0); var tc := gap / maxf(v - cv, 0.1); var clear := (need - apart) / (rate * 0.8) + 0.25 if goal >= need else INF
 	if clear < tc: return
 	var left: float = gap - 2.0 - v * 0.08 + who.aggressiv # unter dem Mindestabstand langsamer werden als der Vordermann
-	_limit = minf(_limit, sqrt(cv * cv + 2.0 * (10.0 + 3.0 * who.bremsen) * left) if left > 0.0 else maxf(cv + left * 1.2, 0.0))
+	_limit = minf(_limit, sqrt(cv * cv + 2.0 * (10.0 + 3.0 * who.bremsen) * Wagen.bremse / 18.0 * left) if left > 0.0 else maxf(cv + left * 1.2, 0.0))
 
 
 ## Abstand zu dir: so schnell, dass es auch reicht, wenn du sofort voll bremst. Vorbei geht es nur mit freier Spur und begrenztem Tempoüberschuss.
@@ -201,13 +194,13 @@ func _keep(q: Array, me: float, v: float) -> void:
 
 ## Höchstens so schnell, dass es hinter einem Auto reicht, das sofort voll bremst
 func _hold(gap: float, cv: float, v: float) -> void:
-	var mine: float = (17.5 + 0.0038 * v * v) * minf(tyres.grip(), 1.0); var yours := 18.0 + 0.004 * cv * cv; var room: float = gap - 5.9 - A.reserve + cv * cv / (2.0 * yours); var t: float = A.reaktion
+	var mine: float = (Wagen.bremse * 0.972 + Wagen.bremse_v * 0.95 * v * v) * brake_k * minf(tyres.grip(), 1.0); var yours := Wagen.bremse + Wagen.bremse_v * cv * cv; var room: float = gap - 5.9 - A.reserve + cv * cv / (2.0 * yours); var t: float = A.reaktion
 	_limit = minf(_limit, mine * (sqrt(t * t + 2.0 * room / mine) - t) if room > 0.0 else 0.0)
 
 
 ## Fahrfehler: vor einer Bremszone verschätzt, unter Druck öfter
 func _err(v: float, pushed: bool) -> void:
-	var zone := v > 45.0 and planned(s + v * 1.2, who.linie) < v - 12.0
+	var zone := v > 45.0 * Wagen.schnell and planned(s + v * 1.2, who.linie) < v - 12.0
 	if zone and not _armed and _slip_t <= 0.0 and rng.randf() < who.fehler / track.d.corners.size() * (2.5 if pushed else 1.0):
 		mistakes += 1; _slip_t = 2.6; var a := track.heading(s + v * 1.6); var b := track.heading(s + v * 1.6 + 60.0); _wide = -signf(angle_difference(a, b)) * 5.0
 	_armed = zone
@@ -215,8 +208,8 @@ func _err(v: float, pushed: bool) -> void:
 
 ## Auf der Geraden einmal die Innenseite zumachen, aber nur mit genug Abstand
 func _defend(v: float, others: Array) -> void:
-	if planned(s, who.linie) < 50.0: _shut = false
-	if _shut or v < 55.0: return
+	if planned(s, who.linie) < 50.0 * Wagen.schnell: _shut = false
+	if _shut or v < 55.0 * Wagen.schnell: return
 	for q: Array in others:
 		if q[0] < -11.0 and q[0] > -32.0 and q[1] > v + 0.7:
 			for m: float in [80.0, 140.0, 200.0, 260.0]:
@@ -248,11 +241,11 @@ func _busy() -> bool:
 
 
 func drive(dt: float, vl: float, mu: float) -> float:
-	var v := absf(vl); var a := throttle * minf(Drivetrain.TRACTION * mu, Drivetrain.POWER * who.gerade / maxf(v, 1.0)) * _dir
-	return a - signf(vl) * minf(brake * (18.0 + 0.004 * v * v) * mu, v / dt)
+	var v := absf(vl); var a := throttle * minf(Drivetrain.TRACTION * mu, Drivetrain.POWER * who.gerade * power_k / maxf(v, 1.0)) * _dir
+	return a - signf(vl) * minf(brake * (Wagen.bremse + Wagen.bremse_v * v * v) * brake_k * mu, v / dt)
 
 
 func show_pose(delta: float) -> void:
 	var a := track.point(s + 1.8, x) - track.point(s - 1.8, x); var b := track.point(s, x + 1.0) - track.point(s, x - 1.0); level(delta, b.cross(a).normalized())
 	for i in 4: _wheels[i].basis = Basis(Vector3.UP, -steer * 0.2 if i < 2 else 0.0) * Basis(Vector3.RIGHT, -_spin)
-	skin.brake(brake > 0.05); skin.update(track, s, x, vel.length())
+	tail.shine(brake > 0.05); skin.brake(brake > 0.05); skin.update(track, s, x, vel.length())
