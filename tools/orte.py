@@ -31,6 +31,7 @@ def texturen():
     fein = rauschen(n, 32, rs); grob = rauschen(n, 5, rs); h = fuge * .05 + fein * .012 * fuge + ton * .006; ab = np.clip((grob * .75 + fein * .35 - .85) * 11, 0, 1)[..., None] * fuge[..., None]; farbe = np.array([.80, .79, .75]) * (.86 + .12 * ton + .10 * fein)[..., None] * (.62 + .38 * fuge)[..., None]; bild("ziegel", farbe * (1 - ab) + np.array([.48, .25, .17]) * (.7 + .5 * fein)[..., None] * ab, h, 34)
     br = 5; b = (X * br).astype(int); versatz = rs.rand(br)[b]; ma = np.sin((X * br % 1 + .25 * rauschen(n, 6, rs, 3)) * 34 + rauschen(n, 4, rs, 2) * 9 + versatz * 40) * .5 + .5; faser = np.repeat(rauschen(n, 64, rs, 3).mean(0)[None], n, 0) * .3 + rauschen(n, 128, rs, 2) * .2; fu = np.clip(np.minimum(X * br % 1, 1 - X * br % 1) / .012, 0, 1); w = (.62 + .22 * ma + faser + .14 * versatz) * (.3 + .7 * fu); bild("holz", np.array([.46, .30, .17]) * w[..., None], fu * .05 + ma * .006, 24)
     k = 8; x, y = X * k % 1 - .5, Y * k % 1 - .5; f = ((X * k).astype(int) + (Y * k).astype(int)) % 2; a = np.where(f, x + y, x - y); b2 = np.where(f, x - y, x + y); e = np.clip((1 - (a / .52) ** 2 - (b2 / .13) ** 2) * 2, 0, 1); bild("riffel", (np.array([.50, .51, .52]) * (.72 + .2 * e + .16 * fein)[..., None]), e * .06 + fein * .004, 24)
+    kx, ky = (X * 4 % 1 < .5) * 1., (Y * 4 % 1 < .5) * 1.; f = (kx + ky) / 2 + .25 * (np.abs(X * 4 % 1 - .75) < .03) + .25 * (np.abs(Y * 4 % 1 - .75) < .03); w = .5 + .5 * np.sin((X + Y) * n * .8); bild("karo", (np.array([.42, .07, .06]) * f[..., None] + np.array([.62, .56, .46]) * np.clip(1 - f, 0, 1)[..., None]) * (.66 + .2 * w + .2 * rauschen(n, 6, rs))[..., None], w * .01 + fein * .006, 10)
     m = rauschen(n, 7, rs, 6); bild("schmutz", np.repeat((.72 + .28 * m)[..., None], 3, 2), m * .01, 8)
 
 
@@ -213,7 +214,7 @@ def werkstatt():
     kasten((.26, .30, .30), (1.12, 1.41, Z - .30), "schwarz"); kasten((.20, .03, .20), (1.12, 1.29, Z - .42), "stahl"); zyl(.055, .11, (1.12, 1.355, Z - .44), "stahl_dunkel", n=18); kasten((.012, .012, .006), (1.22, 1.50, Z - .452), "lampe_rot")
     for i in range(3): kasten((.38, 1.85, .45), (2.0 + i * .39, .955, Z - .24), "blau", fase=.006); kasten((.02, .10, .02), (2.14 + i * .39, 1.05, Z - .475), "chrom"); [kasten((.20, .008, .006), (2.0 + i * .39, 1.62 + .03 * j, Z - .467), "schwarz") for j in range(4)]
     schild("SPATZ", (2.39, 1.42, Z - .47), .16, (.9, .9, .88), ry=math.pi, grund=(.02, .03, .05)); schild("VARGA", (2.0, 1.42, Z - .47), .16, (.9, .9, .88), ry=math.pi, grund=(.02, .03, .05))
-    schild("ADLER MOTORSPORT", (-.9, 2.35, Z - .02), 2.6, (.92, .20, .08), ry=math.pi, grund=(.80, .79, .75)); schild("PLATZ 14\nNORDWALD", (.75, 2.25, Z - .02), .42, (.95, .85, .3), ry=math.pi, grund=(.05, .06, .09))
+    schild("ADLER MOTORSPORT", (-.9, 2.35, Z - .02), 2.6, (.92, .20, .08), ry=math.pi, grund=(.80, .79, .75))
     # Kleinkram
     zyl(.29, .88, (-X + .38, .44, 2.2), "blau", n=28); zyl(.29, .88, (-X + .42, .44, 2.85), "gelb", n=28); [drehform([(.291, y - .012), (.300, y), (.291, y + .012)], (-X + .38 + .04 * k, 0, 2.2 + .65 * k), "stahl_dunkel", n=28) for y in (.30, .60) for k in (0, 1)]
     kiste((-X + .42, 1.03, 2.2), (.36, .26, .30), "pappe", rs, .2); kiste((3.35, .16, -3.7), (.50, .32, .40), "pappe", rs, .1); kiste((3.38, .43, -3.72), (.38, .22, .34), "pappe", rs, -.2); kiste((3.95, .20, -3.75), (.45, .40, .36), "gruen", rs)
@@ -294,6 +295,13 @@ def dinge():
     e = "flasche"; drehform([(0, 0), (.032, 0), (.034, .006), (.034, .10), (.014, .125), (.014, .14), (0, .14)], (0, 0, 0), "klar", eigen=e, n=24); drehform([(0, .002), (.031, .003), (.031, .055), (0, .055)], (0, 0, 0), "bremsoel", eigen=e, n=24)
     e = "nippel"; zyl(.0065, .024, (0, .012, 0), "chrom", eigen=e, n=6); zyl(.004, .014, (0, .030, 0), "chrom", eigen=e, n=12)
     e = "ringschluessel"; drehform([(.0085, -.004), (.0145, -.004), (.0145, .004), (.0085, .004), (.0085, -.004)], (0, 0, 0), "chrom", eigen=e, n=20); kasten((.150, .006, .011), (.088, 0, 0), "chrom", eigen=e, fase=.002); kasten((.026, .007, .024), (.170, 0, 0), "chrom", eigen=e, fase=.003)
+    e = "karton"; kasten((.40, .28, .32), (0, 0, 0), "pappe", eigen=e, fase=.004); kasten((.405, .003, .055), (0, .1405, 0), "band", eigen=e, fase=0); [kasten((.002, .06, .055), (s * .2015, .112, 0), "band", eigen=e, fase=0) for s in (-1, 1)]; schild("NICHT WERFEN", (0, 0, .1625), .22, (.12, .10, .08), eigen=e, grund=(.72, .62, .48), font="BarlowCondensed-SemiBold")
+    e = "zettel"; schild("PRAKTIKANT", (0, 0, .001), .19, (.10, .10, .13), eigen=e, grund=(.90, .87, .74), font="BarlowCondensed-SemiBold"); schild("PRAKTIKANT", (0, 0, 0), .19, (.90, .87, .74), eigen=e, ry=math.pi, grund=(.90, .87, .74))
+    for z in (13, 17, 19): schild(str(z), (0, .001, 0), .05, (.92, .92, .90), eigen=f"nr{z}", rx=-math.pi / 2, grund=(.10, .11, .13))
+    schild("PLATZ 7 UND 8\nNORDWALD", (0, 0, 0), .46, (.95, .85, .3), eigen="platzschild", grund=(.05, .06, .09))
+    e = "kissen"; bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=18, y_segments=18, size=.19); oben = bm.verts[:]
+    for v in oben: q = max(0, (1 - (v.co.x / .19) ** 4) * (1 - (v.co.y / .19) ** 4)); v.co.z = .046 * q ** .5 + .004 * math.sin(v.co.x * 60) * q * math.cos(v.co.y * 41); v.co.x *= 1 - .07 * (1 - abs(v.co.y / .19) ** 2); v.co.y *= 1 - .07 * (1 - abs(v.co.x / .19) ** 2)
+    kopie = bmesh.ops.duplicate(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:]); [setattr(v.co, "z", -v.co.z) for v in kopie["geom"] if isinstance(v, bmesh.types.BMVert)]; bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0004); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); objekt(bm, "karo", eigen=e, glatt=True)
     e = "handy"; kasten((.072, .009, .150), (0, 0, 0), "schwarz", eigen=e, fase=.003); kasten((.064, .001, .138), (0, .0048, 0), "schirm", eigen=e, fase=0)
 
 
@@ -356,7 +364,7 @@ def schreibe(name, a):
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True); ort = ARG["ort"]
     if not os.path.exists(OUT + "t_ziegel.jpg") or "tex" in ARG: texturen(); spatz()
-    grundstoffe(); stoff("kruemmer", (.30, .22, .17), "t_schmutz", .3, .4, .8); stoff("lack_weiss", (.70, .70, .67), "t_schmutz", 1.2, .30); stoff("lack_rot", (.60, .10, .04), "t_schmutz", 1.2, .32); stoff("wildleder", (.035, .035, .038), "t_schmutz", .06, .95); stoff("klar", (.75, .78, .72), None, 1, .15); stoff("bremsoel", (.55, .32, .08), None, 1, .2); stoff("lappen", (.45, .10, .07), "t_schmutz", .2, .95)
+    grundstoffe(); stoff("kruemmer", (.30, .22, .17), "t_schmutz", .3, .4, .8); stoff("lack_weiss", (.70, .70, .67), "t_schmutz", 1.2, .30); stoff("lack_rot", (.60, .10, .04), "t_schmutz", 1.2, .32); stoff("wildleder", (.035, .035, .038), "t_schmutz", .06, .95); stoff("band", (.55, .42, .26), "t_schmutz", .3, .45); stoff("karo", (1, 1, 1), "t_karo", .16, .95); stoff("klar", (.75, .78, .72), None, 1, .15); stoff("bremsoel", (.55, .32, .08), None, 1, .2); stoff("lappen", (.45, .10, .07), "t_schmutz", .2, .95)
     globals()[ort](); info = dict(anker=ANKER, stoffe=STOFF, licht=[{k: v for k, v in l.items() if k != "o"} for l in LICHT]); ex = []
     if TEILE:
         o = verbinde(TEILE, "ort"); ex.append(o); print("ORT", ort, len(o.data.polygons), "Flächen", flush=True); n = int(ARG.get("groesse", 2048)); o.data.uv_layers.new(name="Licht"); o.data.uv_layers.active = o.data.uv_layers["Licht"]; bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=.0012, area_weight=0., correct_aspect=False); bpy.ops.object.mode_set(mode="OBJECT")

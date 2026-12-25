@@ -27,6 +27,7 @@ var _werkzeugplatz: Taten.Platz
 func baue() -> void:
 	ort = Ort.new("werkstatt", ctx.quest); add_child(ort); sp.stell(Vector3(0.55, 0, -3.05), PI); sp.raum = [Rect2(-0.7, -3.7, 1.6, 1.25)]
 	elias = mensch("elias", Vector3(-1.12, 0, -0.62), -PI * 0.5, "gebeugt"); _schau = Vector3(0, 0.8, -1.4)
+	var sch := Ort.teil("platzschild"); add_child(sch); sch.global_transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0.75, 2.25, 4.17))
 	_raumton.stream = StoryTalk.sound("werkstatt"); if _raumton.stream: (_raumton.stream as AudioStreamOggVorbis).loop = true
 	_raumton.bus = "Effekte"; _raumton.volume_db = -20.0; add_child(_raumton); _baue_kuehler(); _baue_bremse(); _baue_lenkrad(); _baue_schluss()
 
@@ -143,7 +144,7 @@ func _lenkrad_teil() -> void:
 func _schluss_teil() -> void:
 	await dunkel(0.7); sp.stell(Vector3(-1.18, 0, 0.12), -PI * 0.5, 1.66); elias.global_position = Vector3(1.05, 0, 0.16); elias.rotation.y = PI * 0.5; elias.snap("stand"); elias.look_to = sp.kopf; elias.mood = {}; _schau = dach.global_position; await hell(0.8)
 	await sag("um_39", elias); await beim([dach], [["um_40", elias]], [["um_41", elias]], "Klopf zweimal aufs Dach"); await warte(0.5); await _elias_klopft(); await sag("um_42", elias); elias.look_to = null; elias.walk(Vector3(1.3, 0, -3.3), 0.0)
-	schnur.getan = false; await beim([schnur], [["um_43", elias]], [["um_12", elias]], "Zieh an der Schnur"); Tat.ton(schnur, "knopf", 2.0); ort.licht(0.11, 0.0); talk.music("lied"); await warte(5.0); talk.music(""); await dunkel(2.0)
+	await beim([schnur], [["um_43", elias]], [["um_12", elias]], "Zieh an der Schnur"); Tat.ton(schnur, "knopf", 2.0); ort.licht(0.11, 0.0); sp.gesichtslicht.visible = false; talk.music("lied"); await warte(5.0); talk.music(""); await dunkel(2.0)
 
 
 func _elias_klopft() -> void:

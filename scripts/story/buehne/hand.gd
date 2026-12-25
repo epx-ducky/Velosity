@@ -30,7 +30,7 @@ func _init(s: Spieler, side: int) -> void:
 	spieler = s; seite = side; name = "Hand" + ("R" if side else "L"); top_level = true; alle.append(self); var g: Node3D = load(Mensch.DIR + "spieler.glb").instantiate(); add_child(g); _sk = g.find_children("*", "Skeleton3D", true, false)[0]; var k := "R" if side else "L"
 	for m: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false):
 		if not m.name.ends_with("_" + k): m.queue_free(); continue
-		m.layers = 2; m.extra_cull_margin = 2.0; _netze.append(m); for i in m.mesh.get_surface_count(): m.set_surface_override_material(i, Mensch.look("spieler", m.mesh.surface_get_material(i).resource_name))
+		m.layers = 2; m.extra_cull_margin = 2.0; _netze.append(m); for i in m.mesh.get_surface_count(): m.set_surface_override_material(i, _nah(Mensch.look("spieler", m.mesh.surface_get_material(i).resource_name)))
 	for i in _sk.get_bone_count(): var n := _sk.get_bone_name(i).replace("_", "."); _bones[n] = i; _rest[n] = _sk.get_bone_global_rest(i)
 	var o := func(n: String) -> Vector3: return (_rest[n + "." + k] as Transform3D).origin
 	var w: Vector3 = o.call("wrist"); var palm: Vector3 = (o.call("finger2-1") - w).cross(o.call("finger5-1") - w).normalized() * (1.0 if side else -1.0); var fing: Vector3 = (o.call("finger3-1") - w).normalized(); _rest["palm"] = palm; _rest["fing"] = fing
@@ -46,9 +46,11 @@ func spitze() -> Vector3: return zeiger * Vector3(-0.025 if seite else 0.025, 0.
 func ruck(k: float, sec: float) -> void: if ctl: ctl.trigger_haptic_pulse("haptic", 0.0, clampf(k * float(Vr.BUZZ[Prefs.get_("vibration")]), 0.0, 1.0), sec, 0.0)
 ## Handschuhe an oder aus
 func handschuh(an: bool) -> void:
-	for m in _netze: if m.name.begins_with("haut"): var g := StandardMaterial3D.new(); g.albedo_color = Color(0.06, 0.07, 0.09); g.roughness = 0.8; m.set_surface_override_material(0, g if an else Mensch.look("spieler", "haut"))
+	for m in _netze: if m.name.begins_with("haut"): var g := StandardMaterial3D.new(); g.albedo_color = Color(0.06, 0.07, 0.09); g.roughness = 0.8; m.set_surface_override_material(0, _nah(g if an else Mensch.look("spieler", "haut")))
 ## Farbe des Ärmels: zivil statt Rennanzug
-func aermel(c: Color) -> void: for m in _netze: if m.name.begins_with("huelle"): var g: StandardMaterial3D = Mensch.look("spieler", "huelle").duplicate(); g.albedo_texture = null; g.albedo_color = c; m.set_surface_override_material(0, g)
+func aermel(c: Color) -> void: for m in _netze: if m.name.begins_with("huelle"): var g: StandardMaterial3D = Mensch.look("spieler", "huelle").duplicate(); g.albedo_texture = null; g.albedo_color = c; m.set_surface_override_material(0, _nah(g))
+## Was direkt vor dem Auge liegt, löst sich auf
+func _nah(m: StandardMaterial3D) -> StandardMaterial3D: var k: StandardMaterial3D = m.duplicate(); k.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER; k.distance_fade_min_distance = 0.20; k.distance_fade_max_distance = 0.34; return k
 func durchsichtig(a: float) -> void: for m in _netze: m.transparency = 1.0 - a
 
 
@@ -78,9 +80,11 @@ func zeig(delta: float) -> void:
 func _arm() -> void:
 	var k := "R" if seite else "L"; var kopf := spieler.kopf.global_transform; var fl := Basis(Vector3.UP, kopf.basis.get_euler().y); var inv := global_transform.affine_inverse(); var v := 1.0 if seite else -1.0
 	var ro: Transform3D = _rest["upperarm01." + k]; var ru: Transform3D = _rest["lowerarm01." + k]; var w: Vector3 = (_rest["wrist." + k] as Transform3D).origin; var s := inv * (kopf.origin + fl * Vector3(0.20 * v, -0.25, 0.14)); var a := ro.origin.distance_to(ru.origin); var b := ru.origin.distance_to(w)
-	var d := s.distance_to(w); var zu_s := (s - w) / maxf(d, 0.001); var lang := clampf(d / (a + b - 0.006), 1.0, 1.6); a *= lang; b *= lang; d = clampf(d, absf(a - b) + 0.02, a + b - 0.004); var m := Basis.from_scale(Vector3.ONE * lang) # lieber etwas länger als eine Schulter im Bild
+	var d := s.distance_to(w); var zu_s := (s - w) / maxf(d, 0.001); var lang := clampf(d / (a + b - 0.006), 1.0, 1.6); a *= lang; b *= lang; d = clampf(d, absf(a - b) + 0.02, a + b - 0.004) # lieber etwas länger als eine Schulter im Bild
 	s = w + zu_s * d; var pol := inv.basis * (fl * Vector3(0.55 * v, -1.0, 0.25)); pol = (pol - zu_s * pol.dot(zu_s)).normalized(); var x := (b * b - a * a + d * d) / (2.0 * d); var e := w + zu_s * x + pol * sqrt(maxf(0.0, b * b - x * x))
-	_sk.set_bone_global_pose(_bones["upperarm01." + k], Transform3D(_bogen(ru.origin - ro.origin, e - s) * m * ro.basis, s)); _sk.set_bone_global_pose(_bones["lowerarm01." + k], Transform3D(_bogen(w - ru.origin, w - e) * m * ru.basis, e)); _sk.set_bone_global_pose(_bones["wrist." + k], _rest["wrist." + k])
+	_sk.set_bone_global_pose(_bones["upperarm01." + k], Transform3D(_bogen(ru.origin - ro.origin, e - s) * _schlank(ru.origin - ro.origin, 0.74, lang) * ro.basis, s)); _sk.set_bone_global_pose(_bones["lowerarm01." + k], Transform3D(_bogen(w - ru.origin, w - e) * _schlank(w - ru.origin, 0.84, lang) * ru.basis, e)); _sk.set_bone_global_pose(_bones["wrist." + k], _rest["wrist." + k])
 
 
+## Quer dünner, längs gestreckt: Aus der Nähe wirkt ein echter Ärmel sonst aufgeblasen
+static func _schlank(u: Vector3, quer: float, lang: float) -> Basis: u = u.normalized(); var k := lang - quer; return Basis(Vector3(quer, 0, 0) + u * u.x * k, Vector3(0, quer, 0) + u * u.y * k, Vector3(0, 0, quer) + u * u.z * k)
 static func _bogen(von: Vector3, nach: Vector3) -> Basis: return Basis(Quaternion(von.normalized(), nach.normalized()))

@@ -74,8 +74,8 @@ class Zug extends Tat:
 	func nimm(h: Hand) -> void: _start = h.ort(); _von = lage; if klang: Tat.ton(self, klang, -6.0)
 	func halte(h: Hand, delta: float) -> void:
 		var r := global_transform.basis.orthonormalized() * richtung.normalized(); var ziel := 0.0
-		if h.maus: # auch wer die Maus nach unten zieht statt zu sich, kommt voran
-			var k := h.weg.dot(r); var cam := h.spieler.kopf.global_basis; if absf(r.dot(cam.z)) > 0.6: k += h.weg.dot(-cam.y) * signf(r.dot(cam.z))
+		if h.maus: # auch wer die Maus nach unten zieht statt zu sich, kommt voran, außer das Bild zeigt schon die andere Richtung
+			var cam := h.spieler.kopf.global_basis; var k := h.weg.dot(r) / maxf(1.0 - pow(r.dot(cam.z), 2.0), 0.3); if absf(r.dot(cam.z)) > 0.6 and r.dot(cam.y) * signf(r.dot(cam.z)) < 0.3: k += h.weg.dot(-cam.y) * signf(r.dot(cam.z))
 			ziel = lage + k / weg * 1.3
 		else: ziel = _von + (h.ort() - _start).dot(r) / weg
 		var neu_ := clampf(ziel, 0.0, 1.0); neu_ = move_toward(lage, neu_, delta * 6.0 * schwer / maxf(weg, 0.1)); stell(neu_, h)

@@ -1,0 +1,33 @@
+{
+	"_": "Der erste Tag bei Adler. Niemand glaubt, dass der Neue der Fahrer ist. Elias ist nur eine Hand unter dem Auto. Der Spieler spricht nicht.",
+	"saetze": {
+		"we_1": ["Mechaniker", "Ah. Der Praktikant. Du bist zu spät."],
+		"we_2": ["Mechaniker", "Die Kartons da ins Fach unter der Werkbank. Beide."],
+		"we_3": ["Mechaniker", "Heute kommt nämlich der neue Fahrer. Da muss es hier nach was aussehen."],
+		"we_4": ["Mechaniker", "Soll ein Riesentalent sein. Wahrscheinlich so ein Schnösel."],
+		"we_5": ["Mechaniker", "Unter die Bank, Junge. Die laufen nicht von selbst."],
+		"we_6": ["Mila", "Uwe. Das ist er."],
+		"we_7": ["Mechaniker", "Wer?"],
+		"we_8": ["Mila", "Der Schnösel."],
+		"we_9": ["Mechaniker", "Oh. Der ist ja noch kleiner, als sie gesagt haben."],
+		"we_10": ["Mila", "Sechs Jahre, Spatz. Und du bist keinen Zentimeter lauter geworden."],
+		"we_11": ["Mila", "Die Beine gehören Elias. Er kommt erst raus, wenn das Auto läuft. Also nie."],
+		"we_12": ["Elias", "Siebzehner."],
+		"we_13": ["Elias", "Das ist die Neunzehn. Knapp daneben. So fährt man in eine Wand."],
+		"we_14": ["Elias", "Das ist die Dreizehn. Die nehme ich zum Umrühren."],
+		"we_15": ["Elias", "Na also. Wer ist das? Der ist gut."],
+		"we_16": ["Mila", "Das ist dein neuer Teamkollege."],
+		"we_17": ["Elias", "Schade. Als Mechaniker hätte ich ihn genommen."],
+		"we_18": ["Elias", "Hallo? Meine Hand wird alt."],
+		"we_19": ["Mila", "Dein Spind. Den Zettel war ich nicht. Mach ihn ab."],
+		"we_20": ["Mila", "Das drunter war ich."],
+		"we_21": ["Ruth", "Ich hab gesagt, ich rufe in sechs Jahren an. Du bist beim ersten Klingeln drangegangen."],
+		"we_22": ["Ruth", "Gib mir die Hand. Hier wird nichts unterschrieben, bevor man sich nicht angefasst hat."],
+		"we_23": ["Ruth", "Das Auto ist schlecht. Das Geld reicht bis Oktober. Ich sag das jedem einmal."],
+		"we_24": ["Ruth", "Morgen Nordwald. Bring ihn heil zurück, dann kauf ich Kaffee."],
+		"we_25": ["Mila", "Warte. Das hat Rolf für dich abgegeben."],
+		"we_26": ["Mila", "Er hat gesagt, du brauchst es nicht mehr. Ich soll es trotzdem reinlegen."],
+		"we_27": ["Mila", "Leg du es rein. Ich krieg das nicht hin, ohne zu heulen."],
+		"we_28": ["Mila", "Jetzt siehst du auch was."]
+	}
+}

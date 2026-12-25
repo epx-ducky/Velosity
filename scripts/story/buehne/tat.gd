@@ -11,7 +11,7 @@ var aktiv := false: set = _set_aktiv ## nur aktive Taten sind zu greifen
 var wert := 0.0 ## Fortschritt 0 bis 1
 var getan := false
 var weite := 0.16 ## Greifweite in der Brille, m
-var fern := 1.7 ## Greifweite am Bildschirm vom Auge
+var fern := 2.1 ## Greifweite am Bildschirm vom Auge
 var hinweis := "" ## kurzer Text am Bildschirm und in der Brille, wie es geht
 var hand: Hand = null ## hält gerade
 var fest := true ## Bildschirm: Blick steht still, solange gehalten wird
