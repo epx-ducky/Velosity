@@ -1,0 +1,10 @@
+{
+	"_": "Ende 1. Der Spieler kommt nach dem Rennen in die Box. Elias ist tot, und keiner sagt es. Alle stehen mit dem Rücken zur Tür. Reuss sitzt am Boden, die Handschuhe verbrannt: Er hat angehalten und ist hingelaufen. Aus dem Funkgerät rauscht der Kanal von Elias. Den dreht am Schluss der Spieler zu.",
+	"saetze": {
+		"bx_1": ["Ruth", "Du bist Erster."],
+		"bx_2": ["Mila", "Er hat angehalten. Er ist hingelaufen. Durch das Feuer."],
+		"bx_3": ["Ruth", "Das ist sein Kanal. Den macht hier keiner aus."],
+		"bx_4": ["Mila", "Ich hab ihn gerufen. Elfmal."],
+		"bx_5": ["Mila", "Danke."]
+	}
+}
