@@ -135,7 +135,7 @@ def lampe(at, watt, farbe=(1, .93, .84), ziel=None, winkel=120, radius=.12, haup
     if ziel: d.spot_size = math.radians(winkel); d.spot_blend = .55
     o = bpy.data.objects.new("l", d); o.location = B(at); bpy.context.collection.objects.link(o)
     if ziel: o.rotation_euler = (B(ziel) - B(at)).to_track_quat("-Z", "Y").to_euler()
-    LICHT.append(dict(o=o, haupt=haupt, at=list(at), watt=watt, farbe=list(farbe), ziel=list(ziel) if ziel else None, winkel=winkel)); return o
+    LICHT.append(dict(o=o, haupt=haupt, at=list(at), watt=watt, farbe=list(farbe), ziel=list(ziel) if ziel else None, winkel=winkel, **({"art": art} if art else {}))); return o
 
 
 # ------------------------------------------------------------ Dinge, die öfter vorkommen
@@ -600,6 +600,74 @@ def feuer():
     anker("feuer", (0, .12, 0)); anker("gabel", (0, .395, 0)); anker("klotz", (-.66, .40, .92)); anker("latte", (.62, .03, .98)); anker("elias", (-1.42, 0, -.18)); anker("nora", (1.18, 0, -.55))
 
 
+# ------------------------------------------------------------ Der Platz an Rolfs Kartbahn, Sommerabend. Blick -z auf die Zielgerade, Fahrtrichtung +x
+def klappstuhl(at, ry, st="stuhl_gruen"):
+    """Alter Klappstuhl mit Holzlatten, Lehne bei +z"""
+    c, s = math.cos(ry), math.sin(ry); P = lambda x, y, z: (at[0] + c * x + s * z, at[1] + y, at[2] - s * x + c * z)
+    [kasten((.40, .016, .072), P(0, .450 + .004 * i, -.17 + .088 * i), st, ry=ry, rx=-.03, fase=.004) for i in range(5)]; [kasten((.40, .078, .014), P(0, .70 + .10 * i, .235 + .030 * i), st, ry=ry, rx=.28, fase=.004) for i in range(2)]
+    for x in (-.205, .205): rohr([P(x, .012, -.24), P(x, .44, .13), P(x, .86, .285)], .0095, "stahl_dunkel", n=8, weich=False); rohr([P(x * .92, .012, .26), P(x * .92, .435, -.20)], .0095, "stahl_dunkel", n=8, weich=False)
+    for y, z in ((.012, -.24), (.012, .26), (.20, -.075)): rohr([P(-.205, y, z), P(.205, y, z)], .0085, "stahl_dunkel", n=8)
+
+
+def kartplatz():
+    rs = np.random.RandomState(71); f = "fern"
+    HIMMEL.update(farbe=[.60, .66, .84], staerke=.50, nebel=[.62, .47, .34], dichte=.0045, sonne=[-.80, .27, .42], kraft=.10, bild="sommerabend")
+    stoff("sand", (.62, .52, .40), "gravel_floor_02", 1.5, .95, nor=1.3); stoff("gras", (.62, .62, .42), "leafy_grass", 2.4, .95); stoff("asphalt", (.36, .35, .35), "asphalt_track", 2.6, .75); stoff("weiss_alt", (.62, .61, .57), "t_schmutz", .6, .8); stoff("schwarz_alt", (.05, .05, .05), "t_schmutz", .6, .8); stoff("rinde", (.36, .40, .42), "t_holz", .5, .95); stoff("latte_rot", (.50, .08, .05), "t_holz", .5, .85); stoff("latte_weiss", (.70, .69, .65), "t_holz", .5, .85)
+    stoff("stroh", (.92, .92, .92), "t_stroh", .55, .95); stoff("schnur_rot", (.30, .10, .04), None, 1, .8); stoff("blech", (.40, .43, .42), "t_schmutz", 1.6, .5); stoff("rost", (.30, .12, .06), "t_schmutz", 1.2, .8); stoff("kiosk", (.60, .56, .44), "t_schmutz", 1.4, .8); stoff("fenster", (1., .72, .36), None, 1, .4, glueh=2.4); stoff("lampion", (1., .66, .30), None, 1, .5, glueh=6.); stoff("stuhl_gruen", (.10, .27, .17), "t_holz", .4, .55); stoff("ferne", (.13, .14, .13), None, 1, 1.); stoff("bank", (.62, .70, .72), "t_holz", .7, .8); stoff("bank_gruen", (.05, .17, .09), "t_schmutz", .5, .5)
+    h = lambda x, z: (.010 * math.sin(2.3 * x + 1) * math.sin(1.9 * z) + .006 * math.sin(6 * x + 5 * z)) * min(1, max(0, (z + 1.5) / .5), max(0, (7 - z) / 1.), max(0, (9 - abs(x)) / 1.))
+    flaeche([[(x, h(x, z), z) for x in np.linspace(-9, 9, 73)] for z in np.linspace(7, -1.5, 40)], "sand"); flaeche([[(x, .012 * math.sin(x * 3 + z * 7), z) for x in np.linspace(-9, 9, 60)] for z in np.linspace(-1.5, -2.7, 7)], "gras"); flaeche([[(x, .0, z) for x in np.linspace(-9, 9, 10)] for z in np.linspace(-2.7, -10.7, 6)], "asphalt")
+    for a, b in ((-75, -9), (9, 75)):
+        for z0, z1, st in ((30, -1.5, "sand" if a > 0 else "gras"), (-1.5, -2.7, "gras"), (-2.7, -10.7, "asphalt")): flaeche([[(x, 0, z) for x in np.linspace(a, b, 8)] for z in np.linspace(z0, z1, 6)], st, eigen=f)
+    flaeche([[(x, 0, z) for x in np.linspace(-9, 9, 5)] for z in (30, 18, 7)], "gras", eigen=f); flaeche([[(x, .5 * max(0, (-z - 15) / 12), z) for x in np.linspace(-75, 75, 24)] for z in (-10.7, -15, -27, -45, -80)], "gras", eigen=f)
+    [kasten((.42, .004, .5), (-2.42 + .42 * r, .001, -2.95 - k * .5), "weiss_alt" if (r + k) % 2 else "schwarz_alt", fase=0) for r in range(3) for k in range(15)] # Ziellinie
+    [kasten((18, .003, .10), (0, .001, z), "weiss_alt", fase=0) for z in (-2.85, -10.55)]
+    # Bogen über der Linie
+    [zyl(.12, 4.6, (-2.0, 2.3, z), "rinde", n=14) for z in (-2.05, -11.7)]; kasten((.18, .20, 9.9), (-2.0, 4.45, -6.87), "rinde", fase=.02); [(kasten((.05, .95, 7.2), (-2.0, 3.75, -6.87), "latte_rot", fase=.01), schild("KARTBAHN BRANDNER", (-2.0 + s * .030, 3.75, -6.87), 5.6, (.86, .84, .76), ry=s * math.pi / 2, grund=(.42, .06, .04))) for s in (-1, 1)]
+    # Geländer zum Platz mit zwei Durchgängen, Strohballen davor
+    for x in np.arange(-9, 8.9, 2.):
+        if -5 <= x < -3 or 3 <= x < 5: continue
+        zyl(.05, .92, (x, .45, -1.75), "rinde", n=10); zyl(.05, .92, (x + 2, .45, -1.75), "rinde", n=10); kasten((2.05, .12, .035), (x + 1, .47, -1.71), "bank", rz=.006 * rs.randn(), fase=.006); kasten((2.06, .045, .13), (x + 1, .92, -1.75), "bank", rz=.004 * rs.randn(), fase=.008)
+    def halme(x, z, ry, e): # Strohballen, nicht ganz gerade
+        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.); bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=5, use_grid_fill=True)
+        for v in bm.verts:
+            c = v.co; k = [1 - .045 * max(0, abs(c[(a + 1) % 3]) * 2) ** 6 * max(0, abs(c[(a + 2) % 3]) * 2) ** 6 for a in range(3)]; g = 1 - .045 * math.exp(-((abs(c.x) * .94 - .22) / .035) ** 2); c.x *= .94 * k[0]; c.y *= .48 * k[1] * g; c.z *= .46 * k[2] * g; v.co = c + Vector(rs.randn(3)) * .0045
+        bm.transform(Matrix.Translation(B((x, .232, z))) @ dreh(ry)); objekt(bm, "stroh", eigen=e, glatt=True)
+    ballen = lambda x, z, ry, e=None: (halme(x, z, ry, e), [kasten((.016, .452, .472), (x + d * math.cos(ry), .23, z - d * math.sin(ry)), "schnur_rot", ry=ry, fase=.03, eigen=e) for d in (-.22, .22)])
+    [ballen(x, -2.22, .06 * rs.randn()) for x in np.arange(-8.4, 8.6, 1.03) if not (-5.5 < x < -2.5 or 2.5 < x < 5.5)]; [ballen(x, -11.15, .08 * rs.randn(), f if abs(x) > 9 else None) for x in np.arange(-30, 31, 1.03) if int(x / 7) % 3]
+    for x in np.arange(-60, 61, 2.4): kasten((.11, 1.3, .11), (x, .6, -12.5), "rinde", eigen=f); [kasten((2.4, .13, .04), (x + 1.2, y, -12.45), "bank", eigen=f, rz=.008 * rs.randn()) for y in (.45, .95)]
+    for x0 in (-13.5, 11.5): # Reifenstapel am Ende der Geraden
+        for i in range(7): [zyl(.27, .20, (x0 + .56 * i * (1 if x0 > 0 else -1), .10 + .205 * k, -11.3), ("latte_weiss", "latte_rot", "gummi")[(i // 2 + k) % 3], eigen=f, n=16, fase=.04) for k in range(3)]
+    # Klappstühle, dazwischen eine Kiste
+    klappstuhl((-.36, 0, .22), .04); klappstuhl((.64, 0, .16), -.10); kiste((.15, .165, .02), (.40, .33, .32), "holz_hell", rs, .05)
+    # Kiosk links
+    kasten((5.2, 2.5, 3.0), (-8.8, 1.25, 6.2), "kiosk", ry=.0, fase=.02); kasten((5.9, .16, 3.9), (-8.8, 2.58, 6.2), "rost", fase=.02); kasten((3.6, 1.0, .04), (-8.8, 1.62, 4.69), "fenster", fase=0); [kasten((.07, 1.1, .08), (-8.8 + d, 1.62, 4.66), "weisslack") for d in (-1.85, -.6, .6, 1.85)]; kasten((4.2, .06, .55), (-8.8, 1.06, 4.45), "bank"); schild("LIMO  POMMES  EIS", (-8.8, 2.33, 4.68), 3.0, (.90, .86, .74), grund=(.42, .06, .04), ry=math.pi)
+    for k in range(12): x0 = -11.1 + k * 4.6 / 12; flaeche([[(x0 + u * 4.6 / 12, 2.50 - .42 * v, 4.68 - 1.4 * v) for u in (0, 1)] for v in (0, .5, 1)], "latte_rot" if k % 2 else "latte_weiss", .012)
+    for x, z in ((-5.6, 2.2), (6.6, 2.6)): # Bierbänke
+        kasten((2.2, .04, .52), (x, .74, z), "bank", ry=.1, fase=.005); [kasten((2.2, .035, .25), (x + .062 * k, .45, z + .62 * k), "bank", ry=.1, fase=.005) for k in (-1, 1)]; [kasten((.05, .72 if k == 0 else .43, .4 if k == 0 else .2), (x + e + .062 * k, .36 if k == 0 else .215, z + .62 * k - .1 * e), "bank_gruen", ry=.1) for e in (-.8, .8) for k in (-1, 0, 1)]
+    # Rolfs Halle rechts, das Tor ist zu
+    X0, X1, Z0 = 9.5, 24, 5.; tor = (12.2, 16.8); welle = lambda x0, x1, z, y0, y1, st: flaeche([[(x, y, z + .022 * math.sin(x * 26)) for x in np.linspace(x0, x1, int((x1 - x0) * 26))] for y in (y1, y0)], st, eigen=f)
+    welle(X0, tor[0], Z0, 0, 4.2, "blech"); welle(tor[1], X1, Z0, 0, 4.2, "blech"); welle(tor[0], tor[1], Z0, 3.3, 4.2, "blech"); [kasten((tor[1] - tor[0], .30, .05), ((tor[0] + tor[1]) / 2, .17 + .33 * i, Z0 + .10), "stahl_dunkel", eigen=f, fase=.02) for i in range(10)]; [kasten((.16, 3.4, .20), (x, 1.7, Z0), "latte_rot", eigen=f) for x in tor]
+    flaeche([[(X0 + .022 * math.sin(z * 26), y, z) for z in np.linspace(Z0, Z0 + 11, 286)] for y in (4.2, 0)], "blech", eigen=f); flaeche([[(X0, 4.2 + (1.7 if k == 1 else 0), Z0 + 5.5 * k) for k in (0, 1, 2)], [(X0, 4.2, Z0 + 5.5 * k) for k in (0, 1, 2)]], "blech", eigen=f)
+    for k in (0, 1): flaeche([[(x, 4.05 + 1.85 * (v if k == 0 else 1 - v) + .02 * math.sin(x * 20), Z0 - .6 + 6.1 * (k + v)) for v in (0, 1)] for x in np.linspace(X0 - .5, X1 + .5, 300)], "rost", eigen=f)
+    schild("BRANDNER", (14.5, 3.75, Z0 - .05), 3.0, (.80, .77, .68), ry=math.pi, grund=(.30, .32, .31), eigen=f)
+    for i in range(6): [zyl(.27, .20, (10.2 + .6 * (i % 3), .10 + .205 * k, 4.1 - .6 * (i // 3)), "gummi", eigen=f, n=16, fase=.04) for k in range(3 - i % 2)]
+    # Lichterketten
+    M = [(-7.2, 4.3, -1.5), (-1.8, 4.6, 5.8), (6.4, 4.3, -1.5), (9.4, 4.0, 5.2)]; [zyl(.06, m[1], (m[0], m[1] / 2, m[2]), "rinde", n=10) for m in M[:3]]
+    for a, b in ((0, 1), (1, 2), (2, 3)):
+        p, q = np.array(M[a]), np.array(M[b]); k = [p + (q - p) * t - np.array((0, 2.4 * t * (1 - t), 0)) for t in np.linspace(0, 1, 14)]; rohr(k, .007, "schwarz", n=5)
+        for u in k[1:-1]: zyl(.013, .05, (u[0], u[1] - .03, u[2]), "schwarz", n=8); stein((u[0], u[1] - .085, u[2]), .034, "lampion", rs)
+    flaeche([[(x, (7 + 5 * math.sin(x * .045 + 1) + 1.6 * math.sin(x * .16)) * k - .5, -95 - 8 * k) for x in np.linspace(-130, 130, 70)] for k in (1, 0)], "ferne", eigen=f)
+    b = []
+    for i in range(420):
+        a, q = rs.rand() * 6.283, 17 + 42 * rs.rand() ** 1.3; x, z = q * math.cos(a), q * math.sin(a)
+        if (z < -15.5 or z > 17 and not -4 < x < 3 or abs(x) > 34 and not -13 < z < 0 and z < 12 or x < -17 and z > 2.5 and x < -24) and all((x - c[0]) ** 2 + (z - c[1]) ** 2 > 2.3 ** 2 for c in b) and not (-1.15 < math.atan2(z, -x) < 0 and 0): b.append([round(x, 2), round(z, 2), round(rs.rand() * 6.28, 2), round(.8 + rs.rand() * .6, 2), int(rs.rand() < .5), round(rs.rand(), 2)])
+    EXTRA["baeume"] = b; gr = []
+    for i in range(900): x = rs.rand() * 24 - 12; z = -1.55 - 1.05 * rs.rand() if i % 3 else -11.7 - 2.5 * rs.rand(); gr.append([round(x, 2), round(z, 2), round(.08 + .15 * rs.rand(), 2)])
+    EXTRA["gras"] = gr
+    so = np.array(HIMMEL["sonne"]); so = so / np.linalg.norm(so); lampe(tuple(so * 80), 5.4e5, (1., .66, .36), ziel=(0, 0, 0), winkel=44, radius=.7, haupt=True, art="sonne")
+    anker("spieler", (-.36, 0, .20)); anker("stuhl", (.64, .47, .14)); anker("kiste", (.15, .335, .02)); anker("nora", (1.95, 0, -1.30))
+
+
 # ------------------------------------------------------------ Bewegliche Dinge (kein gebackenes Licht)
 def dinge():
     e = "kuehler"; kasten((.66, .34, .045), (0, 0, 0), "schwarz", eigen=e); [kasten((.60, .006, .050), (0, -.15 + i * .025, 0), "stahl_dunkel", eigen=e, fase=0) for i in range(13)]; [kasten((.04, .36, .06), (s * .33, 0, 0), "alu", eigen=e, fase=.008) for s in (-1, 1)]; zyl(.022, .07, (.27, .12, .05), "alu", achse="z", eigen=e, n=14); zyl(.022, .07, (-.27, -.12, .05), "alu", achse="z", eigen=e, n=14); [kasten((.07, .03, .006), (s * .36, y, 0), "alu", eigen=e) for s in (-1, 1) for y in (-.13, .13)]; schild("ADLER", (0, 0, -.027), .16, (.9, .2, .08), eigen=e, ry=math.pi)
@@ -670,6 +738,10 @@ def dinge():
         flaeche([ring(z, b, h) for z, b, h in ((.150, .036, .013), (.149, .040, .015), (.105, .037, .013), (.080, .033, .011), (.060, .040, .012), (.020, .046, .013), (-.020, .046, .012), (-.040, .043, .010), (-.048, .036, .004))], "handschuh", eigen=e)
         for k, (x, l) in enumerate(((-.034, .062), (-.0115, .072), (.0115, .068), (.034, .052))): rohr([P(m * x, .001 * k, -.030), P(m * x * 1.10, .003, -.045 - l * .5), P(m * x * 1.14, -.003, -.045 - l)], .0108, "handschuh", eigen=e, n=12); drehform([(.0108, 0), (.0085, .006), (0, .010)], P(m * x * 1.14, -.003, -.045 - l), "handschuh", n=12, eigen=e)
         rohr([P(m * -.036, 0, .030), P(m * -.058, .002, .004), P(m * -.066, -.002, -.026)], .0118, "handschuh", eigen=e, n=12); kasten((.050, .004, .022), P(0, .0145, .118), "leiste", eigen=e, fase=.0015)
+    e = "thermos"; drehform([(0, 0), (.040, 0), (.043, .006), (.043, .205), (.034, .225), (.030, .232), (0, .232)], (0, 0, 0), "gruen", eigen=e, n=32); [drehform([(.0432, y), (.0438, y + .001), (.0438, y + .011), (.0432, y + .012)], (0, 0, 0), "chrom", eigen=e, n=32) for y in (.012, .192)]
+    e = "thermosdeckel"; drehform([(0, .058), (.030, .058), (.034, .052), (.035, 0), (.032, 0), (.031, .050), (0, .052)], (0, 0, 0), "alu", eigen=e, n=32)
+    e = "stoppuhr" # Zifferblatt nach +y, Krone nach -z
+    drehform([(0, -.007), (.022, -.007), (.0275, -.003), (.0275, .004), (.0255, .0065), (.0240, .0065), (.0240, .0045)], (0, 0, 0), "chrom", eigen=e, n=48); zyl(.0045, .010, (0, 0, -.031), "chrom", achse="z", eigen=e, n=14); zyl(.0068, .006, (0, 0, -.037), "stahl", achse="z", eigen=e, n=20, fase=.001); rohr([(.010 * math.cos(a), 0, -.038 - .010 * math.sin(a)) for a in np.linspace(-.5, math.pi + .5, 14)], .0011, "chrom", eigen=e, n=6)
     e = "armband"; drehform([(.0345, -.009), (.0360, -.009), (.0360, .009), (.0345, .009), (.0345, -.009)], (0, 0, 0), "etikett", eigen=e, n=36); kasten((.020, .020, .004), (0, 0, .037), "griff_blau", eigen=e, fase=.002)
     e = "handy"; kasten((.072, .009, .150), (0, 0, 0), "schwarz", eigen=e, fase=.003); kasten((.064, .001, .138), (0, .0048, 0), "schirm", eigen=e, fase=0)
 
@@ -738,6 +810,29 @@ def menge():
     i.filter(ImageFilter.GaussianBlur(.8)).save(OUT + "t_menge.jpg", quality=88)
 
 
+def zifferblatt():
+    """t_uhr.jpg: Zifferblatt von Rolfs Stoppuhr, 60 Sekunden, kleiner Kreis für die Minuten"""
+    from PIL import Image, ImageDraw, ImageFont, ImageFilter
+    n = 1024; m = n / 2; i = Image.new("RGB", (n, n), (232, 226, 206)); d = ImageDraw.Draw(i); F = lambda g: ImageFont.truetype(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../assets/fonts/BarlowCondensed-SemiBold.ttf"), g); sw = (28, 27, 26)
+    for k in range(300): a = k / 300 * 2 * math.pi; l, b = (.13, 11) if k % 25 == 0 else (.085, 6) if k % 5 == 0 else (.045, 3); d.line((m + m * .95 * math.sin(a), m - m * .95 * math.cos(a), m + m * (.95 - l) * math.sin(a), m - m * (.95 - l) * math.cos(a)), sw, b)
+    for k in range(12): a = k / 12 * 2 * math.pi; t = str(k * 5 or 60); q = d.textbbox((0, 0), t, font=F(118)); d.text((m + m * .68 * math.sin(a) - (q[0] + q[2]) / 2, m - m * .68 * math.cos(a) - (q[1] + q[3]) / 2), t, (170, 30, 20) if k == 0 else sw, font=F(118))
+    d.ellipse((m - 92, m + 78, m + 92, m + 262), None, sw, 4); [d.line((m + 90 * math.sin(a), m + 170 - 90 * math.cos(a), m + 74 * math.sin(a), m + 170 - 74 * math.cos(a)), sw, 4) for a in np.arange(15) / 15 * 2 * math.pi]
+    rs = np.random.RandomState(2); a = np.asarray(i).astype(np.float32) * (.90 + .10 * rauschen(n, 6, rs, 5)[..., None]); Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.7)).resize((512, 512), Image.LANCZOS).save(OUT + "t_uhr.jpg", quality=93)
+
+
+def strohbild():
+    """t_stroh.jpg: gepresste Halme, kreuz und quer"""
+    from PIL import Image, ImageDraw
+    n = 1024; rs = np.random.RandomState(6); i = Image.new("RGB", (n, n), (70, 52, 26)); d = ImageDraw.Draw(i)
+    for k in range(9000):
+        x, y, a, l = rs.rand() * n, rs.rand() * n, rs.randn() * .45 + (math.pi / 2 if rs.rand() < .12 else 0), 30 + 90 * rs.rand(); q = .45 + .55 * k / 9000 * rs.uniform(.75, 1.); f = tuple(int(c * q * w) for c, w in zip((214, 184, 118), rs.uniform(.93, 1.05, 3))); b = 3 + int(rs.rand() * 4)
+        for ox in (-n, 0, n):
+            for oy in (-n, 0, n):
+                p = (x + ox, y + oy, x + ox + l * math.cos(a), y + oy + l * math.sin(a))
+                if -130 < p[0] < n + 130 and -130 < p[1] < n + 130: d.line(p, f, b)
+    i.resize((512, 512), Image.LANCZOS).save(OUT + "t_stroh.jpg", quality=90)
+
+
 def blaetter():
     """Papier und Tafeln aus „Unter der Plane“: t_brett.jpg (Instrumente mit Namensband), t_vertrag.jpg, t_name.jpg (Unterschrift, schwarz auf weiß)"""
     from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -781,7 +876,7 @@ def schreibe(name, a):
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True); ort = ARG["ort"]
-    if not os.path.exists(OUT + "t_ziegel.jpg") or "tex" in ARG: texturen(); spatz(); blaetter(); menge()
+    if not os.path.exists(OUT + "t_ziegel.jpg") or "tex" in ARG: texturen(); spatz(); blaetter(); menge(); zifferblatt(); strohbild()
     grundstoffe(); stoff("kruemmer", (.30, .22, .17), "t_schmutz", .3, .4, .8); stoff("lack_marin", (.006, .034, .14), "t_schmutz", 1.2, .30); stoff("lack_hell", (.70, .70, .67), "t_schmutz", 1.2, .30); stoff("lack_rot", (.60, .10, .04), "t_schmutz", 1.2, .32); stoff("handschuh", (.13, .13, .14), "t_schmutz", .2, .9); stoff("wildleder", (.035, .035, .038), "t_schmutz", .06, .95); stoff("band", (.55, .42, .26), "t_schmutz", .3, .45); stoff("karo", (1, 1, 1), "t_karo", .16, .95); stoff("klar", (.75, .78, .72), None, 1, .15); stoff("bremsoel", (.55, .32, .08), None, 1, .2); stoff("lappen", (.45, .10, .07), "t_schmutz", .2, .95); stoff("teig", (.74, .58, .36), "t_schmutz", .06, .85); [stoff(n, c, None, 1, g) for n, c, g in (("helm_orange", (.72, .20, .03), .22), ("helm_marin", (.012, .035, .12), .22), ("visier", (.012, .014, .018), .07), ("streifen_hell", (.72, .72, .68), .25), ("leiste", (.60, .20, .04), .3), ("schramme", (.52, .52, .50), .9), ("wasser", (.42, .55, .62), .08), ("etikett", (.80, .82, .84), .6), ("spind", (.33, .35, .38), .5)) if ort == "dinge"]; [stoff(n, c, x, k, .85) for n, c, x, k in (("rinde", (.30, .21, .14), "t_schmutz", .16), ("latte_rot", (.50, .08, .05), "t_holz", .5), ("latte_weiss", (.70, .69, .65), "t_holz", .5)) if ort == "dinge"]; stoff("gurt", (.50, .05, .04), "t_schmutz", .05, .8); stoff("reifen_weiss", (.55, .55, .53), "t_schmutz", .5, .8)
     globals()[ort](); info = dict(anker=ANKER, stoffe=STOFF, licht=[{k: v for k, v in l.items() if k != "o"} for l in LICHT], **EXTRA, **({"himmel": HIMMEL} if HIMMEL else {})); ex = []
     if TEILE:

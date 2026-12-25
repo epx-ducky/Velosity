@@ -54,4 +54,8 @@ for at in rs.rand(2600) * 8.9: d = 500; i = int(at * R); a = rs.rand() ** 3; f =
 raus("dachregen", schleife(raum(x, .12, .15)[:n], 1.), .55, .0005)
 n = round(R * .55); h = np.sin(np.pi * np.linspace(0, 1, n)) ** .6; x = band(n, 300, 2200) * .30 * h + .10 * np.sin(2 * np.pi * (310 * t(.55)[:n] + 90 * t(.55)[:n] ** 2)) * h * (band(n, 5, 40) > .2); x[-900:] += band(900, 80, 700) * np.exp(-t(900 / R)[:900] * 150) * 1.2; raus("wischer", x, .55, .01)
 x = np.zeros(round(R * 1.0)); y = t(.32); b = (np.sin(2 * np.pi * 168 * y) + .5 * np.sin(2 * np.pi * 336 * y) + .35 * np.sign(np.sin(2 * np.pi * 168 * y)) * band(len(y), 800, 4000)) * np.minimum(1, np.minimum(y, .32 - y) * 60); setz(x, b, .02); setz(x, b, .46); raus("brummen", x, .5, .01)
+# Am Zaun: Kaffee aus der Thermoskanne in einen Blechbecher
+n = round(R * 2.0); x = band(n, 700, 5000) * .05
+for at in np.sort(rs.rand(420)) * 1.85: d = 900; i = int(at * R); f = 520 + 520 * at + 700 * rs.rand(); a = .25 + .75 * rs.rand() ** 2; e = (np.sin(2 * np.pi * f * t(d / R)[:d] * (1 + .15 * t(d / R)[:d] * 40)) * np.exp(-t(d / R)[:d] * 160) * a * .12); m = min(d, n - i, len(e)); x[i:i + m] += e[:m]
+x *= np.minimum(1, np.minimum(np.arange(n) / (R * .12), (n - np.arange(n)) / (R * .25))); raus("einschenken", raum(x, .15, .12), .5)
 print("FERTIG")

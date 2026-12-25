@@ -109,6 +109,9 @@ static func pose(n: String) -> PackedVector3Array:
 			p[HIP] = Vector3(0, 0.46, 0.0); p[CHEST] = Vector3(0, 1, 0.22); p[FOOT_L] = Vector3(-0.14, 0.16, -0.72); p[FOOT_R] = Vector3(0.14, 0.18, -0.76); for i in 2: var s := -1.0 if i == 0 else 1.0; p[HAND_L + i] = Vector3(0.17 * s, 0.86, -0.42); p[FING_L + i] = Vector3(-0.3 * s, 0.5, -0.8); p[PALM_L + i] = Vector3(-s, -0.2, -0.2)
 		"rennsitz": # tief im Rennwagen, Beine lang, Hände auf den Oberschenkeln. Ursprung = Wagenboden
 			p[HIP] = Vector3(0, 0.15, 0.0); p[CHEST] = Vector3(0, 1, 0.26); p[FOOT_L] = Vector3(-0.13, 0.12, -0.80); p[FOOT_R] = Vector3(0.13, 0.12, -0.76); p[HAND_L] = Vector3(-0.13, 0.36, -0.36); p[HAND_R] = Vector3(0.13, 0.36, -0.36); p[FING_L] = Vector3(0.2, -0.1, -1); p[FING_R] = Vector3(-0.2, -0.1, -1); p[PALM_L] = Vector3(0, -1, 0); p[PALM_R] = Vector3(0, -1, 0); p[ELB_L] = Vector3(-1, -0.5, 0.4); p[ELB_R] = Vector3(1, -0.5, 0.4)
+		"kart": # auf dem Kartboden, Knie hoch, Hände am kleinen Lenkrad. Ursprung = 0,31 m hinter der Kartmitte
+			p[HIP] = Vector3(0, 0.23, 0.0); p[CHEST] = Vector3(0, 1, 0.02); p[FOOT_L] = Vector3(-0.17, 0.17, -0.92); p[FOOT_R] = Vector3(0.17, 0.17, -0.92); p[KNEE] = Vector3(0.45, 0, 0); for i in 2: var s := -1.0 if i == 0 else 1.0; p[HAND_L + i] = Vector3(0.185 * s, 0.63, -0.70); p[FING_L + i] = Vector3(-0.25 * s, 0.45, -0.85); p[PALM_L + i] = Vector3(-s, -0.15, -0.15); p[ELB_L + i] = Vector3(s * 0.8, -0.5, 0.2)
+			p[CURL] = Vector3(0.72, 0.72, 0)
 		"beifahrer": p = pose("fahrer"); p[HAND_L] = Vector3(-0.14, 0.60, -0.28); p[HAND_R] = Vector3(0.14, 0.60, -0.28); p[FING_L] = Vector3(0.3, -0.2, -1); p[FING_R] = Vector3(-0.3, -0.2, -1); p[PALM_L] = Vector3(0, -1, 0); p[PALM_R] = Vector3(0, -1, 0)
 	return p
 
@@ -122,6 +125,17 @@ func sad(k := 0.7) -> void: mood = {"trauer": k}
 
 ## Hand fasst ein Ding im Raum an. target: Lage des Handgelenks, -z zeigt entlang der Finger, -y aus der Handfläche. null = loslassen
 func reach(side: int, target: Node3D, curl := 0.6) -> void: hold[side] = target; base[CURL][side] = curl
+
+
+## Helm (Ort.teil("helm")) auf den Kopf setzen: Unterkante unter dem Kinn, Haare verschwinden darunter. null = ab
+func helm(n: Node3D, masse := 1.0) -> void:
+	for m: MeshInstance3D in skel.find_children("*hair*", "MeshInstance3D", true, false): m.visible = n == null
+	if n == null: return
+	var a := skel.get_node_or_null("Helm") as BoneAttachment3D; if a == null: a = BoneAttachment3D.new(); a.name = "Helm"; skel.add_child(a); a.bone_idx = _bones["head"]
+	if n.get_parent(): n.reparent(a, false)
+	else: a.add_child(n)
+	n.transform = helmort(masse)
+func helmort(masse := 1.0) -> Transform3D: return (_rest["head"] as Transform3D).affine_inverse() * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * masse), (_o("eye.L") + _o("eye.R")) * 0.5 + Vector3(0, -0.122, 0.075) * masse)
 
 
 ## Ort für Dinge in der Hand der Figur: Mitte der Handfläche

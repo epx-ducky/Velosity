@@ -2,6 +2,7 @@ extends Szene
 ## Ende 1, das Fahrerzimmer. Zweimal an die Wand klopfen und warten. Noras Band nehmen. Die Handschuhe auf Ruths Vertrag legen, ihr ins Gesicht sehen, Licht aus.
 
 const Kiste := preload("res://scripts/story/scenes/k6_box.gd") ## von dort kommt das Lenkradband
+const LEER := {"trauer": 0.18, "staunen": 0.22} ## müde und leer, die Brauen entspannt
 var nora: Mensch
 var ruth: Mensch
 var tuer := Node3D.new()
@@ -20,6 +21,7 @@ func baue() -> void:
 	ort = Ort.new("zimmer", ctx.quest); add_child(ort); ort.licht(0.80, 0.80); var a := ort.punkt("spieler"); sp.stell(Vector3(a.x, 0, a.z), 0.45, a.y); sp.grenze = 1.9; ort.umgebung.ambient_light_color = Color(0.55, 0.52, 0.50); sp.gesichtslicht.light_energy = 0.65 if ctx.quest else 0.38; sp.nahlicht.visible = false
 	for h: Hand in Hand.alle: h.handschuh(true); h.aermel(Color(0.012, 0.012, 0.014))
 	nora = mensch("nora_gross", Vector3(0.68, 0, -2.45), PI, "stand"); ruth = mensch("ruth", Vector3(0.68, 0, -2.5), PI, "stand"); for m: Mensch in [nora, ruth]: m.visible = false; m.mood = {"trauer": 0.35}
+	nora.mood = LEER
 	_wind.stream = StoryTalk.sound("wald"); if _wind.stream: (_wind.stream as AudioStreamOggVorbis).loop = true
 	_wind.volume_db = -27.0; _wind.bus = "Effekte"; add_child(_wind); _wind.position = Vector3(-0.7, 1.5, -2.0)
 	add_child(tuer); tuer.global_position = ort.punkt("tuer"); tuer.add_child(Ort.teil("tuer")); var h := ort.punkt("helm"); var n := Ort.teil("helm"); add_child(n); n.global_transform = Transform3D(Basis(Vector3.UP, PI - 0.25), h)
@@ -62,7 +64,7 @@ func _nora() -> void:
 	nora.visible = true; await _auf(true); nora.look_to = sp.kopf; await sag("he_1", nora); await nora.walk(Vector3(0.62, 0, -0.95)); _auf(false); await nora.walk(Vector3(-0.02, 0, -0.42), PI * 0.68)
 	var p := nora.palm(1).get_node("ort") as Node3D; band.reparent(p, false); band.transform = Transform3D(Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)), Vector3(0, 0.0, -0.01)); band.visible = true; var hin := Node3D.new(); add_child(hin); hin.global_transform = Transform3D(Basis.looking_at(Vector3(-0.9, 0.0, 0.4), Vector3(0.0, -1.0, 0.0)), Vector3(-0.42, 0.98, -0.16)); nora.reach(1, hin, 0.45); _schau = hin.global_position; await warte(1.2)
 	band.reparent(self); band.heim = band.global_transform; am_helm.aktiv = true; band.gegriffen.connect(func() -> void: nora.reach(1, null, 0.4), CONNECT_ONE_SHOT); band.nur_nehmen = true
-	await beim([band], [["he_2", nora]], [], "Nimm das Band"); await warte(1.4); await sag("he_3", nora); await warte(2.4); nora.smile(0.25); await sag("he_4", nora); await warte(1.2); nora.mood = {"trauer": 0.35}; band.nur_nehmen = false; band.neu(); band.selbst = true; band.aktiv = true
+	await beim([band], [["he_2", nora]], [], "Nimm das Band"); await warte(1.4); await sag("he_3", nora); await warte(2.4); nora.mood = {"trauer": 0.12, "lachen": 0.22, "staunen": 0.12}; await sag("he_4", nora); await warte(1.2); nora.mood = LEER; band.nur_nehmen = false; band.neu(); band.selbst = true; band.aktiv = true
 	if band.platz == null: await beim([band], [], [], "Leg es zu deinem Helm")
 	band.aktiv = false; am_helm.aktiv = false; nora.look_to = band; await warte(2.0); nora.look_to = null; nora.look_at_point = Vector3(0.7, 1.0, -3.0); await nora.walk(Vector3(0.68, 0, -0.95)); await _auf(true); await nora.walk(Vector3(0.68, 0, -2.4)); nora.visible = false
 

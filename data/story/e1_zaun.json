@@ -1,0 +1,15 @@
+{
+	"_": "Ende 1, viele Jahre später, ein Abend im August an Rolfs Kartbahn. Der Spieler sitzt mit Rolfs Stoppuhr am Zaun, neben ihm ein leerer Klappstuhl. Rolf ist nicht mehr da, niemand sagt es. Ein Kind fährt das alte gelbe Kart. Niemand spricht für den Spieler: Auf 'Fährst du auch?' antwortet er selbst mit dem Kopf (za_7a geschüttelt, za_7b genickt, za_7c nichts getan). Nach za_8 spricht niemand mehr.",
+	"saetze": {
+		"za_1": ["Kind", "Und? Wie viel?"],
+		"za_2": ["Kind", "Du hast zweimal hingeguckt. Ist die kaputt?"],
+		"za_3": ["Nora", "Eine Runde noch! Es wird dunkel!"],
+		"za_4": ["Kind", "Ich seh nichts überm Lenkrad. Nur Himmel."],
+		"za_5": ["Kind", "Das riecht nach Keller."],
+		"za_6": ["Kind", "Fährst du auch?"],
+		"za_7a": ["Kind", "Schade."],
+		"za_7b": ["Kind", "Nora sagt, das sagst du jedes Mal."],
+		"za_7c": ["Kind", "Nora sagt, du redest nicht so viel."],
+		"za_8": ["Kind", "Für wen war der zweite?"]
+	}
+}
