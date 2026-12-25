@@ -6,6 +6,7 @@
  "aufwaermrunde": true,
  "startreifen": "mittel",
  "motorsound": "B2",
+ "motor_e_neu": false,
  "grafik": "ultra",
  "laut_gesamt": 100,
  "laut_motor": 100,

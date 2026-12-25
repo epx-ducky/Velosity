@@ -89,7 +89,7 @@ Geschaltet wird von Hand, 8 Gänge. Die 15 Punkte am Lenkrad leuchten mit der Dr
 
 ![Rad ab, Flügel ab](docs/screenshots/schaden_rad_ab.jpg)
 
-In den Einstellungen lassen sich Grafik (Ultra, Hoch, Mittel), Lautstärken und **Motorsound** wählen, der Sound wird dabei kurz angespielt. Standard ist B2 (Loops). E erscheint nur, wenn eigene, lizenzierte Sounds in `private_audio/` liegen; der Ordner wird nie veröffentlicht. Beim Start wählen: `-- --motor=E`. **Tempogefühl** (aus, normal, stark) regelt, wie stark Sichtfeld und Zittern mit dem Tempo wachsen, in der Brille regelt **Vibration** die Controller. In der Brille zittert das Cockpit, der Horizont bleibt gerade.
+In den Einstellungen lassen sich Grafik (Ultra, Hoch, Mittel), Lautstärken und **Motorsound** wählen, der Sound wird dabei kurz angespielt. Standard ist B2 (Loops). E erscheint nur, wenn eigene, lizenzierte Sounds in `private_audio/` liegen, auf der Quest kopiert sie `sh tools/quest_motor_e.sh` per Kabel in den Ordner der App; der Ordner wird nie veröffentlicht. Beim Start wählen: `-- --motor=E`. **Tempogefühl** (aus, normal, stark) regelt, wie stark Sichtfeld und Zittern mit dem Tempo wachsen, in der Brille regelt **Vibration** die Controller. In der Brille zittert das Cockpit, der Horizont bleibt gerade.
 
 Ein Lenkrad ist noch nicht eingebunden. Rundenzeit, Tempo und Gang stehen auf dem Lenkraddisplay.
 
