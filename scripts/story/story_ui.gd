@@ -3,7 +3,7 @@ class_name StoryUi extends Control
 
 signal chosen(i: int)
 
-const WHO := {"Rolf": Color(0.98, 0.76, 0.42), "Mila": Color(0.55, 0.86, 0.72), "Jojo": Color(0.56, 0.76, 1.0), "Elias": Color(1.0, 0.52, 0.40), "Ruth": Color(0.88, 0.70, 0.95)}
+const WHO := {"Rolf": Color(0.98, 0.76, 0.42), "Mila": Color(0.55, 0.86, 0.72), "Jojo": Color(0.56, 0.76, 1.0), "Elias": Color(1.0, 0.52, 0.40), "Ruth": Color(0.88, 0.70, 0.95), "Nora": Color(1.0, 0.80, 0.30), "Reuss": Color(0.60, 0.80, 0.95)}
 var vr := false
 var open := false ## Antworten stehen offen
 var darkness := 1.0 ## 1 = schwarz

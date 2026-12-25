@@ -12,7 +12,7 @@ var ui: StoryUi
 var fast := false ## Tests: ohne Wartezeit
 var said: Array[String] = []
 var listening := false ## Gesten zählen gerade
-var speaker: Person ## wer gerade im Raum spricht
+var speaker: Node3D ## wer gerade im Raum spricht
 var knocks := 0
 var _radio := AudioStreamPlayer.new()
 var _music := AudioStreamPlayer.new()
@@ -52,7 +52,7 @@ func _ready() -> void:
 
 
 ## Ein Satz. by: Figur im Raum, sonst Funk im Helm. Sätze reihen sich ein, await wartet bis zum Ende.
-func say(id: String, by: Person = null) -> void:
+func say(id: String, by: Node3D = null) -> void:
 	if not is_inside_tree(): await never
 	var me := [id]; _queue.append(me)
 	while me in _queue and (_queue[0] != me or _run):
@@ -67,6 +67,7 @@ func say(id: String, by: Person = null) -> void:
 		await get_tree().process_frame
 		if not is_inside_tree(): await never
 		t += get_process_delta_time() * (40.0 if fast else 1.0)
+	if by and is_instance_valid(by) and by.has_method("quiet"): by.quiet()
 	speaker = null; ui.line("", ""); _run = false; _queue.erase(me)
 
 

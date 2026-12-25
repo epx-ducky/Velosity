@@ -30,6 +30,9 @@ Abgerufen am 24.12.2026, bearbeitet mit `tools/build_audio.py` (geschnitten, auf
 | `story/*.ogg`, Männerstimmen (Computerstimme) | [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice), gesprochen mit piper | Thorsten Müller | CC0 |
 | `story/*.ogg`, Frauen- und Kinderstimmen (Computerstimme) | [dataset-voice-kerstin](https://github.com/rhasspy/dataset-voice-kerstin), gesprochen mit piper | Kerstin | CC0 |
 | `story/`: Musik, Summen, Regen, Klopfen, Kartmotor | selbst erzeugt | | |
+| `story/`: Ratsche, Ablegen, Metall, Wischen, Schritt, Knopf, Pedal, Werkstatt | selbst erzeugt (`tools/build_story_sounds.py`) | | |
+
+Die Menschen in `assets/generated/menschen` baut `tools/menschen.py` aus Körper-, Gesichts- und Kleidungsdaten von [MakeHuman](https://www.makehumancommunity.org) (CC0), Rennanzüge und Beschriftung sind selbst erzeugt. Orte in `assets/generated/orte`: `tools/orte.py`.
 
 Alles in `assets/generated` erzeugen die Skripte `tools/build_*.py` selbst: Strecke, Auto, Bäume, Zuschauer, Werbung, Motorsound. Alle Namen, Marken und Designs sind erfunden.
 

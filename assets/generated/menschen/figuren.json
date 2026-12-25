@@ -1,0 +1,969 @@
+{
+ "elias": {
+  "haut": [
+   "skin_young_caucasian_male.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "hair": [
+   "hair_short02.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyes": [
+   "eyes_brown.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "eyebrows": [
+   "eyebrows_eyebrow001.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyelashes": [
+   "eyelashes_eyelashes01.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "teeth": [
+   "teeth_teeth_base.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "tongue": [
+   "tongue_tongue01.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "shoes": [
+   "outfit_shoes04.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "huelle": [
+   "elias_huelle.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ]
+ },
+ "elias_zivil": {
+  "haut": [
+   "skin_young_caucasian_male.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "hair": [
+   "hair_short02.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyes": [
+   "eyes_brown.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "eyebrows": [
+   "eyebrows_eyebrow001.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyelashes": [
+   "eyelashes_eyelashes01.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "teeth": [
+   "teeth_teeth_base.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "tongue": [
+   "tongue_tongue01.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "shoes": [
+   "outfit_shoes02.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "kleid": [
+   "outfit_male_casualsuit04.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "huelle": [
+   "elias_zivil_huelle.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ]
+ },
+ "mila": {
+  "haut": [
+   "skin_young_caucasian_female.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "hair": [
+   "hair_ponytail01.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyes": [
+   "eyes_green.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "eyebrows": [
+   "eyebrows_eyebrow010.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyelashes": [
+   "eyelashes_eyelashes01.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "teeth": [
+   "teeth_teeth_base.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "tongue": [
+   "tongue_tongue01.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "shoes": [
+   "outfit_shoes04.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "kleid": [
+   "outfit_male_worksuit01_dye.jpg",
+   [
+    0.16,
+    0.19,
+    0.27
+   ],
+   0
+  ],
+  "huelle": [
+   "mila_huelle.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ]
+ },
+ "rolf": {
+  "haut": [
+   "skin_old_caucasian_male.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "hair": [
+   "hair_short04_dye.png",
+   [
+    0.62,
+    0.62,
+    0.6
+   ],
+   1
+  ],
+  "eyes": [
+   "eyes_grey.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "eyebrows": [
+   "eyebrows_eyebrow008.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyelashes": [
+   "eyelashes_eyelashes01.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "teeth": [
+   "teeth_teeth_base.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "tongue": [
+   "tongue_tongue01.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "shoes": [
+   "outfit_shoes02.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "kleid": [
+   "outfit_male_casualsuit04.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "huelle": [
+   "rolf_huelle.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ]
+ },
+ "ruth": {
+  "haut": [
+   "skin_middleage_caucasian_female.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "hair": [
+   "hair_short02_dye.png",
+   [
+    0.72,
+    0.7,
+    0.68
+   ],
+   1
+  ],
+  "eyes": [
+   "eyes_blue.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "eyebrows": [
+   "eyebrows_eyebrow006.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyelashes": [
+   "eyelashes_eyelashes01.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "teeth": [
+   "teeth_teeth_base.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "tongue": [
+   "tongue_tongue01.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "shoes": [
+   "outfit_shoes04.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "kleid": [
+   "outfit_male_casualsuit04.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "huelle": [
+   "ruth_huelle.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ]
+ },
+ "nora": {
+  "haut": [
+   "skin_young_caucasian_female2.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "hair": [
+   "hair_elvs_double_mh_braid_dye.png",
+   [
+    0.42,
+    0.28,
+    0.17
+   ],
+   1
+  ],
+  "eyes": [
+   "eyes_brown.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "eyebrows": [
+   "eyebrows_eyebrow004.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyelashes": [
+   "eyelashes_eyelashes01.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "teeth": [
+   "teeth_teeth_base.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "tongue": [
+   "tongue_tongue01.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "shoes": [
+   "outfit_shoes06.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "kleid": [
+   "outfit_female_casualsuit01.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "huelle": [
+   "nora_huelle.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ]
+ },
+ "nora_gross": {
+  "haut": [
+   "skin_young_caucasian_female2.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "hair": [
+   "hair_long01.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyes": [
+   "eyes_brown.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "eyebrows": [
+   "eyebrows_eyebrow004.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyelashes": [
+   "eyelashes_eyelashes01.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "teeth": [
+   "teeth_teeth_base.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "tongue": [
+   "tongue_tongue01.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "shoes": [
+   "outfit_shoes06.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "kleid": [
+   "outfit_female_casualsuit01.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "huelle": [
+   "nora_gross_huelle.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ]
+ },
+ "reuss": {
+  "haut": [
+   "skin_young_caucasian_male2.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "hair": [
+   "hair_short01.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyes": [
+   "eyes_ice.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "eyebrows": [
+   "eyebrows_eyebrow011.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyelashes": [
+   "eyelashes_eyelashes01.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "teeth": [
+   "teeth_teeth_base.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "tongue": [
+   "tongue_tongue01.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "shoes": [
+   "outfit_shoes04.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "huelle": [
+   "reuss_huelle.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ]
+ },
+ "spieler": {
+  "haut": [
+   "skin_young_caucasian_male.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "hair": [
+   "hair_short02.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyes": [
+   "eyes_brown.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "eyebrows": [
+   "eyebrows_eyebrow001.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyelashes": [
+   "eyelashes_eyelashes01.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "teeth": [
+   "teeth_teeth_base.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "tongue": [
+   "tongue_tongue01.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "shoes": [
+   "outfit_shoes04.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "huelle": [
+   "spieler_huelle.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ]
+ },
+ "mechaniker": {
+  "haut": [
+   "skin_middleage_caucasian_male.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "hair": [
+   "hair_short01.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyes": [
+   "eyes_blue.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "eyebrows": [
+   "eyebrows_eyebrow009.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyelashes": [
+   "eyelashes_eyelashes01.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "teeth": [
+   "teeth_teeth_base.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "tongue": [
+   "tongue_tongue01.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "shoes": [
+   "outfit_shoes04.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "huelle": [
+   "mechaniker_huelle.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ]
+ },
+ "kind": {
+  "haut": [
+   "skin_young_caucasian_male.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "hair": [
+   "hair_short02.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyes": [
+   "eyes_blue.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "eyebrows": [
+   "eyebrows_eyebrow002.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyelashes": [
+   "eyelashes_eyelashes01.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "teeth": [
+   "teeth_teeth_base.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "tongue": [
+   "tongue_tongue01.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "shoes": [
+   "outfit_shoes06.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "huelle": [
+   "kind_huelle.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ]
+ }
+}
