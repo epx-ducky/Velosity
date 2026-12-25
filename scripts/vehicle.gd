@@ -20,14 +20,17 @@ var x := 0.0
 var ground := Track.ROAD
 var loose := false ## Hinterreifen haben den Halt verloren, das Auto dreht sich
 var hits := 0
-var boxes: Array = P.kaesten ## Umriss für Zusammenstöße, das Kart ist kleiner
+var boxes: Array = Wagen.D.kaesten ## Umriss für Zusammenstöße, das Kart ist kleiner
 var nose := 2.9 ## halbe Länge, quer stehend braucht das Auto so viel Platz
 var edge := 1.35 ## so weit bleibt die Fahrzeugmitte vom Fahrbahnrand weg
 var grip_k := 1.0 ## Seitenhalt
-var hold_flat := 17.0 ## Seitenhalt in m/s², dazu hold_wing mal Tempo². Tuning ändert beides nur am eigenen Auto
-var hold_wing := 0.0046
+var hold_flat := Wagen.halt ## Seitenhalt in m/s², dazu hold_wing mal Tempo². Tuning ändert beides nur am eigenen Auto
+var hold_wing := Wagen.abtrieb
 var air: float = Drivetrain.DRAG ## Luftwiderstand des Autos
+var brake_k := 1.0 ## Bremskraft, 1 = normal, 0 = das Pedal fällt durch
+var zug := 0.0 ## schiefes Fahrwerk: Zug zur Seite wie bei pull, bleibt nach mend()
 var drag_k := 1.0 ## Luftwiderstand, im Windschatten kleiner
+static var nass := 0.0 ## nasse Strecke 0 bis 1: weniger Halt für alle, Regenreifen verlieren am wenigsten
 var gone := 0.0 ## gefahrene Meter seit der Startlinie, für die Reihenfolge
 var wing := [0.0, 0.0, 0.0] ## Schaden Frontflügel links, rechts, Heckflügel, 1 = ab
 var bent := 0.0 ## verbogene Aufhängung 0 bis 1
@@ -55,7 +58,7 @@ func place(at_s: float, at_x := 0.0, v := 0.0) -> void:
 
 
 ## Querbeschleunigung, die das Auto in seinem Zustand hält
-func hold(v: float) -> float: return minf(hold_flat + hold_wing * v * v * lerpf(1.0, H.abtrieb_vorn, (wing[0] + wing[1]) * 0.5) * lerpf(1.0, H.abtrieb_hinten, wing[2]), 47.0) * grip_k * tyres.grip() * lerpf(1.0, H.aufhaengung_halt, bent)
+func hold(v: float) -> float: return minf(hold_flat + hold_wing * v * v * lerpf(1.0, H.abtrieb_vorn, (wing[0] + wing[1]) * 0.5) * lerpf(1.0, H.abtrieb_hinten, wing[2]), Wagen.most) * grip_k * tyres.grip() * lerpf(1.0, H.aufhaengung_halt, bent)
 
 
 ## Anteil des normalen Kurventempos, der mit Schaden noch geht
@@ -65,7 +68,7 @@ func pace(v: float) -> float: return sqrt(hold(v) / Track.grip(v))
 func mend() -> void: wing = [0.0, 0.0, 0.0]; bent = 0.0; pull = 0.0; out = false; burnt = false; dead = false; lost = -1; worn = 0.0; out_t = 0.0; tyres.fill(Tyres.D.warm)
 
 
-func max_yaw(v: float) -> float: return minf(maxf(v, 0.5) / 8.5, hold(v) / maxf(v, 5.0))
+func max_yaw(v: float) -> float: return minf(maxf(v, 0.5) / Wagen.wendig, hold(v) / maxf(v, 5.0))
 
 
 ## Steuert `look` Meter voraus die Querlage `side` an
@@ -97,7 +100,7 @@ func step(dt: float) -> void:
 	if out: out_t += dt; throttle = 0.0; brake = 0.45; steer = pull
 	ground = track.surface(s, x); _kick = maxf(0.0, _kick - dt)
 	var mu: float = [1.0, 0.95, 0.5, 0.42, 0.92][ground]; var roll: float = minf([0.15, 0.4, 3.0, 9.0, 0.3][ground], 2.0 + vel.length() * 0.7) + (H.schleifen_rollen if out else H.aufhaengung_rollen * bent) # langsam kommt man aus dem Kies wieder heraus
-	var a := drive(dt, vl, mu * tyres.grip()); tyres.step(dt, v, vl * yaw_rate, a * signf(vl), loose); var want := clampf(steer + pull * float(not out), -1.0, 1.0) * max_yaw(v) * mu * signf(vl) * (1.0 - 0.2 * brake)
+	var a := drive(dt, vl, mu * tyres.grip()); tyres.step(dt, v, vl * yaw_rate, a * signf(vl), loose); var want := clampf(steer + (pull + zug * minf(v / 25.0, 1.0)) * float(not out), -1.0, 1.0) * max_yaw(v) * mu * signf(vl) * (1.0 - 0.2 * brake)
 	if not loose and _kick > 0.0 and absf(vs) > P.schraeglauf_grenze * v and vel.length() > 6.0: loose = true
 	if loose: # Räder rutschen: Bremswirkung gegen die Bewegung, Drehung läuft aus, Gegenlenken hilft
 		var total := vel.length(); var side := absf(vs) / maxf(total, 0.1)
@@ -111,7 +114,7 @@ func step(dt: float) -> void:
 		yaw += yaw_rate * dt
 		vel = f * vl + r * move_toward(vs, 0.0, lat * 1.25 * dt)
 	var p := Vector2(position.x, position.z) + vel * dt; var old_x := x; var old_s := s; var q := track.locate(p, int(s / track.length * track.n)); s = q.x; x = q.y; gone += wrapf(s - old_s, -track.length * 0.5, track.length * 0.5); position = Vector3(p.x, position.y, p.y)
-	walls(old_x); position.y = track.height(s, x); _spin += vel.dot(Vector2.from_angle(yaw)) * dt / 0.36
+	walls(old_x); position.y = track.height(s, x); _spin += vel.dot(Vector2.from_angle(yaw)) * dt / float(Wagen.D.rad.radius)
 
 
 ## halbe Ausdehnung quer zur Strecke, ein quer stehendes Auto braucht mehr Platz

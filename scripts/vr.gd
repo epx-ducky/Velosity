@@ -2,7 +2,8 @@ class_name Vr extends Node3D
 ## Alles, was nur in der Brille gebraucht wird: Standort des Kopfes, Menü und Rennanzeige als Tafeln im Raum, Zeigestrahl, Controller.
 ## Läuft auch weiter, wenn das Spiel im Menü anhält. Mit "-- --brille" am Bildschirm ohne Headset ansehen (Test: --test=vr).
 
-const EYE := Vector3(0, 0.80, 0.14) ## Augen im Cockpit
+static var EYE := Wagen.auge(): ## Augen im Cockpit
+	get: return Wagen.auge()
 const PANEL := Vector2i(1600, 900) ## das Menü ist für diese Fläche gezeichnet
 const BOARD := Vector2i(1200, 330) ## Rennanzeige über dem Halo
 const SEAT_PANEL := [Vector3(0, 0.03, -1.70), 1.95] ## Mitte vom Auge aus und Breite in Metern, im Cockpit

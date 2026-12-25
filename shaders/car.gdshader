@@ -33,10 +33,21 @@ varying vec3 wn;
 varying vec3 wpos;
 
 uniform vec3 broken = vec3(0.0); // Frontflügel links, rechts, Heckflügel: ab 0.6 abgerissen
+// Maße der Fahrzeugklasse aus data/wagen, gesetzt von CarSkin
+uniform vec3 cut_front = vec3(-2.4, 0.34, 0.19); // Frontflügel: z kleiner, y kleiner, |x| größer
+uniform vec3 rest_front = vec3(0.18, 0.2, -2.45); // dorthin schrumpft er, wenn er ab ist
+uniform vec2 cut_rear = vec2(2.12, 0.5); // Heckflügel: z größer, y größer
+uniform vec3 rest_rear = vec3(0.0, 0.55, 2.2);
+uniform float ends = 0.0; // 1 = Bug und Heck haben eigene Flächen in der Lackierung
+uniform float fin = 1.0; // 1 = Formel 1, die Lackierung trägt eine Nummer auf der Finne
+uniform float cabin = 0.0; // Aufhellung im geschlossenen Innenraum
+uniform vec3 helm_at = vec3(0.0, 0.795, 0.15);
+uniform vec4 side_mirror = vec4(0.585, 0.722, 0.172, 0.066); // Außenspiegel: |x|, y, Breite, Höhe
+uniform vec4 mid_mirror = vec4(0.0); // Innenspiegel: x, y, Breite, Höhe
 
 void vertex() {
-	if (VERTEX.z < -2.4 && VERTEX.y < 0.34 && abs(VERTEX.x) > 0.19 && (VERTEX.x < 0.0 ? broken.x : broken.y) >= 0.6) VERTEX = vec3(sign(VERTEX.x) * 0.18, 0.2, -2.45); // Stumpf an der Nase
-	if (VERTEX.z > 2.12 && VERTEX.y > 0.5 && broken.z >= 0.6) VERTEX = vec3(0.0, 0.55, 2.2);
+	if (VERTEX.z < cut_front.x && VERTEX.y < cut_front.y && abs(VERTEX.x) > cut_front.z && (VERTEX.x < 0.0 ? broken.x : broken.y) >= 0.6) VERTEX = vec3(sign(VERTEX.x) * rest_front.x, rest_front.yz); // Stumpf an der Nase
+	if (VERTEX.z > cut_rear.x && VERTEX.y > cut_rear.y && broken.z >= 0.6) VERTEX = rest_rear;
 	lp = VERTEX; ln = NORMAL; wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -83,20 +94,21 @@ void fragment() {
 	vec3 n = normalize(ln); vec3 c = COLOR.rgb; float ao = COLOR.a; float rough = 0.5; float metal = 0.0; float coat = 0.0; float spec = 0.5; float px = length(fwidth(lp)); vec3 emi = vec3(0.0);
 	vec3 a = abs(n); vec2 uv = a.y > max(a.x, a.z) ? lp.xz : (a.x > a.z ? lp.zy : lp.xy);
 	if (kind == PAINT) {
-		bool side = a.x > 0.52; float f = (-lp.z + 3.1) / 6.2;
-		vec2 t = side ? vec2(f, 1.0 - ((ln.x > 0.0 ? 0.8 : 0.6) + lp.y / 6.2)) : vec2(f, 1.0 - (0.2 + (1.2 - lp.x * (ln.y < 0.0 ? -1.0 : 1.0)) / 6.2));
+		bool endf = ends > 0.5 && a.z > a.x && a.z > a.y; bool side = a.x > 0.52 && !endf; float f = (-lp.z + 3.1) / 6.2;
+		vec2 t = side ? vec2(f, 1.0 - ((ln.x > 0.0 ? 0.8 : 0.6) + lp.y / 6.2)) : vec2(f, 1.0 - (0.2 + (1.2 - lp.x * (ln.y < 0.0 ? -1.0 : 1.0)) / 6.2)); if (endf) t = vec2((ln.z < 0.0 ? 1.55 - lp.x : 4.65 + lp.x) / 6.2, 1.0 - lp.y / 6.2);
 		vec3 l = to_lin(texture(livery, t).rgb); vec4 q = texture(livery_n, t);
 		float white = smoothstep(0.25, 0.6, min(l.r, min(l.g, l.b))); float red = smoothstep(0.12, 0.45, l.r - l.b); 
-		if (COLOR.r > 0.4 || plain > 0.5 && side && abs(lp.z - 1.72) < 0.17 && abs(lp.y - 0.785) < 0.085) { red = 1.0; white = 0.0; }
+		if (COLOR.r > 0.4 || plain * fin > 0.5 && side && abs(lp.z - 1.72) < 0.17 && abs(lp.y - 0.785) < 0.085) { red = 1.0; white = 0.0; }
 		if (own > 0.5) {
 			vec2 lg = texture(logos, t).rg; if (design == 0) { red = max(red, smoothstep(0.2, 0.6, lg.g)); white = max(white * (1.0 - smoothstep(0.2, 0.6, lg.g)), lg.r); }
 			else { vec2 k = pattern(lp, px * 0.7 + 0.0005); red = max(k.x, design == 4 ? 0.0 : step(0.4, COLOR.r)); white = max(k.y * step(COLOR.r, 0.4), lg.r); }
 		}
 		c = mix(mix(base, accent, red), trim, white);
-		vec2 g = (q.rg * 2.0 - 1.0) * 0.9; n = side ? bump(n, vec3(0.0, -g.y, g.x)) : bump(n, vec3(g.y, 0.0, g.x));
+		vec2 g = (q.rg * 2.0 - 1.0) * 0.9; n = side ? bump(n, vec3(0.0, -g.y, g.x)) : endf ? bump(n, vec3(ln.z < 0.0 ? g.x : -g.x, -g.y, 0.0)) : bump(n, vec3(g.y, 0.0, g.x));
 		float gap = smoothstep(0.1, 0.9, q.a); float dirt = q.b * smoothstep(0.75, 0.1, lp.y) * 0.55 + 0.05 * q.b; if (own > 0.5 && finish == 3) dirt *= 0.15;
 		metal = 0.9 * (1.0 - white) * (1.0 - red * 0.55); rough = 0.30; coat = 1.0 - gap * 0.9 - dirt * 0.5; float flake = 1.0;
 		if (own > 0.5 && finish != 1) { flake = 0.0; if (finish == 0) metal = 0.0; else if (finish == 2) { metal = 0.15 * (1.0 - white); rough = 0.62; coat = 0.0; spec = 0.35; } else { metal = 0.72 * (1.0 - white); rough = 0.10; coat *= 0.4; c = mix(sqrt(c) * 0.85 + 0.04, c, white); } }
+		float prime = own > 0.5 ? 0.0 : smoothstep(0.35, 0.65, texture(logos, t).b); c = mix(c, vec3(0.20, 0.195, 0.185), prime); metal *= 1.0 - prime; rough = mix(rough, 0.8, prime); coat *= 1.0 - prime; flake *= 1.0 - prime; // Grundierung
 		float fl = flake * clamp(1.0 - px * 900.0, 0.0, 1.0); vec3 id = floor(lp * 1400.0); vec3 fk = vec3(h31(id), h31(id + 7.0), h31(id + 13.0)) - 0.5;
 		n = normalize(n + fk * 0.35 * fl * (1.0 - white)); c *= 1.0 - 0.75 * gap;
 		c = mix(c, vec3(0.05, 0.046, 0.042), clamp(dirt, 0.0, 1.0) * 0.5); rough = mix(rough, 0.8, dirt * 0.6); metal *= 1.0 - dirt; ao *= 1.0 - gap * 0.6;
@@ -118,7 +130,7 @@ void fragment() {
 		}
 		spec = 0.35;
 	} else if (kind == HELMET) {
-		vec3 q = (lp - vec3(0.0, 0.795, 0.15)) / vec3(0.122, 0.142, 0.15); float u = atan(abs(q.x), -q.z) / PI; float e = fwidth(u) + 0.004; float v = q.y;
+		vec3 q = (lp - helm_at) / vec3(0.122, 0.142, 0.15); float u = atan(abs(q.x), -q.z) / PI; float e = fwidth(u) + 0.004; float v = q.y;
 		c = vec3(0.70, 0.71, 0.73); metal = 0.1; float w1 = v - 0.55 + 1.15 * u - 0.55 * u * u;
 		#define EDGE(x) smoothstep(-e, e, x)
 		float r1 = EDGE(w1 - 0.10) * EDGE(0.62 - w1); c = mix(c, accent, r1); float r2 = EDGE(w1 - 0.02) * EDGE(0.06 - w1) + EDGE(w1 - 0.66) * EDGE(0.71 - w1); c = mix(c, vec3(0.55, 0.42, 0.22), r2); metal = mix(metal, 1.0, r2);
@@ -139,9 +151,10 @@ void fragment() {
 	float occ = clamp(ao * 1.6, 0.0, 1.0); float nv = clamp(dot(smooth_n, v), 0.0, 1.0); float fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
 	vec3 rc = surround(reflect(-v, smooth_n), 0.004); vec3 f0 = mix(vec3(0.04 * spec * 2.0), c, metal); vec3 f = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 5.0) * (1.0 - 0.85 * coat * sunlit); // am Tag spiegelt flach gesehen nur der Klarlack
 	vec3 rb = surround(reflect(-v, nw), rough * rough);
+	if (cabin > 0.0 && kind != PAINT && kind != HUB && kind != TYRE && lp.z > -0.72 && lp.z < 1.35 && abs(lp.x) < 0.9 && lp.y > 0.12 && lp.y < 1.19) emi += c * cabin * (0.35 + 0.65 * ao) * (0.7 + 0.5 * nw.y) * mix(vec3(1.0), sky_hor, sunlit); // Licht, das durch die Scheiben hereinfällt
 	emi += (rc * fr * coat + rb * f * (1.0 - fr * coat)) * occ * occ;
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz); ROUGHNESS = rough; METALLIC = metal; SPECULAR = spec; AO = ao; AO_LIGHT_AFFECT = 0.35;
-	if (kind == MIRROR && has_rear > 0.5) { vec2 q = vec2((abs(lp.x) - 0.585) / 0.172, (lp.y - 0.722) / 0.066) + 0.5; vec2 t = vec2(lp.x < 0.0 ? 0.5 - q.x * 0.42 : 0.5 + q.x * 0.42, 1.0 - q.y); c = vec3(0.02); emi = texture(rear, t).rgb * 0.9 + rc * 0.02; rough = 0.3; ROUGHNESS = rough; METALLIC = 0.0; }
+	if (kind == MIRROR && has_rear > 0.5) { vec2 q = vec2((abs(lp.x) - side_mirror.x) / side_mirror.z, (lp.y - side_mirror.y) / side_mirror.w) + 0.5; vec2 t = vec2(lp.x < 0.0 ? 0.5 - q.x * 0.42 : 0.5 + q.x * 0.42, 1.0 - q.y); if (mid_mirror.z > 0.0 && abs(lp.x - mid_mirror.x) < mid_mirror.z * 0.6) t = 1.0 - ((lp.xy - mid_mirror.xy) / mid_mirror.zw + 0.5); c = vec3(0.02); emi = texture(rear, t).rgb * 0.9 + rc * 0.02; rough = 0.3; ROUGHNESS = rough; METALLIC = 0.0; }
 	ALBEDO = to_out(c); EMISSION = to_out(emi);
 #ifndef BAKED
 	if (coat > 0.0 && sunlit < 0.5) { CLEARCOAT = coat; CLEARCOAT_ROUGHNESS = 0.06; }

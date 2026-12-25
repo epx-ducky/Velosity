@@ -52,7 +52,7 @@ static func leave(tree: SceneTree) -> void: now = {}; tree.paused = false; Input
 
 
 ## Starterfeld: in der Story eigene Namen und Farben, Elias am Ende
-static func drivers() -> Dictionary: return Prefs.data("story/fahrer" if now.get("art") == "fahrt" else "drivers")
+static func drivers() -> Dictionary: return Prefs.data("story/fahrer" if now.get("art") == "fahrt" else Wagen.D.fahrer)
 
 
 ## Aktuell als Fahrt unterwegs?
