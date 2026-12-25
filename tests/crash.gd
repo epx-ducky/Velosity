@@ -16,7 +16,7 @@ func _ready() -> void:
 		if low - turn * 0.1 > best and not t.in_island(i * t.length / t.n): best = low - turn * 0.1; at = i * t.length / t.n
 	print("CRASH Gerade ab %d m" % at)
 	var probe := Field.new() # Gegenprobe des Messwerkzeugs: 50 cm ineinander muss auffallen
-	for d: float in [0.0, 5.3]: var c := Vehicle.new(); c.track = t; add_child(c); c.place(at + d); probe.cars.append(c)
+	for d: float in [0.0, Wagen.D.kaesten[0][1] - Wagen.D.kaesten[-1][0] - 0.51]: var c := Vehicle.new(); c.track = t; add_child(c); c.place(at + d); probe.cars.append(c)
 	ok = ok and _area(probe) > 0.5; print("CRASH Messwerkzeug: %.2f m² bei 0,5 m Überschneidung" % _area(probe))
 	for dv: float in [5.0, 20.0, 60.0, 90.0]: _run("Heck, %d m/s Unterschied" % dv, [[0.0, 0.0, dv + 2.0, 0.0], [9.0, 0.0, 2.0, 0.0]])
 	for dv: float in [20.0, 90.0]: _run("Heck versetzt, %d m/s" % dv, [[0.0, 1.2, dv + 2.0, 0.0], [9.0, 0.0, 2.0, 0.0]])
@@ -68,22 +68,25 @@ func _area(f: Field) -> float:
 
 func _boxes(c: Vehicle) -> Array:
 	var f := Vector2.from_angle(c.yaw); var r := Vector2(-f.y, f.x); var o := Vector2(c.position.x, c.position.z)
-	return Vehicle.P.kaesten.map(func(q: Array) -> PackedVector2Array: return PackedVector2Array([o + f * q[0] - r * q[2], o + f * q[1] - r * q[2], o + f * q[1] + r * q[2], o + f * q[0] + r * q[2]]))
+	return c.boxes.map(func(q: Array) -> PackedVector2Array: return PackedVector2Array([o + f * q[0] - r * q[2], o + f * q[1] - r * q[2], o + f * q[1] + r * q[2], o + f * q[0] + r * q[2]]))
 
 
 ## Gegner fährt geradeaus, ein Auto stößt seitlich gegen Hinterachse, Mitte oder Vorderachse
 func _spins() -> void:
+	var full := 60.0 if Wagen.ist("gt3") else 90.0 # der schwere GT3 mit Rädern an den Ecken dreht sich nach demselben Stoß weniger weit
+	# Nase des Rammenden: 1 m neben dem Heck, Mitte, 40 cm vor der Nase des Getroffenen. Maße der gewählten Klasse, sonst treffen sich kürzere Autos gar nicht
+	var k: Array = Wagen.D.kaesten; var tip: float = k[0][1]; var tail: float = k[-1][0]; var wide: float = k.map(func(q: Array) -> float: return q[2]).max(); var waist: float = k[1][2]
 	for v: float in [40.0, 70.0]:
 		for dv: float in [2.0, 5.0, 10.0]:
-			for where: Array in [["hinten", -2.6], ["Mitte", 0.0], ["vorn", 2.6]]:
+			for where: Array in [["hinten", tail + 1.01 - tip, wide * 2.0 - 0.015], ["Mitte", 0.88 - tip, k[0][2] + waist + 0.01 if k.size() > 2 else wide * 2.0 - 0.015], ["vorn", 0.4, wide * 2.0 - 0.015]]:
 				var f := Field.new(); var r: Rival = main.rivals[0]; r.field = f; r.drive_as(r.who, 1.0, 1); r.place(at, r.lane(at), v); r.go = true
 				# Der Rammende zeigt fast parallel und trifft mit der Nase (Kontakt am vorderen Kasten)
-				var c := Vehicle.new(); c.track = t; add_child(c); c.place(at + where[1] - 2.2, r.x - (1.985 if where[1] else 1.79), v); c.vel += t.right[int(at / t.length * t.n)] * dv; f.cars.assign([r, c])
+				var c := Vehicle.new(); c.track = t; add_child(c); c.place(at + where[1], r.x - where[2], v); c.vel += t.right[int(at / t.length * t.n)] * dv; f.cars.assign([r, c])
 				var most := 0.0; var line := ""; var before := c.vel.length(); var back := -1.0
 				for i in 3000:
 					f.advance(DT); var off := absf(angle_difference(t.heading(r.s), r.yaw)); if i < 480: most = maxf(most, off)
 					if i in [30, 60, 120, 180, 300]: line += " %.2f s:%d°" % [i * DT, roundi(rad_to_deg(off))]
 					if i == 60: c.position += Vector3(0, 0, 500); f.cars.erase(c) # danach nur noch den Getroffenen beobachten
 					if back < 0.0 and i > 60 and off < 0.35 and r.vel.length() > 30.0 and absf(r.x - r.lane(r.s)) < 1.5: back = i * DT
-				var deg := rad_to_deg(most); var good := r.rescues == 0 and (deg < 25.0 if dv < 3.0 else (deg > 90.0 if where[0] == "hinten" else true)) and back > 0.0 and f.contacts > 0; ok = ok and good
+				var deg := rad_to_deg(most); var good := r.rescues == 0 and (deg < 25.0 if dv < 3.0 else (deg > full if where[0] == "hinten" else true)) and back > 0.0 and f.contacts > 0; ok = ok and good
 				print("DREHER %d m/s, quer %d m/s, %-6s: größter Winkel %3d°, Verlauf%s, wieder unterwegs nach %.1f s  %s" % [v, dv, where[0], roundi(deg), line, back, "gut" if good else "FEHLER"]); c.queue_free()

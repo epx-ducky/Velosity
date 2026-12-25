@@ -115,7 +115,7 @@ static func specs(c: Dictionary, t: Track = null) -> Dictionary:
 	var g := Drivetrain.new(); var air: float = c.luft / c.masse; g.tune(c.kraft, c.lang, c.schalten, air, c.neigung, c.antritt); var tr: float = c.antritt
 	var o := {"spitze": 0.0, "auf100": 0.0, "auf200": 0.0, "bremsweg": 0.0, "kurve": 0.0, "ps": c.leistung * 1.35962, "kg": c.masse, "runde": 0.0}; var v := 0.0; var time := 0.0; const DT := 1.0 / 120.0
 	while v < 200.0 / 3.6 and time < 20.0:
-		if g.gear < 8 and g.dots() >= 10: g.shift(true, v)
+		if g.gear < Drivetrain.GEARS.size() and g.dots() >= 10: g.shift(true, v)
 		v += (g.step(DT, v, 1.0, tr) - air * v * v - 0.15) * DT; time += DT
 		if o.auf100 == 0.0 and v >= 100.0 / 3.6: o.auf100 = time
 	o.auf200 = time; var top := 40.0
@@ -134,7 +134,7 @@ static func _stop(c: Dictionary, v: float) -> float: return c.bremse + 0.004 * v
 ## bester Zug über alle Gänge
 static func _pull(g: Drivetrain, v: float) -> float:
 	var best := 0.0
-	for k in range(1, 9): if g.at_revs(v, k) < Drivetrain.LIMIT - Drivetrain.SOFT: best = maxf(best, g.force(v, k))
+	for k in range(1, Drivetrain.GEARS.size() + 1): if g.at_revs(v, k) < Drivetrain.LIMIT - Drivetrain.SOFT: best = maxf(best, g.force(v, k))
 	return best
 
 
@@ -149,11 +149,11 @@ static func _lap(c: Dictionary, g: Drivetrain, tr: float, top: float, t: Track) 
 	for i in t.n: v[i] = minf(top, sqrt(minf(c.halt * EDGE / maxf(bend[i] - down * EDGE, 0.0001), 47.0 * EDGE / maxf(bend[i], 0.0001))))
 	var pull := PackedFloat32Array(); for u in int(top) + 2: pull.append(minf(tr, _pull(g, maxf(u, 1.0))) - air * u * u - 0.15)
 	for r in 2:
-		var gear := 8
+		var gear := Drivetrain.GEARS.size()
 		for i in t.n:
 			var u := v[i - 1]; v[i] = minf(v[i], sqrt(maxf(u * u + 2.0 * ds * pull[int(u)], 1.0)))
 			while gear > 1 and v[i] < Drivetrain.GEARS[gear - 2] * c.lang * 0.9: gear -= 1
-			if gear < 8 and v[i] > Drivetrain.GEARS[gear - 1] * c.lang * 0.95: gear += 1; v[i] = maxf(v[i] - pull[int(v[i])] * Drivetrain.S.gelb * c.schalten, 1.0) # Gangwechsel kostet Zug
+			if gear < Drivetrain.GEARS.size() and v[i] > Drivetrain.GEARS[gear - 1] * c.lang * 0.95: gear += 1; v[i] = maxf(v[i] - pull[int(v[i])] * Drivetrain.S.gelb * c.schalten, 1.0) # Gangwechsel kostet Zug
 		for i in range(t.n - 1, -1, -1): var u := v[(i + 1) % t.n]; v[i] = minf(v[i], sqrt(u * u + 2.0 * ds * _stop(c, u) * 0.78))
 	var sum := 0.0
 	for u in v: sum += ds / u

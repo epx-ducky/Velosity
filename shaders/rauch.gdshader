@@ -5,6 +5,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 uniform sampler2D puffs : source_color, repeat_disable, filter_linear_mipmap; // zwei mal zwei Wolken
 uniform mat4 to_car = mat4(1.0);
 uniform vec3 light = vec3(0.5);
+uniform vec3 eye = vec3(0.0, 1.0, 0.0); // Auge im Auto: geradeaus bleibt die Sicht freier, sonst verdeckt der Qualm die Strecke
 varying vec4 col;
 varying vec3 wpos;
 varying vec2 cell;
@@ -18,6 +19,7 @@ void vertex() {
 void fragment() {
 	vec3 p = (to_car * vec4(wpos, 1.0)).xyz; float d = length(wpos - CAMERA_POSITION_WORLD); // Raum hinter der Scheibe
 	if (abs(p.x) < 0.95 && p.y < 1.22 && p.y > 0.5 && p.z > -0.70 + max(p.y - 0.89, 0.0) * 2.4 && p.z < 1.6) discard;
-	vec4 t = texture(puffs, (UV + cell) * 0.5); float a = col.a * t.a * smoothstep(0.4, 1.0, d); if (a < 0.004) discard;
-	ALBEDO = to_out(to_lin(t.rgb) * 0.4 * light * col.rgb + light * col.rgb * 0.6); ALPHA = a;
+	vec4 t = texture(puffs, (UV + cell) * 0.5); float a = col.a * t.a * smoothstep(0.4, 1.0, d); vec3 to = p - eye; float mid = smoothstep(0.03, 0.22, length(to.xy / max(-to.z, 0.3))); a *= mix(mix(0.25, 0.6, night_k), 1.0, mid); if (a < 0.004) discard;
+	vec3 li = light * mix(0.06, 1.0, night_k);
+	ALBEDO = to_out(to_lin(t.rgb) * 0.4 * li * col.rgb + li * col.rgb * 0.6); ALPHA = a;
 }
