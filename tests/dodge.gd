@@ -38,11 +38,15 @@ func _run(what: String, at: float, pace: float, turn: float, mode: int) -> void:
 		car.place(from, t.lane(from, 0.0), t.speed[int(fposmod(from, t.length) / t.length * t.n)] * pace); car.yaw += turn; car.gone = 0.0
 		for i in main.rivals.size():
 			var r: Rival = main.rivals[(i + k) % main.rivals.size()]; var s: float = from - 220.0 - 26.0 * i; r.drive_as(r.who, 0.95, k); r.place(s, t.lane(s, 0.0), t.speed[int(fposmod(s, t.length) / t.length * t.n)] * 0.93); r.gone = -220.0 - 26.0 * i; r.go = true
+		var seen := 0
 		for n in 60 * 30:
 			var v := car.vel.length(); var time := n / 60.0; var want := t.speed[int(car.s / t.length * t.n)] * pace
 			if mode == 0: car.throttle = 0.0; car.brake = 1.0; car.steer = 0.0
 			else: car.follow(sin(time * 0.9) * 3.5 if mode == 3 else 0.0, 0.0 if mode == 2 and time > 3.0 and time < 5.5 else want)
 			f.advance(1.0 / 60.0)
+			if f.log_.size() > seen: # wer war beim Stoß vorn?
+				for q: Array in f.log_.slice(seen): if car in [q[0], q[1]]: var r: Rival = q[1] if q[0] == car else q[0]; print("  Stoß bei %.1f s: %s %.1f m %s, %.1f m/s gegen deine %.1f, Bremse %.1f gegen %.1f" % [time, r.who.name, absf(r.gone - car.gone), "vor dir" if r.gone > car.gone else "hinter dir", r.vel.length(), car.vel.length(), r.brake, car.brake])
+				seen = f.log_.size()
 			for r: Rival in main.rivals: least = minf(least, r.position.distance_to(car.position))
 			if car.hits > 100000: break
 		for q: Array in f.log_:
