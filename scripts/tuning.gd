@@ -80,15 +80,6 @@ static func part(id: String) -> Dictionary:
 	return {}
 
 
-## Fortschritt der Gegner 0 bis 1
-static func season() -> float: return clampf(wins / float(D.regeln.siege_bis_voll), 0.0, 1.0)
-
-
-## Fahrer mit dem Tempo, das zur Zahl der Siege passt
-static func rival(w: Dictionary) -> Dictionary:
-	var r := w.duplicate(); r.gerade *= 1.0 + D.gegner.gerade * season(); r.kurve *= sqrt(1.0 + D.gegner.halt * season()); return r
-
-
 # ------------------------------------------------------------ Werte
 ## Fahrwerte zu Teilen und Reglern
 static func car(levels := fitted, wing_ := wing, ratio_ := ratio) -> Dictionary:
@@ -102,10 +93,18 @@ static func car(levels := fitted, wing_ := wing, ratio_ := ratio) -> Dictionary:
 	c.neigung = D.regler.uebersetzung.zug * ratio_ / 5.0; c.kraft = c.leistung / c.masse / (stock.leistung / stock.masse); return c
 
 
-## Tuning auf ein Auto übertragen. Nur das eigene Auto bekommt es, die Gegner behalten die Vorgaben.
+## Tuning auf ein Auto übertragen. Regler und Teile, für die Gegner siehe equip.
 static func apply(to: Car, c := car()) -> void:
 	to.hold_flat = c.halt; to.hold_wing = c.abtrieb / c.masse; to.air = c.luft / c.masse; to.stop_flat = c.bremse; to.traction = c.antritt; to.tyres.firm = c.halt / float(D.basis.halt); to.tyres.bite = c.antritt / Drivetrain.TRACTION
 	to.gears.tune(c.kraft, c.lang, c.schalten, to.air, c.neigung, c.antritt)
+
+
+## Gegner bekommen denselben Ausbau wie dein Auto, nur deine Regler nicht: Der Start und die Geraden sind damit gleich schnell.
+## Gibt zurück, wie viel stärker die Bremse gewachsen ist als das Kurventempo, das braucht der Tempoplan.
+static func equip(r: Rival) -> float:
+	var c := car(fitted, 0, 0); var b: Dictionary = D.basis
+	r.hold_flat = c.halt; r.hold_wing = c.abtrieb / c.masse; r.air = c.luft / c.masse; r.stop_flat = c.bremse; r.traction = c.antritt; r.power = c.kraft * D.gegner.schalten; r.tyres.firm = c.halt / float(b.halt); r.tyres.bite = c.antritt / Drivetrain.TRACTION
+	return c.bremse / b.bremse * _hold(b, 45.0) / _hold(c, 45.0)
 
 
 ## Anzeigewerte, gerechnet mit demselben Getriebe wie im Rennen. t: Strecke für die Rundenzeit

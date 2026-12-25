@@ -54,7 +54,9 @@ func _ready() -> void:
 		_check("volles Tuning bringt gefahren %.2f s" % (laps.Start - laps.Voll), laps.Start - laps.Voll > 3.0 and laps.values().max() < INF); _check("Rechnung nah am Fahren (%.2f und %.2f)" % [s0.runde, laps.Start], absf(s0.runde - laps.Start) < 2.5)
 	if all or "--nur=menue" in OS.get_cmdline_user_args():
 		# Gegner
-		Tuning.wins = 12; main._strength(); var r0: Rival = main.rivals[0]; var g0: float = Prefs.data("drivers").fahrer[0].gerade; main._strength(); _check("Gegner wachsen mit, aber nicht doppelt", is_equal_approx(r0.who.gerade, g0 * (1.0 + Tuning.D.gegner.gerade)) and is_equal_approx(r0.grip_k, 1.05) and is_equal_approx(r0.hold_flat, 17.0)); Tuning.read(false); main._strength(); _check("ohne Siege wie bisher", is_equal_approx(r0.who.gerade, g0) and r0.grip_k == 1.0)
+		var r0: Rival = main.rivals[0]; for k: String in Tuning.owned: Tuning.owned[k] = Tuning.TOP; Tuning.fitted[k] = Tuning.TOP
+		Tuning.wing = 5; main._strength(); main._strength(); var c := Tuning.car(Tuning.fitted, 0, 0); _check("Gegner haben denselben Ausbau, ohne deine Regler", is_equal_approx(r0.traction, c.antritt) and is_equal_approx(r0.hold_flat, c.halt) and is_equal_approx(r0.stop_flat, c.bremse) and is_equal_approx(r0.hold_wing, c.abtrieb / c.masse) and r0.traction > 16.0)
+		Tuning.read(false); main._strength(); _check("ohne Ausbau wie bisher", is_equal_approx(r0.traction, 12.5) and is_equal_approx(r0.hold_flat, 17.0) and r0.stop_flat == 18.0)
 		# Menüweg
 		main.set_process(true); var m: Menu = main.menu; main._to_menu(); m.home(); await _wait(0.3); _row("Garage").pressed.emit(); await _wait(1.0); _check("Garage offen", m.garage.open and m._page.get_meta("titel") == "Garage" and not main.world.visible and get_viewport().get_camera_3d() == m.garage.room.cam)
 		Tuning.unlimited = true; m.garage.parts(); _row("Alles voll ausbauen").pressed.emit(); _check("Knopf baut alles voll aus", Tuning.fitted.aero == Tuning.TOP and Tuning.fitted.gewicht == Tuning.TOP); Tuning.unlimited = false; Tuning.read(false)

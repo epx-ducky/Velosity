@@ -145,7 +145,7 @@ func _strength() -> void:
 	for a in _args:
 		if a.begins_with("--seed="): seed_ = int(a.get_slice("=", 1))
 		if a.begins_with("--staerke="): level = a.get_slice("=", 1)
-	for i in rivals.size(): rivals[i].grip_k = 1.0 + Tuning.D.gegner.halt * Tuning.season(); rivals[i].drive_as(Tuning.rival(Prefs.data("drivers").fahrer[i]), Prefs.data("drivers").staerke[level], seed_) # mit jedem Sieg etwas stärker
+	for i in rivals.size(): rivals[i].drive_as(Prefs.data("drivers").fahrer[i], Prefs.data("drivers").staerke[level], seed_)
 
 
 ## Startplätze hinter der Linie, versetzt links und rechts. Platz 0 steht vorn.

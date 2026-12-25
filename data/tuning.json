@@ -1,8 +1,8 @@
 {
  "hinweis": "Garage. Jede Stufe zählt zur vorigen dazu. leistung in kW, masse in kg, luft und abtrieb je (m/s)², halt, bremse und antritt (Zug der Reifen beim Beschleunigen) in m/s², schalten als Anteil der normalen Schaltzeit. Der Startwagen entspricht data/drivetrain.json und dem Fahrmodell. Nach Änderungen: python3 tools/build_tuning.py (Werte für Unreal) und der Test garage.",
- "basis": {"leistung": 727.776, "masse": 798.0, "luft": 0.93366, "abtrieb": 3.6708, "halt": 17.0, "bremse": 18.0, "antritt": 12.5, "schalten": 1.0},
+ "basis": {"leistung": 727.776, "masse": 798.0, "luft": 0.93366, "abtrieb": 3.6708, "halt": 17.0, "bremse": 18.0, "antritt": 12.5, "schalten": 0.94},
  "regeln": {"unbegrenzt": true, "upgrades_pro_sieg": 2, "siege_bis_voll": 12},
- "gegner": {"hinweis": "So viel stärker sind die Gegner nach siege_bis_voll Siegen, davor anteilig", "gerade": 0.07, "halt": 0.05},
+ "gegner": {"hinweis": "Gegner haben denselben Ausbau wie du. schalten: Leistungsfaktor, weil sie ohne Schaltpausen fahren", "schalten": 0.94},
  "teile": [
   {"id": "motor", "name": "Motor", "zweck": "Mehr Leistung, mehr Spitze", "stufen": [
    {"name": "Schärfere Nockenwellen", "leistung": 34, "antritt": 0.25}, {"name": "Leichte Kolben", "leistung": 34, "antritt": 0.25}, {"name": "Rennauspuff", "leistung": 36, "antritt": 0.25, "masse": -3}, {"name": "Hochdrehzahl-V12", "leistung": 11, "antritt": 0.350}]},

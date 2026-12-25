@@ -5,8 +5,6 @@ signal lap_done(time: float, best: bool)
 
 var autopilot := false
 var gears := Drivetrain.new()
-var traction: float = Drivetrain.TRACTION
-var stop_flat := 18.0 ## Bremskraft in m/s² ohne Abtrieb
 var lap_time := 0.0
 var last_lap := 0.0
 var best_lap := 0.0

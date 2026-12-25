@@ -26,6 +26,7 @@ var _guard := 0.0
 var _shoulder := 0.0 ## bei einem Hindernis darf es so weit über die weiße Linie gehen
 var _wide := 0.0
 var go := false ## vor dem Start stehen die Gegner
+var power := 1.0 ## Motorleistung gegenüber der Vorgabe, passend zu deinem Auto
 var skin: CarSkin
 var field: Field
 var rescues := 0 ## Notlösungen, sollten 0 bleiben
@@ -60,10 +61,10 @@ func _number(n: int, accent: Color) -> void:
 		var l := Label3D.new(); l.text = str(n); l.font_size = 128; l.outline_size = 0; l.pixel_size = 0.0013; l.modulate = Color(0.02, 0.02, 0.03) if dark else Color.WHITE; l.shaded = true; l.position.z = 0.002; p.add_child(l)
 
 
-## Fahrer zuweisen und Tempopläne rechnen. strength: Schwierigkeit
+## Fahrer zuweisen, Auto auf den Stand deines Autos bringen und Tempopläne rechnen. strength: Schwierigkeit, zählt für Kurven und Bremsen, nie für den Antritt
 func drive_as(driver: Dictionary, strength: float, seed_: int) -> void:
-	who = driver; colour = Color(who.farbe[0], who.farbe[1], who.farbe[2]).linear_to_srgb() if who.has("farbe") else colour; rng.seed = hash([who.name, seed_]); offset = who.linie; aim = offset; _plans.clear()
-	for o in LANES: _plans.append(track.plan(o, strength * who.kurve, who.bremsen * strength))
+	who = driver; colour = Color(who.farbe[0], who.farbe[1], who.farbe[2]).linear_to_srgb() if who.has("farbe") else colour; rng.seed = hash([who.name, seed_]); offset = who.linie; aim = offset; _plans.clear(); var stop := Tuning.equip(self)
+	for o in LANES: _plans.append(track.plan(o, strength * who.kurve, who.bremsen * strength * stop))
 
 
 ## Querlage der eigenen Linie
@@ -182,7 +183,7 @@ func _brake_for(q: Array, me: float, v: float, room: float) -> void:
 	var rate := clampf(v * 0.12, 0.8, 5.0); var tc := gap / maxf(v - cv, 0.1); var clear := (need - apart) / (rate * 0.8) + 0.25 if goal >= need else INF
 	if clear < tc: return
 	var left: float = gap - 2.0 - v * 0.08 + who.aggressiv # unter dem Mindestabstand langsamer werden als der Vordermann
-	_limit = minf(_limit, sqrt(cv * cv + 2.0 * (10.0 + 3.0 * who.bremsen) * Tyres.base() * left) if left > 0.0 else maxf(cv + left * 1.2, 0.0))
+	_limit = minf(_limit, sqrt(cv * cv + 2.0 * (10.0 + 3.0 * who.bremsen) * stop_flat / 18.0 * Tyres.base() * left) if left > 0.0 else maxf(cv + left * 1.2, 0.0))
 
 
 ## Abstand zu dir: so schnell, dass es auch reicht, wenn du sofort voll bremst. Vorbei geht es nur mit freier Spur und begrenztem Tempoüberschuss.
@@ -204,7 +205,7 @@ func _keep(q: Array, me: float, v: float) -> void:
 
 ## Höchstens so schnell, dass es hinter einem Auto reicht, das sofort voll bremst
 func _hold(gap: float, cv: float, v: float) -> void:
-	var mine: float = (17.5 + 0.0038 * v * v) * minf(tyres.grip(), 1.0); var yours := (18.0 + 0.004 * cv * cv) * Tyres.base(); var room: float = gap - 5.9 - A.reserve + cv * cv / (2.0 * yours); var t: float = A.reaktion
+	var mine: float = (stop_flat - 0.5 + 0.0038 * v * v) * minf(tyres.grip(), 1.0); var yours := (stop_flat + 0.004 * cv * cv) * Tyres.base(); var room: float = gap - 5.9 - A.reserve + cv * cv / (2.0 * yours); var t: float = A.reaktion
 	_limit = minf(_limit, mine * (sqrt(t * t + 2.0 * room / mine) - t) if room > 0.0 else 0.0)
 
 
@@ -251,8 +252,8 @@ func _busy() -> bool:
 
 
 func drive(dt: float, vl: float, mu: float) -> float:
-	var v := absf(vl); var a := throttle * minf(Drivetrain.TRACTION * mu, Drivetrain.POWER * who.gerade / maxf(v, 1.0)) * _dir
-	return a - signf(vl) * minf(brake * (18.0 + 0.004 * v * v) * mu, v / dt)
+	var v := absf(vl); var a := throttle * minf(traction * mu, Drivetrain.POWER * power * who.gerade / maxf(v, 1.0)) * _dir
+	return a - signf(vl) * minf(brake * (stop_flat + 0.004 * v * v) * mu, v / dt)
 
 
 func show_pose(delta: float) -> void:
