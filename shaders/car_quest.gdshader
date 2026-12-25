@@ -128,10 +128,11 @@ void fragment() {
 	vec3 nw = normalize(mat3(MODEL_MATRIX) * n); vec3 v = normalize(CAMERA_POSITION_WORLD - wpos); vec3 sn = normalize(mix(nw, normalize(wn), kind == 0 || kind == 6 ? 0.93 : 0.4));
 	float occ = clamp(ao * 1.6, 0.0, 1.0); float nv = clamp(dot(sn, v), 0.0, 1.0); float fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
 	vec3 am = hall > 0.5 ? vec3(0.16, 0.17, 0.19) : mix(vec3(0.035, 0.034, 0.033), sky_top * max(dusk, sunlit) * 0.9 + vec3(0.03, 0.032, 0.040), nw.y * 0.5 + 0.5) + LAMP_COL * fl.w * 0.07 * (1.0 - nw.y * 0.5); // Boden wirft Licht zurück
-	if (cabin > 0.0 && kind != 0 && kind != 9 && kind != 5 && lp.z > -0.72 && lp.z < 1.35 && abs(lp.x) < 0.9 && lp.y > 0.12 && lp.y < 1.19) am += cabin * (0.7 + 0.5 * nw.y) * mix(vec3(1.0), sky_hor * 1.6, sunlit); // Licht durch die Scheiben
+	if (cabin > 0.0 && kind != 0 && kind != 9 && kind != 5 && lp.z > -0.72 && lp.z < 1.35 && abs(lp.x) < 0.9 && lp.y > 0.12 && lp.y < 1.19) am += cabin * mix(0.35, 1.0, night_k) * (0.7 + 0.5 * nw.y) * mix(vec3(1.0), sky_hor * 1.6, sunlit); // Licht durch die Scheiben
 	vec3 key = LAMP_COL * fl.w * max(dot(nw, fl.xyz), 0.0) + sun_col * sun_vis * max(dot(nw, sun_dir), 0.0);
 	vec3 rv = reflect(-v, nw); float sh = mix(90.0, 4.0, sqrt(rough)); vec3 ld = normalize(fl.xyz + vec3(0.0, 1e-3, 0.0)); vec3 f0 = mix(vec3(0.04), c, metal); vec3 f = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 5.0);
 	float gl = (sh + 2.0) * 0.06; vec3 spec = surround(rv, rough * rough, true) * 1.4 + LAMP_COL * fl.w * 0.25 * pow(max(dot(rv, ld), 0.0), 4.0) + sun_col * sun_vis * gl * pow(max(dot(rv, sun_dir), 0.0), sh);
+	if (kind == 8) spec *= mix(0.06, 1.0, night_k); // ohne Masten liegt hinter dem Auto nur Dunkelheit
 	vec3 o = c * (1.0 - metal) * (key + am) * mix(0.35, 1.0, ao) + spec * f * occ * occ * (1.0 - fr * coat);
 	if (coat > 0.02) { vec3 rc = reflect(-v, sn); o += (surround(rc, 0.004, true) + sun_col * sun_vis * 12.0 * pow(max(dot(rc, sun_dir), 0.0), 900.0)) * fr * coat * occ * occ; }
 	ALBEDO = to_out(o + emi);

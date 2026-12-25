@@ -18,6 +18,7 @@ static var wendig := 8.5 ## kleinster Wendekreis in Metern
 static var plan := [13.0, 0.0036, 90.0, 14.0, 0.003] ## Tempoplan: Halt, Abtrieb, Höchsttempo, Bremse, Bremse mal Tempo²
 static var schnell := 1.0 ## Höchsttempo gegenüber der Formel 1, für Tempogrenzen im Verhalten der Gegner
 static var waerme := 1.0 ## so stark heizt diese Klasse ihre Reifen
+static var stoss := {} ## Zusammenstöße: physics.json, je Klasse mit eigenen Zahlen unter "stoss"
 static var _ready := _start()
 
 
@@ -34,6 +35,7 @@ static func _start() -> bool:
 static func waehle(which: String, opt := {}) -> void:
 	id = which; D = Prefs.data("wagen/f1").duplicate(true)
 	if which != "f1": D.merge(Prefs.data("wagen/" + which), true)
+	stoss = Prefs.data("physics").duplicate(); stoss.merge(D.get("stoss", {}), true)
 	teile = {}; team = opt.get("team", {}); zustand = HEIL.duplicate(); var list: Array = D.get("umbau", []); var n: int = opt.get("stufe", list.size())
 	for i in list.size():
 		var p: Dictionary = list[i]; teile[p.id] = (p.id in opt.teile) if opt.has("teile") else i < n

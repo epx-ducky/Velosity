@@ -101,7 +101,7 @@ func step(dt: float) -> void:
 	ground = track.surface(s, x); _kick = maxf(0.0, _kick - dt)
 	var mu: float = [1.0, 0.95, 0.5, 0.42, 0.92][ground]; var roll: float = minf([0.15, 0.4, 3.0, 9.0, 0.3][ground], 2.0 + vel.length() * 0.7) + (H.schleifen_rollen if out else H.aufhaengung_rollen * bent) # langsam kommt man aus dem Kies wieder heraus
 	var a := drive(dt, vl, mu * tyres.grip()); tyres.step(dt, v, vl * yaw_rate, a * signf(vl), loose); var want := clampf(steer + (pull + zug * minf(v / 25.0, 1.0)) * float(not out), -1.0, 1.0) * max_yaw(v) * mu * signf(vl) * (1.0 - 0.2 * brake)
-	if not loose and _kick > 0.0 and absf(vs) > P.schraeglauf_grenze * v and vel.length() > 6.0: loose = true
+	if not loose and _kick > 0.0 and absf(vs) > Wagen.stoss.schraeglauf_grenze * v and vel.length() > 6.0: loose = true
 	if loose: # Räder rutschen: Bremswirkung gegen die Bewegung, Drehung läuft aus, Gegenlenken hilft
 		var total := vel.length(); var side := absf(vs) / maxf(total, 0.1)
 		vel = vel.move_toward(Vector2.ZERO, (lerpf(2.0, P.rutsch_verzoegerung, side) * mu + roll + air * total * total) * dt)
@@ -110,7 +110,7 @@ func step(dt: float) -> void:
 	else:
 		a -= air * drag_k * vl * v + signf(vl) * minf(roll, v / dt); vl += a * dt
 		var lat := hold(v) * mu * (1.0 - 0.25 * brake * float(vl > 5.0)) # Vollbremsung kostet etwas Seitenführung
-		yaw_rate = move_toward(yaw_rate, want, P.reifen_giermoment * dt) if _kick > 0.0 else lerpf(yaw_rate, want, 1.0 - exp(-dt * 11.0)); # nach einem Stoß halten die Reifen nur begrenzt dagegen
+		yaw_rate = move_toward(yaw_rate, want, Wagen.stoss.reifen_giermoment * dt) if _kick > 0.0 else lerpf(yaw_rate, want, 1.0 - exp(-dt * 11.0)); # nach einem Stoß halten die Reifen nur begrenzt dagegen
 		yaw += yaw_rate * dt
 		vel = f * vl + r * move_toward(vs, 0.0, lat * 1.25 * dt)
 	var p := Vector2(position.x, position.z) + vel * dt; var old_x := x; var old_s := s; var q := track.locate(p, int(s / track.length * track.n)); s = q.x; x = q.y; gone += wrapf(s - old_s, -track.length * 0.5, track.length * 0.5); position = Vector3(p.x, position.y, p.y)
