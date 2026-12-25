@@ -50,7 +50,7 @@ func _pose(delta: float) -> void:
 		var vorher := rotation.y; gefahren += tempo * delta; _roll += tempo * delta; _stell(); var kr := angle_difference(vorher, rotation.y) / maxf(tempo * delta, 0.001); _turn = lerpf(_turn, clampf(-kr * 1.1, -1.0, 1.0), 1.0 - exp(-delta * 9.0))
 		if rest() < 0.03: tempo = 0.0; kurve = null; da.emit()
 	var rau := 0.35 + 0.65 * minf(tempo / 8.0, 1.0); _aus = move_toward(_aus, float(motor), delta * 2.5)
-	_body.position = Vector3(0, sin(_t * 71.0) * 0.0014 * rau * _aus, 0); _body.rotation = Vector3(sin(_t * 53.0) * 0.0012 * rau * _aus, 0, sin(_t * 61.0) * 0.0014 * rau * _aus); _steer.transform = _rest * Transform3D(Basis(Vector3.BACK if _rest.basis.z.z > 0.0 else Vector3.FORWARD, -_turn * LOCK), Vector3.ZERO)
+	_body.position = Vector3(0, sin(_t * 71.0) * 0.0014 * rau * _aus, 0); _body.rotation = Vector3(sin(_t * 53.0) * 0.0012 * rau * _aus, 0, sin(_t * 61.0) * 0.0014 * rau * _aus); _steer.transform = _rest * Transform3D(Basis(Vector3.UP, -_turn * LOCK), Vector3.ZERO)
 	for i in 4: _wheels[i].basis = Basis(Vector3.UP, -_turn * 0.42 if i < 2 else 0.0) * Basis(Vector3.RIGHT, -_roll / (0.13 if i < 2 else 0.14))
 
 

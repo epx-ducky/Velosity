@@ -1,0 +1,11 @@
+{
+	"_": "Ende 2, letzte Szene. Rolfs Kartbahn am Abend. Der Spieler sitzt klein in seinem alten gelben Kart, zu sehen ist nur, was er selbst sieht, und seine Hände gehen durch alles hindurch. Elias kommt vom Zaun herüber, wickelt das Band vom letzten Rennen um das kleine Lenkrad und klopft zweimal. Rolf bleibt am Zaun und sagt nichts. ek_6 ist der letzte Satz des Spiels in diesem Ende.",
+	"saetze": {
+		"ek_1": ["Elias", "Rolf sagt, da hast du mal reingepasst. Ich glaub ihm kein Wort."],
+		"ek_2": ["Elias", "Das war noch an deinem Lenkrad. Hab ich gewickelt, also ist es meins."],
+		"ek_3": ["Elias", "Ich leih's dir."],
+		"ek_4": ["Elias", "Ich hab zu Ende gefahren. Wie versprochen."],
+		"ek_5": ["Elias", "War das Blödeste, was ich je gemacht habe."],
+		"ek_6": ["Elias", "Bis gleich, Spatz."]
+	}
+}
