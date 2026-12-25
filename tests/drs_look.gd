@@ -21,7 +21,7 @@ func _ready() -> void:
 	if "menue" in cams:
 		main.menu.race(); for i in 30: await get_tree().process_frame
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("res://build/drs/menue.jpg", 0.93)
-		main.menu.bind(); for i in 30: await get_tree().process_frame
+		main.menu.keys(); for i in 30: await get_tree().process_frame
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("res://build/drs/tasten.jpg", 0.93)
 	if "spiegel" in cams: # nur das Spiegelbild, geht schnell
 		get_window().size = Vector2i(320, 180); var s: float = d.zones[0][1] + 200.0; car.place(s, t.at(t.d.line, s), 78.0); car._pose(0.016)

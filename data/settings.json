@@ -18,6 +18,7 @@
  "runden": 3,
  "strecke": "monte_velora",
  "wetter": "trocken",
- "drs": "abstand",
+ "drs_regel": "immer",
+ "vr_drs": "a",
  "bestzeiten": {}
 }
