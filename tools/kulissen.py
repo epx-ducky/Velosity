@@ -170,7 +170,7 @@ def rocks(b, n, near, far, size, col, seed, key="fels"):
         if not free(b, x, y, near * .8): continue
         if slopes(b)[k][i] > 1 and d - b.E[k][i] < 24: continue      # hängt sonst in der Felswand
         s = size * r.uniform(.35, 1) ** 1.6; pts = D * r.uniform(.62, 1.05, (26, 1)) * V(s * r.uniform(.8, 1.4), s * r.uniform(.8, 1.3), s * r.uniform(.6, 1)); bm = bmesh.new(); [bm.verts.new(Vector(p)) for p in pts]; bmesh.ops.convex_hull(bm, input=bm.verts); z = [ground_z(b, x + math.cos(a) * s * .8, y + math.sin(a) * s * .8) for a in np.arange(8) * .785]; c = V(x, y, min(ground_z(b, x, y), min(z) + s * .35) + s * .15); g = b.B("prop", key=f"{key}{int(x // 500)}_{int(y // 500)}"); t = tuple(np.array(col) * r.uniform(.75, 1.15))
-        if not free(b, x, y, s * 1.35 + .8) or max(z) - min(z) > 1.7 * s: bm.free(); continue      # ragt sonst durch die Planke oder schwebt an der Kante
+        if not free(b, x, y, s * 1.35 + .8) or max(z) - min(z) > 1.7 * s or s > 1.5 and np.ptp([ground_z(b, x + math.cos(a) * (s + 8), y + math.sin(a) * (s + 8)) for a in np.arange(8) * .785]) > .7 * (s + 8): bm.free(); continue      # ragt sonst durch die Planke oder schwebt an der Kante; das Geländenetz ist mit 11 m gröber als ground_z, große Felsen brauchen darum ringsum flachen Boden
         for f in bm.faces: p = [c + np.array(v.co) for v in f.verts]; b.quad(g, p + [p[2]] if len(p) == 3 else p, t, face=np.array(f.normal))
         bm.free(); b.EXCL.append((x, y, s + 1))
 
