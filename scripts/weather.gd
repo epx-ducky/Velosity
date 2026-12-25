@@ -12,6 +12,7 @@ var cars: Array[Vehicle] = [] ## erstes ist das eigene Auto
 var veil := 0.0 ## Gischt vor den Augen, 0 freie Sicht bis 1 fast blind
 var flash := 0.0 ## Helligkeit eines Blitzes
 var clock := 0.0
+var visor := Visor.new()
 var own_spray := true ## eigene Fahne zeigen: in der Brille sieht sie niemand
 var _ran := false
 var _roof := Vector2.ZERO ## Tunnel: Anfang und Länge
@@ -45,8 +46,10 @@ static func chosen() -> String:
 
 func setup(w: World) -> void:
 	world = w; track = w.track; process_mode = PROCESS_MODE_ALWAYS; process_priority = 2; own_spray = not w.quest; _roof = w.roof(); _rng.seed = 11
+	var low := 25 if w.quest else 0 # am Bildschirm muss alles nach post.gdshader kommen, in der Brille vor den Tafeln und der Blende (Vr.LAYER)
+	add_child(visor); visor.setup(w.quest, 124 - low)
 	var quad := QuadMesh.new(); quad.size = Vector2(1, 1); var drop := QuadMesh.new(); drop.size = Vector2(1, 1)
-	_many(_rain, drop, 1300 if w.quest else 6000, "rain", 127); _many(_spray, quad, 220 if w.quest else 1500, "spray", 126); var big := QuadMesh.new(); big.size = Vector2(2, 2); _many(_lights, big, 40, "taillight", 125, true)
+	_many(_rain, drop, 1300 if w.quest else 6000, "rain", 123 - low); _many(_spray, quad, 220 if w.quest else 1500, "spray", 122 - low); var big := QuadMesh.new(); big.size = Vector2(2, 2); _many(_lights, big, 40, "taillight", 121 - low, true)
 	for i in _rain.multimesh.instance_count: _rain.multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(_rng.randf(), _rng.randf(), _rng.randf())))
 	_mat(_rain).set_shader_parameter("box", BOX); _mat(_spray).set_shader_parameter("tex", load(World.GEN + "spray.png")); _mat(_spray).set_shader_parameter("soft", float(not w.quest)); _calm()
 	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(6.0, 6.6, 8.0); m.disable_fog = true; m.cull_mode = BaseMaterial3D.CULL_DISABLED; _bolt.material_override = m; _bolt.visible = false; _bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(_bolt)
@@ -69,7 +72,7 @@ func _loop(file: String) -> AudioStreamPlayer:
 ## Alle Wolken löschen
 func _calm() -> void:
 	for i in _spray.multimesh.instance_count: _spray.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.ZERO, Vector3(-99, 0.01, 0), Vector3.ZERO), Vector3.ZERO))
-	_next = 0; _left.clear(); _seen.clear(); veil = 0.0
+	_next = 0; _left.clear(); _seen.clear(); veil = 0.0; visor.dry()
 
 
 ## Wetterlage einstellen: Fahrmodell, Himmel, Regen
@@ -77,7 +80,7 @@ func change(to: String) -> void:
 	kind = to; W = D[to]; murk = W.nebel > 0.005; Tyres.water = W.wasser; track.speed = track.plan(); world.air(W); _calm(); _storm = 5.0; flash = 0.0; _pulse.clear(); _late = -1.0; _bolt.visible = false
 	RenderingServer.global_shader_parameter_set("wet_level", W.wasser); RenderingServer.global_shader_parameter_set("rain_level", W.regen)
 	_rain.visible = W.regen > 0.0; _spray.visible = W.wasser > 0.0; _rain.multimesh.visible_instance_count = int(_rain.multimesh.instance_count * W.regen)
-	var c: Vector3 = world.haze(); RenderingServer.global_shader_parameter_set("wet_sky", c); _mat(_rain).set_shader_parameter("tone", c * 1.9); _mat(_spray).set_shader_parameter("tone", c); _mat(_lights).set_shader_parameter("tone", c)
+	var c: Vector3 = world.haze(); RenderingServer.global_shader_parameter_set("wet_sky", c); _mat(_rain).set_shader_parameter("tone", c * 1.9); visor.tint(c); _mat(_spray).set_shader_parameter("tone", c); _mat(_lights).set_shader_parameter("tone", c)
 
 
 ## Rücklicht eines Autos, 0 bis 1. Wie in der Formel 1: auf Regenreifen und bei schlechter Sicht blinkt es dauernd, vier Mal je Sekunde,
@@ -97,7 +100,7 @@ func roofed(s: float) -> bool: return _roof.y > 0.0 and fposmod(s - _roof.x, tra
 
 
 ## Jedes Bild: eye = Kopf oder Kamera
-func advance(delta: float, eye: Transform3D, seat: bool) -> void:
+func advance(delta: float, eye: Transform3D, seat: bool, inside := false) -> void:
 	_ran = true; clock += delta; if clock > 3000.0: clock = 0.0; _calm()
 	RenderingServer.global_shader_parameter_set("wet_time", clock)
 	var own := cars[0]; var fast := (eye.origin - _eye) / maxf(delta, 1e-4) if _eye != Vector3.INF else Vector3.ZERO; _eye = eye.origin
@@ -105,6 +108,8 @@ func advance(delta: float, eye: Transform3D, seat: bool) -> void:
 	_cover = move_toward(_cover, float(seat and roofed(own.s)), delta * 5.0); _show_rain(delta, eye.origin, fast)
 	if W.wasser > 0.0: for c in cars: _throw(c, delta, c == own, seat)
 	_tail(); _blind(delta, own if seat else null); _lightning(delta, eye.origin)
+	if seat: visor.advance(delta, W.regen * (1.0 - _cover), veil, own.vel.length(), inside, _glow(own))
+	else: visor.visible = false
 	var v := own.vel.length() if seat else 0.0; var open := (1.0 - 0.85 * _cover) * (1.0 if seat else 0.45); _sound(_patter, W.regen ** 0.6 * open * (0.55 + 0.35 * minf(v / 60.0, 1.0))); _sound(_hiss, W.wasser * (1.0 - _cover) * (minf(v / 85.0, 1.0) ** 1.4 * 0.62 + veil * 0.35)); _hiss.pitch_scale = 0.8 + minf(v / 90.0, 1.0) * 0.45
 
 
@@ -181,6 +186,16 @@ func _blind(delta: float, own: Vehicle) -> void:
 			var gap := wrapf(c.s - own.s, -track.length * 0.5, track.length * 0.5)
 			if gap > 3.0 and gap < 120.0: sum += W.wasser * smoothstep(12.0, 60.0, c.vel.length()) * exp(-gap / 42.0) * smoothstep(3.0, 9.0, gap) * exp(-((c.x - own.x) / (2.2 + gap * 0.05)) ** 2)
 	veil = lerpf(veil, minf(sum, 1.0) * (1.0 - _cover), 1.0 - exp(-delta * 3.0)); world.dim(veil)
+
+
+## Rotes Licht des Autos voraus, das sich in den Tropfen auf dem Visier bricht
+func _glow(own: Vehicle) -> float:
+	var best := 0.0
+	if veil < 0.02: return best
+	for c in cars:
+		var gap := wrapf(c.s - own.s, -track.length * 0.5, track.length * 0.5)
+		if c != own and c.visible and gap > 3.0 and gap < 60.0: best = maxf(best, lamp(c, clock) * exp(-gap / 25.0))
+	return best
 
 
 ## Blitz: zwei kurze, gedämpfte Pulse, Donner je nach Entfernung später

@@ -27,7 +27,7 @@ func _ready() -> void:
 				if c == "luft": cam.global_position = g * Vector3(-34, 30, 62); cam.look_at(g * Vector3(6, 0, -70)); cam.fov = 62.0
 				if c == "weit": cam.global_position = g * Vector3(-150, 170, 260); cam.look_at(g * Vector3(20, 0, -160)); cam.fov = 62.0
 				if c == "heck": cam.global_position = g * Vector3(-2.4, 1.3, 4.9); cam.look_at(g * Vector3(0, 0.5, 0.0)); cam.fov = 52.0
-				main.world.follow(car.position); main.world.post(cam, car, main.rivals, 1.0 / 60.0, 0.0, main._visor()); main.world.shade_car(car.position, 9.0); main.weather.advance(1.0 / 60.0, cam.global_transform, true)
+				main.world.follow(car.position); main.world.post(cam, car, main.rivals, 1.0 / 60.0); main.world.shade_car(car.position, 9.0); main.weather.advance(1.0 / 60.0, cam.global_transform, true, c in ["cockpit", "helm"])
 				if i >= warm: await get_tree().process_frame
 			await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("res://build/spot/%s_%s_%s_%s_%s.png" % [pre, tr.info.id, Weather.kind, at, c])
 			print(at, " ", c, "  Dreiecke ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " Draw Calls ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))

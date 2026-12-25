@@ -22,9 +22,9 @@ void vertex() {
 	}
 }
 void fragment() {
-	vec4 t = texture(tex, uv, soft > 0.5 ? 0.0 : 2.6); float a = t.a * look.x; // ohne die feinen Punkte wirken wenige große Wolken wie Nebel
+	vec4 t = texture(tex, uv); float a = mix(t.g, t.a, soft > 0.5 ? 0.45 : 0.0) * look.x; float lit = mix(t.b, t.r, soft > 0.5 ? 0.45 : 0.0); // G und B ohne einzelne Tropfen: auf der Quest glitzerten sie wie Funken
 #ifndef BAKED
 	if (soft > 0.5) { vec4 p = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth, SCREEN_UV).r, 1.0); a *= clamp((VERTEX.z - p.z / p.w) / 0.9, 0.0, 1.0); }
 #endif
-	ALBEDO = to_out(tone * look.w * (0.75 + 0.45 * t.r) + vec3(0.9, 0.03, 0.015) * look.y); ALPHA = a;
+	ALBEDO = to_out(tone * look.w * (0.75 + 0.55 * lit) + vec3(0.9, 0.03, 0.015) * look.y); ALPHA = a;
 }
