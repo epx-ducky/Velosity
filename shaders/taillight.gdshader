@@ -20,7 +20,7 @@ void vertex() {
 void fragment() {
 	vec2 q = UV * 2.0 - 1.0; float r = length(q); vec3 o;
 	if (k.y < 0.5) o = vec3(1.0, 0.045, 0.02) * (exp(-r * r * 60.0) * 3.2 + exp(-r * r * 9.0) * (0.30 + 0.55 * veil) + 0.10 * pow(max(1.0 - r, 0.0), 2.0)) * smoothstep(1.0, 0.8, r) * smoothstep(0.05, 0.8, low);
-	else if (k.y > 1.5) o = body * (1.0 - smoothstep(0.55, 1.0, abs(q.x))) * pow(max(1.0 - abs(q.y), 0.0), 1.2) * 0.13 * smoothstep(1.0, 0.6, q.y);
+	else if (k.y > 1.5) o = body * (1.0 - smoothstep(0.55, 1.0, abs(q.x))) * pow(max(1.0 - abs(q.y), 0.0), 1.2) * 0.06 * smoothstep(1.0, 0.6, q.y);
 	else o = vec3(1.0, 0.05, 0.025) * exp(-q.x * q.x * 5.0) * pow(max(1.0 - abs(q.y), 0.0), 1.8) * (1.0 - smoothstep(0.7, 1.0, abs(q.x))) * (0.62 + 0.38 * sin(spot.x * 3.1 + sin(spot.y * 2.3) * 1.7) * sin(spot.y * 2.7 + sin(spot.x * 1.9) * 1.5)); // unruhig wie auf Wasser
 #ifndef BAKED
 	if (k.y > 0.5) o *= 3.0; // am Bildschirm drückt die Belichtung die Spiegelung sonst weg

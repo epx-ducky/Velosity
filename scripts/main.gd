@@ -283,17 +283,13 @@ func _process(delta: float) -> void:
 		r.show_pose(delta)
 	world.shade_car(car.position, delta); world.follow(car.position); car.show_helmet(view != 0)
 	if vr: aim_mirrors()
-	else: _camera(delta); world.post(cam, car, rivals if mode == "rennen" else ([] as Array[Rival]), delta, car.rush if view < 3 else 0.0, _visor())
-	weather.advance(delta, goggles.head.global_transform if vr else cam.global_transform, true); map.visible = Prefs.get_("minikarte")
+	else: _camera(delta); world.post(cam, car, rivals if mode == "rennen" else ([] as Array[Rival]), delta, car.rush if view < 3 else 0.0)
+	weather.advance(delta, goggles.head.global_transform if vr else cam.global_transform, true, vr or view < 2); map.visible = Prefs.get_("minikarte")
 	if laps: _race(delta)
 	_losses()
 	_dash.visible = view != 0; _note.text = car.note; _note.modulate = Color(Dash.GREEN if car.note_good else Dash.YELLOW, clampf(car.note_t * 3.0, 0.0, 1.0))
 	_hud.text = ("Platz %d / %d   " % [field.rank(car), rivals.size() + 1] if rivals and mode == "rennen" else "") + ("Aufwärmrunde, höchstens %d km/h   " % roundi(Formation.W.hinten * 3.6) if form.phase == "runde" else "Runde %d von %d   " % [clampi(int(car.gone / track.length) + 1, 1, laps), laps] if laps else "") + ("" if form.phase in ["runde", "ampel"] else "Zeit %s   Letzte %s   Beste %s" % [Car.clock(car.lap_time) if car.lap_on else "ab Startlinie", _t(car.last_lap), _t(car.best_lap)])
 	if form.phase in ["", "los"] and not pit.plans.is_empty(): _hud.text += "   Reifen %s%s" % [Pit.D.sorten[car.tyres.kind].name, ", noch %d %%" % maxi(0, roundi(100.0 - 100.0 * car.tyres.wear.max())) if laps else ""]
-
-
-## Tropfen auf dem Visier, nur auf dem Bildschirm und nur aus der Sicht des Fahrers
-func _visor() -> float: return clampf(weather.W.regen * 0.8 + weather.veil * 0.6, 0.0, 1.0) * (1.0 - weather._cover) if view < 2 else 0.0
 
 
 ## Wetterlage für die ganze Strecke: Licht, Regen, Halt und der Tempoplan der Gegner

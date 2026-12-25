@@ -1,4 +1,4 @@
-"""Vier Wolken Gischt (2 x 2) nach assets/generated/spray.png. R = Helligkeit, A = Deckung. Aufruf: python3 tools/build_spray.py (numpy, scipy, pillow)"""
+"""Vier Wolken Gischt (2 x 2) nach assets/generated/spray.png. R = Helligkeit, A = Deckung, B und G dasselbe ohne einzelne Tropfen. Dazu visor.png, der Wasserfilm auf dem Visier: RB Neigung, G Dicke. Aufruf: python3 tools/build_spray.py (numpy, scipy, pillow)"""
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter as blur, zoom
@@ -28,6 +28,19 @@ for i in range(4):
     edge = np.clip((0.97 - np.maximum(abs(x), abs(y))) / 0.12, 0, 1)
     j, k = divmod(i, 2)
     s = sheet[j * N:(j + 1) * N, k * N:(k + 1) * N]
-    s[..., 0] = s[..., 1] = s[..., 2] = np.clip(0.35 + 0.5 * cloud(N, 3) + fine, 0, 1)
+    s[..., 1] = np.clip(body * (0.55 + 0.6 * cloud(N, 2)), 0, 1) * edge
+    s[..., 2] = np.clip(0.30 + 0.6 * cloud(N, 2), 0, 1)
+    s[..., 0] = np.clip(0.35 + 0.5 * cloud(N, 3) + fine, 0, 1)
     s[..., 3] = np.clip(a, 0, 1) * edge
 Image.fromarray((sheet * 255).astype(np.uint8)).save("assets/generated/spray.png")
+
+M = 512
+f = np.fft.rfft2(rng.normal(size=(M, M)))  # kachelt, weil es aus ganzen Wellen besteht
+kx, ky = np.fft.rfftfreq(M) * M, (np.fft.fftfreq(M) * M)[:, None]
+k = np.hypot(kx, ky)
+h = np.fft.irfft2(f * np.exp(-(k / 16) ** 2) * np.minimum(k / 3, 1), s=(M, M))
+h = (h - h.mean()) / h.std()
+gx, gy = np.roll(h, -1, 1) - np.roll(h, 1, 1), np.roll(h, -1, 0) - np.roll(h, 1, 0)
+g = 0.5 / (3 * gx.std())
+film = np.stack([0.5 + gx * g, 0.5 + h * 0.17, 0.5 + gy * g], -1)
+Image.fromarray((np.clip(film, 0, 1) * 255).astype(np.uint8)).save("assets/generated/visor.png")

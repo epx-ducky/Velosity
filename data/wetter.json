@@ -1,5 +1,6 @@
 {
- "hinweis": "Wetterlagen. wasser: Wasser auf der Strecke 0 bis 1, bestimmt Spiegelung, Gischt und Halt. regen: fallende Tropfen 0 bis 1. nebel: zusätzliche Nebeldichte. grau: wie weit Himmel und Sonne zur geschlossenen Wolkendecke werden. dunkel: Helligkeit des Himmels. reifen: passender Reifen, damit fahren die Gegner. blitz: Sekunden zwischen zwei Blitzen, kürzestens und längstens.",
+ "hinweis": "Wetterlagen. wasser: Wasser auf der Strecke 0 bis 1, bestimmt Spiegelung, Gischt und Halt. regen: fallende Tropfen 0 bis 1. nebel: zusätzliche Nebeldichte. grau: wie weit Himmel und Sonne zur geschlossenen Wolkendecke werden. dunkel: Helligkeit des Himmels. reifen: passender Reifen, damit fahren die Gegner. blitz: Sekunden zwischen zwei Blitzen, kürzestens und längstens. visier: Wasser auf dem Helm. regen und gischt füllen den Film je Sekunde, klar ist wie schnell der Wind ihn wegdrückt, wind das Tempo in m/s für Windstärke 1, schub der Zuschlag beim Beschleunigen, tropfen und spritzer neue Tropfen je Sekunde.",
+ "visier": {"regen": 0.10, "gischt": 1.1, "klar": 1.5, "wind": 48, "schub": 1.0, "tropfen": 105, "spritzer": 650},
  "lagen": {
   "trocken": {"name": "Trocken", "text": "Beste Haftung, freie Sicht", "wasser": 0.0, "regen": 0.0, "nebel": 0.0, "grau": 0.0, "dunkel": 1.0, "reifen": ""},
   "leicht": {"name": "Leichter Regen", "text": "Nasse Strecke mit Spiegelungen, Intermediates passen am besten", "wasser": 0.45, "regen": 0.35, "nebel": 0.0009, "grau": 0.8, "dunkel": 0.95, "reifen": "inter"},
