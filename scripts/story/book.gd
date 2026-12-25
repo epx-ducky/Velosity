@@ -20,7 +20,7 @@ static func part(id: String) -> Dictionary:
 
 ## Teil aus der Kommandozeile übernehmen, für Tests und zum Anschauen
 static func from_args() -> void:
-	for a in OS.get_cmdline_user_args(): if a.begins_with("--teil=") and now.is_empty(): now = part(a.get_slice("=", 1))
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--teil=") and now.is_empty(): now = part(a.get_slice("=", 1)); _fit()
 
 
 static func after(id: String) -> Dictionary:
@@ -34,7 +34,13 @@ static func after(id: String) -> Dictionary:
 static func begin(tree: SceneTree, id := "") -> void:
 	if id == "": var far: int = StorySave.get_("kapitel", 1); StorySave.clear(); StorySave.put("kapitel", far); id = parts()[0].id
 	now = part(id); StorySave.put("punkt", id); if now.kapitel < 7: StorySave.put("kapitel", maxi(now.kapitel, int(StorySave.get_("kapitel", 1))))
-	tree.paused = false; tree.change_scene_to_file(SCENES[now.art])
+	_fit(); tree.paused = false; tree.change_scene_to_file(SCENES[now.art])
+
+
+## Fahrzeugklasse des Teils wählen, immer vor dem Laden der Szene. Regen gehört zum Teil und endet mit ihm.
+static func _fit() -> void:
+	Vehicle.nass = 0.0; if driving(): Wagen.waehle(now.get("wagen", "f1"), {"stufe": int(now.stufe)} if now.has("stufe") else {})
+	else: Wagen.waehle("f1")
 
 
 ## Teil geschafft: Ergebnis merken und weiter. Gibt false zurück, wenn die Geschichte zu Ende ist.
@@ -45,10 +51,10 @@ static func finish(tree: SceneTree, result := {}) -> bool:
 	begin(tree, p.id); return true
 
 
-static func again(tree: SceneTree) -> void: tree.paused = false; tree.change_scene_to_file(SCENES[now.art])
+static func again(tree: SceneTree) -> void: _fit(); tree.paused = false; tree.change_scene_to_file(SCENES[now.art])
 
 
-static func leave(tree: SceneTree) -> void: now = {}; tree.paused = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; tree.change_scene_to_file(SCENES.fahrt)
+static func leave(tree: SceneTree) -> void: now = {}; _fit(); tree.paused = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; tree.change_scene_to_file(SCENES.fahrt)
 
 
 ## Starterfeld: in der Story eigene Namen und Farben, Elias am Ende

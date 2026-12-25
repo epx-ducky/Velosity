@@ -40,7 +40,12 @@ var _schuettel := 0.0
 func _init(s: Szene) -> void: szene = s; name = "Spieler"
 
 
+## Schwaches Licht vom Spieler her, nur für Figuren und Dinge: Gesichter im Gegenlicht bleiben lesbar
+var gesichtslicht := OmniLight3D.new()
+
+
 func _ready() -> void:
+	gesichtslicht.light_energy = 0.34; gesichtslicht.light_color = Color(1.0, 0.93, 0.85); gesichtslicht.light_specular = 0.1; gesichtslicht.omni_range = 4.0; gesichtslicht.omni_attenuation = 1.0; gesichtslicht.light_cull_mask = 0xFFFFF & ~(Ort.RAUM | 2); gesichtslicht.top_level = true; add_child(gesichtslicht)
 	process_mode = PROCESS_MODE_PAUSABLE; process_priority = 3; vr = szene.ctx.vr; add_child(origin); kopf = XRCamera3D.new() if vr and not Vr.fake else Camera3D.new(); kopf.near = 0.03; kopf.far = 3000.0; kopf.fov = 68.0; origin.add_child(kopf); kopf.current = true
 	for i in 2:
 		var h := Hand.new(self, i); add_child(h); haende.append(h); h.maus = not vr
@@ -97,6 +102,7 @@ func _process(delta: float) -> void:
 	else: _bildschirm(delta)
 	if szene.ctx.vr: _tafel_folgt(delta)
 	for h in haende: h.zeig(delta)
+	gesichtslicht.global_position = kopf.global_position + Vector3(0.0, 0.45, 0.0)
 	_leuchte(delta)
 
 

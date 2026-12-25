@@ -46,7 +46,7 @@ func _knips() -> void:
 
 # ------------------------------------------------------------ Robot mit echten Eingaben
 func _dran() -> Tat:
-	for x: Tat in get_tree().get_nodes_in_group("tat"):
+	var alle_: Array = get_tree().get_nodes_in_group("tat"); for x: Tat in alle_.filter(func(q: Tat) -> bool: return not q.wahl) + alle_.filter(func(q: Tat) -> bool: return q.wahl):
 		if not x.aktiv or x.getan or x is Taten.Platz or x is Taten.Wisch and (x as Taten.Wisch).mit != "": continue
 		if x is Taten.Ding and (x as Taten.Ding).wischt() == null and not get_tree().get_nodes_in_group("platz").any(func(p: Taten.Platz) -> bool: return p.nimmt(x)): continue
 		return x

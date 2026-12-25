@@ -13,7 +13,10 @@ func _ready() -> void:
 	var time := 0.0
 	for q in t.split(","):
 		RenderingServer.render_loop_enabled = false # bis zum Bild nur rechnen, das Zeichnen ist ohne Grafikkarte langsam
-		while time < float(q): await get_tree().process_frame; time += get_process_delta_time()
+		while time < float(q):
+			await get_tree().process_frame
+			if main.get("drama") and main.drama.elias.pilot.is_valid(): main.car.cap = maxf(main.drama.elias.vel.length() + (main.drama.ahead(main.drama.elias) - 16.0) * 0.5, 5.0)
+			time += get_process_delta_time()
 		RenderingServer.render_loop_enabled = true; for i in 3: await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg("res://build/story/%s_%s.jpg" % [n, q], 0.9); print("BILD ", n, " ", q)
 	get_tree().quit()

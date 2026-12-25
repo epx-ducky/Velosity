@@ -2,11 +2,11 @@ extends Node3D
 ## Einstieg: Grafikprofil, Headset, Eingabe, Kameras, Anzeige.
 ## Argumente nach "--": --quest (Quest-Profil am Desktop), --day (Abendlicht), --autopilot, --solo (ohne Gegner), --novr, --test=<Name aus tests/>
 
-var EYE := Wagen.auge()
 var HELMET := Wagen.v3(Wagen.D.helmkamera)
 
 static var back := false ## nach einem Streckenwechsel gleich zurück auf die Rennseite
 var track := Track.new(TrackInfo.chosen())
+var EYE := Wagen.auge()
 var world := World.new()
 var car := Car.new()
 var quest := OS.has_feature("android")

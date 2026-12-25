@@ -20,6 +20,7 @@ var _rain: MultiMeshInstance3D
 signal never ## wartet, bis die Szene abgeräumt ist
 var _wet := AudioStreamPlayer.new()
 var _roll := 0.0
+var _dark_on := false
 
 
 func _ready() -> void:
@@ -45,13 +46,7 @@ func _alone(with: Array = []) -> void:
 
 ## Auto hinstellen und losrollen lassen. s: Meter ab der Linie
 func _put(c: Vehicle, s: float, x := 0.0, v := 0.0) -> void:
-	c.mend(); c.held = false; c.pilot = Callable(); c.place(track.start + s, x, v); c.gone = s; if c == car and v > 3.0: car.gears.gear = _gear(v)
-
-
-## passender Gang für ein Tempo
-func _gear(v: float) -> int:
-	for k in range(1, 8): if v * 3.6 < [0, 95, 140, 180, 215, 250, 285, 400][k]: return k
-	return 8
+	c.mend(); c.held = false; c.pilot = Callable(); c.place(track.start + s, x, v); c.gone = s
 
 
 func here(c: Vehicle = null) -> float: return fposmod((c if c else car).s - track.start, track.length)
@@ -95,8 +90,10 @@ func _beside(c: Vehicle, _dt: float) -> void:
 func _race(place: int, before := Callable(), live := Callable()) -> int:
 	main.mode = "rennen"; main._timed = true; main._field(true); main._grid(); main.laps = int(part.runden); main._clock = 0.0; main._finish.clear(); main._helped = false; Vehicle.harm = 1.0
 	var row: Array[Vehicle] = []; row.assign(main.rivals); row.insert(place - 1, car); for i in row.size(): main._slot(row[i], i); if row[i] is Rival: row[i].go = false
-	car.next_tyre = "mittel"; main.pit.begin(row, car, main.laps); main.form.begin(row, car, false); main.form.panel.visible = false
-	for c in row: c.tyres.fill(Tyres.D.warm)
+	car.next_tyre = "regen" if Vehicle.nass > 0.0 else "mittel"; main.pit.begin(row, car, main.laps); main.form.begin(row, car, false); main.form.panel.visible = false
+	for c in row:
+		if Vehicle.nass > 0.0: c.tyres.fit("regen", 1.0)
+		c.tyres.fill(Tyres.D.warm)
 	main.form._off_at = INF; ui.dark(0.0, _sec(1.6)); if before: await before.call() # die Ampel wartet, bis alles gesagt ist
 	main.form._t = 0.0; main.form._off_at = 6.4; main.form.panel.visible = true; ui.goal("Gas, wenn die roten Lichter ausgehen"); await until(func() -> bool: return main.form.phase == "los"); ui.goal("")
 	on_step = func(_d: float) -> void:
@@ -112,7 +109,7 @@ func _raining() -> void:
 	_rain = MultiMeshInstance3D.new(); _rain.multimesh = mm; var m := ShaderMaterial.new(); m.shader = load("res://shaders/rain.gdshader"); _rain.material_override = m; _rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _rain.custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4); main.add_child(_rain)
 	(main.world._mats.asphalt as ShaderMaterial).set_shader_parameter("wet", 1.0)
 	main.world.env.fog_density *= 2.6; main.world.env.fog_light_color = main.world.env.fog_light_color.lerp(Color(0.42, 0.45, 0.50), 0.6); if StoryTalk.sound("regen"): _wet.stream = StoryTalk.sound("regen"); (_wet.stream as AudioStreamOggVorbis).loop = true; _wet.bus = "Effekte"; _wet.volume_db = -9.0; add_child(_wet); _wet.play()
-	for c: Vehicle in [car] + main.rivals: c.grip_k *= 0.80
+	Vehicle.nass = 1.0; car.regen = 1.0
 
 
 ## Elias fällt im Finale nie weit zurück: Er ist so gut wie du. Weit hinten, wo ihn keiner sieht, rückt er auf.
@@ -126,6 +123,8 @@ func _process(delta: float) -> void:
 	main.map.visible = part.has("runden") and Prefs.get_("minikarte"); if panel: panel.follow(car.global_transform, main.EYE)
 	if on_step: on_step.call(delta)
 	if _rain: var m: ShaderMaterial = _rain.material_override; m.set_shader_parameter("center", get_viewport().get_camera_3d().global_position); m.set_shader_parameter("speed", Vector3(car.vel.x, 0, car.vel.y))
+	if _dark_on:
+		for q: Array in [["beam_a", car], ["beam_b", elias]]: var c: Vehicle = q[1]; var f := -c.global_basis.z; RenderingServer.global_shader_parameter_set(q[0], Vector4(c.global_position.x + f.x * 2.2, c.global_position.z + f.z * 2.2, f.x, f.z))
 	if car.out and not _over: _crashed()
 
 
@@ -145,15 +144,29 @@ func k2_training() -> void:
 		var way := car.gone / worst; if way > 0.16 and ahead(elias) > 0.0: once("t3")
 		if way > 0.40: once("t4")
 		if way > 0.60 and not _told.has("t5"): once("t5"); ui.goal("Bremse zweimal kurz treten")
-		if way > 0.60: car.stop_flat = 9.0 if pumps[0] < 4 else 14.0; var down := car.brake > 0.5; if down != pumps[1]: pumps[1] = down; pumps[0] += 1
+		if way > 0.60: car.brake_k = 0.5 if pumps[0] < 4 else 0.8; var down := car.brake > 0.5; if down != pumps[1]: pumps[1] = down; pumps[0] += 1
 		if pumps[0] >= 4 and not _told.has("t6"): once("t6"); ui.goal("")
 	await until(func() -> bool: return car.gone > worst - 150.0 or car.hits > 0 and car.worn > 6.0); ui.goal(""); once("t7")
 	var hit := [false]; car.bump.connect(func(v: float) -> void: if v > 0.3: hit[0] = true); var t := [0.0]
-	on_step = func(d: float) -> void: car.stop_flat = 0.4; t[0] += d; if t[0] > 2.6: car.pull = 0.9 * (1.0 if car.x >= 0.0 else -1.0); car.steer = car.pull # die Lenkung hilft auch nicht mehr
+	on_step = func(d: float) -> void: car.brake_k = 0.02; t[0] += d; if t[0] > 2.6: car.pull = 0.9 * (1.0 if car.x >= 0.0 else -1.0); car.steer = car.pull # die Lenkung hilft auch nicht mehr
 	await until(func() -> bool: return hit[0] or car.out or t[0] > 9.0); _over = true; on_step = Callable(); ui.darkness = 0.0; await wait(0.9); await ui.dark(1.0, 0.5); StoryBook.finish(get_tree(), {"gecrasht": true})
 
 
+## Masten aus: Es leuchten nur noch die Scheinwerfer der beiden Autos und Elias' Rücklichter. Gilt bis zum Ende der Fahrt.
+func _darkness() -> void:
+	RenderingServer.global_shader_parameter_set("night_k", 0.03); elias.tail.power(1.5); _dark_on = true; var e: Environment = main.world.env; e.background_energy_multiplier *= 0.35; e.fog_light_color *= 0.25; e.fog_light_color.a = 1.0
+	if CarSkin.quest: return
+	main.world.LAMP.x *= 0.03
+	for l in main.world.get_children(): if l is SpotLight3D: l.light_energy *= 0.03; l.light_volumetric_fog_energy = 0.0
+	for c: Vehicle in [car, elias]:
+		for x in [-0.66, 0.66]: var l := SpotLight3D.new(); l.position = Vector3(x, 0.62, -2.25); l.rotation.x = -0.035; l.light_energy = 16.0; l.spot_range = 130.0; l.spot_angle = 24.0; l.spot_attenuation = 0.7; l.light_color = Color(1.0, 0.95, 0.86); l.light_volumetric_fog_energy = 0.4; c.add_child(l)
+
+
+func _exit_tree() -> void: RenderingServer.global_shader_parameter_set("night_k", 1.0)
+
+
 func k2_nacht() -> void:
+	_darkness()
 	Vehicle.harm = 0.6; _alone([elias]); _put(car, -120.0, 0.0, 18.0); _put(elias, -92.0, 0.0, 18.0); elias.pilot = _lead; _gap = 24.0; _quick = 0.62; ui.dark(0.0, _sec(2.0)); ui.goal("Bleib an Elias' Rücklichtern"); var lost := [0.0]
 	var beats: Array = [[0.0, "n1"], [0.0, "n2"], [0.10, "n3"], [0.24, "n4"], [0.34, "n5"], [0.50, "n6"]]
 	on_step = func(d: float) -> void:
@@ -184,8 +197,9 @@ func k3_probe() -> void:
 
 
 func k3_regen() -> void:
-	_raining(); strength = part.get("staerke", 0.86); main._strength(); elias.drive_as(elias.who, 0.95, 7); for c: Vehicle in main.rivals: c.grip_k = 0.80
+	_raining(); strength = part.get("staerke", 0.86); main._strength(); elias.drive_as(elias.who, 0.95, 7)
 	var got := await _race(6, func() -> void: await say("g1"); await say("g2"), func(p: int, way: float) -> void:
+		var gap := ahead(elias); elias.grip_k = 1.0 + 0.25 * clampf((-gap - 15.0) / 40.0, 0.0, 1.0); elias.power_k = 1.0 + 0.3 * clampf((-gap - 15.0) / 40.0, 0.0, 1.0); elias.cap = maxf(car.vel.length() + 2.0, 20.0) if gap > 60.0 else INF # er bleibt in deiner Nähe
 		var his: int = main.field.rank(elias); if way > 0.4 and p <= 5: once("g3")
 		if way > 0.8 and _near(elias) < 90.0: once("g4")
 		if p <= 2 and his <= 2 and way > 1.2: once("g5"); once("g6"))

@@ -519,6 +519,34 @@
    "nor": 1.0,
    "klar": 0.0
   },
+  "band": {
+   "farbe": [
+    0.55,
+    0.42,
+    0.26
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.3,
+   "rau": 0.45,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "karo": {
+   "farbe": [
+    1,
+    1,
+    1
+   ],
+   "tex": "t_karo",
+   "kachel": 0.16,
+   "rau": 0.95,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
   "klar": {
    "farbe": [
     0.75,
@@ -568,6 +596,104 @@
     1
    ],
    "tex": "t_dinge_schild1",
+   "kachel": 1.0,
+   "rau": 0.6,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 0,
+   "klar": 0.0
+  },
+  "dinge_schild2": {
+   "farbe": [
+    1,
+    1,
+    1
+   ],
+   "tex": "t_dinge_schild2",
+   "kachel": 1.0,
+   "rau": 0.6,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 0,
+   "klar": 0.0
+  },
+  "dinge_schild3": {
+   "farbe": [
+    1,
+    1,
+    1
+   ],
+   "tex": "t_dinge_schild3",
+   "kachel": 1.0,
+   "rau": 0.6,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 0,
+   "klar": 0.0
+  },
+  "dinge_schild4": {
+   "farbe": [
+    1,
+    1,
+    1
+   ],
+   "tex": "t_dinge_schild4",
+   "kachel": 1.0,
+   "rau": 0.6,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 0,
+   "klar": 0.0
+  },
+  "dinge_schild5": {
+   "farbe": [
+    1,
+    1,
+    1
+   ],
+   "tex": "t_dinge_schild5",
+   "kachel": 1.0,
+   "rau": 0.6,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 0,
+   "klar": 0.0
+  },
+  "dinge_schild6": {
+   "farbe": [
+    1,
+    1,
+    1
+   ],
+   "tex": "t_dinge_schild6",
+   "kachel": 1.0,
+   "rau": 0.6,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 0,
+   "klar": 0.0
+  },
+  "dinge_schild7": {
+   "farbe": [
+    1,
+    1,
+    1
+   ],
+   "tex": "t_dinge_schild7",
+   "kachel": 1.0,
+   "rau": 0.6,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 0,
+   "klar": 0.0
+  },
+  "dinge_schild8": {
+   "farbe": [
+    1,
+    1,
+    1
+   ],
+   "tex": "t_dinge_schild8",
    "kachel": 1.0,
    "rau": 0.6,
    "metall": 0.0,
