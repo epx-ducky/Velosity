@@ -33,7 +33,7 @@ def voices(folder, only):
             if who not in WHO: print("ohne Stimme:", key, who); continue
             m, semi, slow, radio = WHO[who]
             if m not in made: made[m] = PiperVoice.load(os.path.join(folder, m, f"de-{m}.onnx"))
-            grown = who == "Mila" and "kapitel1" not in k; semi, slow = (0.2, 1.0) if grown else (semi, slow); radio = radio or "fahrten" in k or key == "p1"      # Mila ist ab Kapitel 2 erwachsen
+            grown = who == "Mila" and "kapitel1" not in k; semi, slow = (0.2, 1.0) if grown else (semi, slow); radio = radio or "fahrten" in k or key == "p1" or key.startswith("wa_") and key != "wa_14"      # Mila ist ab Kapitel 2 erwachsen
             f = 2 ** (semi / 12); v = made[m]; parts = [speak(v, q, SynthesisConfig(length_scale=slow * f, noise_scale=.70, noise_w_scale=.85)) for q in v.phonemize(text)]; rate = made[m].config.sample_rate
             gap = np.zeros(int(rate * f * (.34 if who == "Rolf" else .20)), 'f'); a = np.concatenate([q for p in parts for q in (p, gap)])      # Tonhöhe über die Abspielrate, Dauer vorher ausgeglichen
             n = int(len(a) * SR / (rate * f)); a = signal.resample(a, n); a = signal.sosfilt(signal.butter(2, 85, 'high', fs=SR, output='sos'), a)
