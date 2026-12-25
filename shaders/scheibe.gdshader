@@ -18,8 +18,9 @@ uniform vec3 axis_v = vec3(0.0, 1.0, 0.0);
 uniform vec4 blade = vec4(0.12, 0.72, 1.6, 1.3);
 uniform float beat = -1.0; // unter 0: Wischer aus
 varying vec3 lp;
+varying vec3 ln;
 
-void vertex() { lp = VERTEX; }
+void vertex() { lp = VERTEX; ln = NORMAL; }
 
 vec2 h22(vec2 p) { vec3 a = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973)); a += dot(a, a.yzx + 33.33); return fract((a.xx + a.yz) * a.zy); }
 
@@ -39,8 +40,8 @@ void fragment() {
 	float film = dirt * mix(0.085, 0.030 + 0.030 * smear, swept) * (1.0 + 0.8 * sunlit); vec3 up_ = (INV_VIEW_MATRIX * vec4(-v, 0.0)).xyz; vec3 far_ = mix(sky_hor, sky_top, clamp(up_.y * 2.0, 0.0, 1.0));
 	vec3 c = mix(vec3(0.16, 0.15, 0.13), sky_hor, 0.6) * mix(0.55, 1.0, sunlit); float a = film + 0.05 * pow(1.0 - nv, 4.0);
 	if (rain > 0.0) {
-		float fresh = clamp(age / 1.1, 0.0, 1.0); vec2 p = vec2(lp.x, -lp.z * 0.9 + lp.y); vec2 run = p + vec2(0.0, -drift);
-		vec3 k = drops(p, 0.011, rain * 0.85 * fresh, 2.6); vec3 m = drops(p + 3.7, 0.021, rain * 0.55 * fresh * fresh, 3.4); vec3 b = drops(vec2(run.x + sin(run.y * 17.0) * 0.004, run.y * 0.45) + 9.1, 0.026, rain * 0.45 * fresh, 5.0); // laufende Tropfen sind lang gezogen
+		float fresh = clamp(age / 1.1, 0.0, 1.0); vec2 p = abs(ln.x) > 0.6 ? vec2(lp.y * 1.2, -lp.z) : vec2(lp.x, -lp.z * 0.9 + lp.y); vec2 run = p + vec2(0.0, -drift);
+		vec3 k = drops(p, 0.0075, rain * 0.75 * fresh, 2.6); vec3 m = drops(p + 3.7, 0.0135, rain * 0.40 * fresh * fresh, 3.4); vec3 b = drops(vec2(run.x + sin(run.y * 17.0) * 0.004, run.y * 0.45) + 9.1, 0.015, rain * 0.30 * fresh, 5.0); // laufende Tropfen sind lang gezogen
 		vec3 o = b.z > 0.0 ? b : m.z > 0.0 ? m : k; float edge = dot(o.xy, o.xy); float t = clamp(0.5 - o.y * 0.75, 0.0, 1.0); // im Tropfen steht die Welt auf dem Kopf
 		vec3 inside = mix(vec3(0.05) + sky_hor * 0.18, sky_top * 0.7 + sky_hor * 0.6, t) * mix(1.25, 0.35, edge * edge) + vec3(0.9, 0.86, 0.78) * smoothstep(0.16, 0.0, length(o.xy - vec2(-0.3, 0.42))) * 0.6;
 		float veil = rain * 0.10 * smoothstep(0.0, 1.4, age); // feiner Wasserfilm, streut das Licht

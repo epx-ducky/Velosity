@@ -54,9 +54,9 @@ func _process(delta: float) -> void:
 			_next = randf_range(0.10, 0.22) if randf() < 0.45 else randf_range(1.6, 6.5) / z.krank; var hard := randf_range(0.5, 1.0); car.sound.fehlzuendung(hard); if car.gears.cut <= 0.0: car.gears.cut = 0.05 + 0.09 * hard * z.krank
 			car._shake = maxf(car._shake, 0.16 * hard)
 	if z.rauch > 0.0:
-		var much := clampf(rauch * (0.45 + 0.35 * load_ + 0.5 * clampf((wasser - 100.0) / 15.0, 0.0, 1.0)), 0.0, 1.0); var c := Color(0.95, 0.95, 0.97).lerp(Color(0.42, 0.41, 0.42), 0.35 * z.krank)
-		_smoke.color = Color(c, 0.10 + 0.42 * much * lerpf(1.0, 0.55, clampf(v / 60.0, 0.0, 1.0))); _smoke.direction = Vector3.UP if v < 2.0 else (car.global_basis.inverse() * (Vector3(car.vel.x, 0, car.vel.y) * 0.62 + Vector3.UP * (1.4 + v * 0.16))).normalized() # die Luft trägt ihn über die Scheibe
-		var fast := 1.0 if v < 2.0 else (Vector3(car.vel.x, 0, car.vel.y) * 0.62 + Vector3.UP * (1.4 + v * 0.16)).length(); _smoke.initial_velocity_min = fast * 0.95; _smoke.initial_velocity_max = fast * 1.05; _smoke.emitting = much > 0.02 and not car.dead; _mat.set_shader_parameter("to_car", Projection(car.global_transform.affine_inverse()))
+		var much := clampf(rauch * (0.45 + 0.35 * load_ + 0.5 * clampf((wasser - 100.0) / 15.0, 0.0, 1.0)), 0.0, 1.0); var c := Color(0.95, 0.95, 0.97).lerp(Color(0.36, 0.36, 0.39), 0.75 * z.krank)
+		_smoke.color = Color(c, 0.22 + 0.70 * much * lerpf(1.0, 0.55, clampf(v / 60.0, 0.0, 1.0))); _smoke.direction = Vector3.UP if v < 2.0 else (car.global_basis.inverse() * (Vector3(car.vel.x, 0, car.vel.y) * 0.62 + Vector3.UP * (1.1 + v * 0.12))).normalized() # die Luft trägt ihn über die Scheibe
+		var fast := 1.0 if v < 2.0 else (Vector3(car.vel.x, 0, car.vel.y) * 0.62 + Vector3.UP * (1.1 + v * 0.12)).length(); _smoke.initial_velocity_min = fast * 0.95; _smoke.initial_velocity_max = fast * 1.05; _smoke.emitting = much > 0.02 and not car.dead; _mat.set_shader_parameter("to_car", Projection(car.global_transform.affine_inverse()))
 	if not Wagen.teile.get("lack", true): # alte Elektrik: Anzeige setzt ab und zu aus, die Warnlampe flackert
 		_dark -= delta; if _dark < -randf_range(4.0, 40.0): _dark = randf_range(0.05, 0.35)
 		flimmern = _dark > 0.0 and fmod(_t * 23.0, 1.0) < 0.6
