@@ -3,7 +3,7 @@ class_name Rival extends Vehicle
 
 const LANES: Array[float] = [-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0]
 const TICK := 1.0 / 15.0
-static var A: Dictionary = Prefs.data(Wagen.D.fahrer).abstand ## Abstände zu dir
+static var A := {} ## Abstände zu dir
 var who := {"name": "", "gerade": 1.0, "kurve": 1.0, "bremsen": 1.0, "linie": 0.0, "aggressiv": 0.5, "verteidigung": 0.5, "fehler": 0.0, "reaktion": 0.2}
 var rng := RandomNumberGenerator.new()
 var offset := 0.0 ## Versatz zur Ideallinie, dem das Auto gerade folgt

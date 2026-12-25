@@ -11,7 +11,7 @@ func _initialize() -> void: _run.call_deferred()
 
 func _run() -> void:
 	var w := int(_arg("breit", "960")); DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/arme")); root.borderless = true; root.size = Vector2i(w, w * 9 / 16)
-	var car := Car.new(); car.model = _arg("modell", "car"); car.track = Track.new(TrackInfo.find("monte_velora")); car.night = true; root.add_child(car); car.set_process(false); car.show_helmet(false)
+	var car := Car.new(); car._body = _arg("modell", "car"); car.track = Track.new(TrackInfo.find("monte_velora")); car.night = true; root.add_child(car); car.set_process(false); car.show_helmet(false)
 	for m in car.skin.mats: m.set_shader_parameter("frame", Basis.IDENTITY); m.set_shader_parameter("along", Vector4(3.0, 0.0, 11.0, 15.0))
 	var cam := Camera3D.new(); root.add_child(cam); cam.near = 0.03; cam.make_current(); var env := Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color(0.25, 0.27, 0.32); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color.WHITE; env.ambient_light_energy = 0.6; env.tonemap_mode = Environment.TONE_MAPPER_ACES; cam.environment = env
 	for p: Vector3 in [Vector3(-2, 4, 1), Vector3(2.5, 3, -2)]: var l := OmniLight3D.new(); l.position = p; l.omni_range = 12.0; l.light_energy = 6.0; l.shadow_enabled = true; root.add_child(l)

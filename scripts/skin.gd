@@ -117,7 +117,7 @@ static func join(parts: Array) -> Array:
 
 ## Bremslicht
 func brake(on: bool) -> void:
-	tail.emission_energy_multiplier = 26.0 if on else 7.0
+	tail.emission_energy_multiplier = (3.0 if on else 0.9) if quest else 26.0 if on else 7.0 # auf der Quest gibt es kein Überstrahlen, zu viel wird dort weiß
 	if quest: named.paint.set_shader_parameter("brake", float(on))
 
 

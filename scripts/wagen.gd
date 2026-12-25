@@ -59,6 +59,8 @@ static func ruesten(body: Node3D, gegner := false) -> void:
 	var weg: Array = D.get("nur_innen", []).duplicate() if gegner else ["glas_dunkel"]
 	for p: Dictionary in D.get("umbau", []): weg.append_array(p.versteckt if gegner or teile[p.id] else p.zeigt)
 	for n: String in weg: var x := body.find_child(n); if x: x.get_parent().remove_child(x); x.free()
+	if D.has("schattendach") and not gegner and not CarSkin.quest: # unsichtbarer Klotz im Dach: das dünne Blech lässt sonst Sonnensprenkel auf den Käfig durch
+		var q := MeshInstance3D.new(); var m := BoxMesh.new(); m.size = v3(D.schattendach[1]); q.mesh = m; q.position = v3(D.schattendach[0]); q.name = "schattendach"; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; q.layers = World.CARS; body.add_child(q)
 
 
 ## Lage einer Startnummer: Fläche und Blickrichtung

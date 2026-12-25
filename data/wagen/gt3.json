@@ -8,7 +8,7 @@
  "nur_innen": ["scheibe", "scheiben_rest", "banner", "warnleuchte", "wischer"],
  "innenraum": [[-0.72, 0.16, -0.62], [1.44, 0.98, 1.70]],
  "helm": [-0.36, 1.01, 0.46],
- "innenlicht": 0.10,
+ "innenlicht": 0.10, "schattendach": [[0, 1.145, 0.38], [1.16, 0.07, 0.98]],
  "rauch_ort": [0, 0.90, -1.25],
  "wischer": {"ruhe": [1, 0, 0], "innen": 0.05, "aussen": 0.50, "winkel": 2.3},
  "ruecklichter": [[-0.62, 0.74, 2.28], [0.62, 0.74, 2.28], [0, 0.22, 2.36]],
