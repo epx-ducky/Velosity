@@ -6,6 +6,7 @@ const SCENES := {"kart": "res://scenes/story.tscn", "szene": "res://scenes/story
 const TITLES := {1: "Spatz", 2: "Die Gurke", 3: "Zwei Klopfer", 4: "Ein Platz", 5: "Ganz oben", 6: "Windschatten"}
 static var now := {} ## laufender Teil, {} = keine Story
 static var _parts: Array = []
+static var _read := false ## --teil gilt nur beim Start, nicht nach dem Ende der Story
 
 
 static func parts() -> Array:
@@ -20,6 +21,8 @@ static func part(id: String) -> Dictionary:
 
 ## Teil aus der Kommandozeile übernehmen, für Tests und zum Anschauen
 static func from_args() -> void:
+	if _read: return
+	_read = true
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--teil=") and now.is_empty(): now = part(a.get_slice("=", 1)); _fit()
 
 

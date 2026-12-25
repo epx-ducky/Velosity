@@ -36,8 +36,8 @@ func _ready() -> void:
 		var u: Environment = get_viewport().get_camera_3d().get_world_3d().environment; if u: u.ssao_enabled = false; u.ssil_enabled = false; u.ssr_enabled = false; u.glow_enabled = false
 		get_viewport().msaa_3d = Viewport.MSAA_DISABLED; for m: MultiMeshInstance3D in main.scene.find_children("*", "MultiMeshInstance3D", true, false): m.multimesh.visible_instance_count = mini(30, m.multimesh.instance_count)
 	DirAccess.make_dir_recursive_absolute(ordner)
-	for c in main.scene.finished.get_connections(): main.scene.finished.disconnect(c.callable)
-	main.scene.finished.connect(func(r: Dictionary) -> void: fertig = true; print("PASS %s nach %.0f s, %d Sätze, Ergebnis %s" % [StoryBook.now.id, t, main.talk.said.size(), r]); print("Sätze: ", " ".join(main.talk.said)); get_tree().quit())
+	if not "--test=kette" in OS.get_cmdline_user_args(): for c in main.scene.finished.get_connections(): main.scene.finished.disconnect(c.callable)
+	main.scene.finished.connect(func(r: Dictionary) -> void: fertig = true; print("PASS %s nach %.0f s, %d Sätze, Ergebnis %s" % [main.scene.get_script().resource_path.get_file().get_basename(), t, main.talk.said.size(), r]); print("Sätze: ", " ".join(main.talk.said)); if not "--test=kette" in OS.get_cmdline_user_args(): get_tree().quit())
 
 
 func _process(delta: float) -> void:

@@ -22,6 +22,7 @@ var _steer: Node3D
 var _rest: Transform3D
 var _wheels: Array[Node3D] = []
 var _turn := 0.0
+var _stand := 0.0 ## so lange will ein Fahrer schon los und kommt nicht weg
 var _sway := 0.0
 var _load: AudioStreamPlayer3D
 var _idle: AudioStreamPlayer3D
@@ -106,7 +107,9 @@ func _follow(want: float) -> void:
 
 
 func step(dt: float) -> void:
-	if bot and not held: think(dt)
+	if bot and not held:
+		think(dt); _stand = _stand + dt if go and throttle > 0.3 and vel.length() < 0.6 else 0.0
+		if _stand > 2.5: _stand = 0.0; place(s, clampf(x, -1.5, 1.5), 1.5) # hängt am Reifenstapel: schiebt sich zurück auf die Strecke
 	super(dt)
 
 
@@ -122,7 +125,7 @@ func _pose(delta: float) -> void:
 	var v := vel.length(); var rough: float = [0.35, 1.0, 1.5, 2.2, 0.4][ground] * minf(v / 14.0, 1.0); _shake = move_toward(_shake, 0.0, delta * 3.0)
 	for i in 3: buzz[i] = (sin(_t * (67.0 + 11.0 * i)) * 0.6 + sin(_t * (103.0 - 19.0 * i) + i) * 0.4) * (rough + 0.10) + randf_range(-1, 1) * _shake * 2.0
 	_body.position = Vector3(0, buzz.y * 0.0022, 0); _body.rotation = Vector3(buzz.z * 0.0018, 0, buzz.x * 0.0022)
-	_turn = lerpf(_turn, steer * lerpf(1.0, 0.45, minf(v / 25.0, 1.0)), 1.0 - exp(-delta * 14.0)); _steer.transform = _rest * Transform3D(Basis(Vector3.BACK if _rest.basis.z.z > 0.0 else Vector3.FORWARD, -_turn * LOCK), Vector3.ZERO)
+	_turn = lerpf(_turn, steer * lerpf(1.0, 0.45, minf(v / 25.0, 1.0)), 1.0 - exp(-delta * 14.0)); _steer.transform = _rest * Transform3D(Basis(Vector3.UP, -_turn * LOCK), Vector3.ZERO)
 	for i in 4: _wheels[i].basis = Basis(Vector3.UP, -_turn * 0.42 if i < 2 else 0.0) * Basis(Vector3.RIGHT, -_spin * 0.36 / (0.13 if i < 2 else 0.14))
 	_sway = lerpf(_sway, clampf(yaw_rate * v / 15.0, -1.0, 1.0), 1.0 - exp(-delta * 7.0))
 	if is_inside_tree(): person.show_pose(Person.seated(person.man.transform.affine_inverse() * _steer.transform.orthonormalized(), throttle, brake, _sway))
