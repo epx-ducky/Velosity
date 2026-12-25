@@ -41,6 +41,9 @@ var night := false
 var _body: Node3D
 var _steer: Node3D
 var _steer_rest: Basis
+var held_at := INF ## Winkel des Lenkrads in den Händen des Spielers, INF = folgt der Lenkung
+var free: Array[Transform3D] = [] ## Brille: Lage der Hände, die gerade nicht am Lenkrad sind
+var away := [0.0, 0.0]
 var _wheel := DriverArms.Wheel.new() ## sichtbarer Lenkwinkel, das Fahrmodell nimmt weiter steer
 var _wheels: Array[Node3D] = []
 var sound := CarSound.new()
@@ -144,8 +147,10 @@ func _pose(delta: float) -> void:
 	rush = lerpf(rush, minf(v / 95.0, 1.1) ** 1.7 * float(SHAKE[Prefs.get_("ruetteln")]), 1.0 - exp(-delta * 8.0)) if v > 0.5 else move_toward(rush, 0.0, delta * 4.0); _buzz_t = fposmod(_buzz_t + delta, 1000.0)
 	for i in 3: buzz[i] = (sin(_buzz_t * (61.0 + 13.0 * i)) * 0.5 + sin(_buzz_t * (97.0 - 17.0 * i) + i) * 0.3 + sin(_buzz_t * (23.0 + 8.0 * i) + 2.0 * i) * 0.4) * rush * (1.0 + rough)
 	jolt += buzz.y * 0.0035; _body.position = Vector3(buzz.x * 0.0015, jolt, 0); _body.rotation = Vector3(buzz.z * 0.0022, 0, buzz.x * 0.0030) # das Cockpit zittert, Kopf und Horizont in der Brille bleiben ruhig
-	_wheel.follow(DriverArms.angle(steer, v), delta); _steer.basis = _steer_rest * Basis(Vector3.BACK, -_wheel.at)
-	CarSkin.arms(_body, _steer, _pull); skin.update(track, s, x, vel.length())
+	if held_at == INF: _wheel.follow(DriverArms.angle(steer, v), delta)
+	else: _wheel.at = held_at; _wheel._v = 0.0
+	_steer.basis = _steer_rest * Basis(Vector3.BACK, -_wheel.at)
+	CarSkin.arms(_body, _steer, _pull, free, away); skin.update(track, s, x, vel.length())
 	for i in 4: _wheels[i].basis = Basis(Vector3.UP, -_wheel.at / DriverArms.LOCK * 0.22 if i < 2 else 0.0) * Basis(Vector3.RIGHT, -_spin)
 
 

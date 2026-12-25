@@ -2,6 +2,7 @@ class_name DriverArms extends RefCounted
 ## Arme des Fahrers: Die Hände sitzen fest an den Griffen, Ellbogen und Schulter folgen mit festen Längen.
 
 const REACH := 0.545 ## ab diesem Abstand kommt die Schulter mit nach vorn
+const GRIP := Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0)) ## Griffpose des Controllers, wenn die Faust das Lenkrad hält
 const LOCK := deg_to_rad(55.0) ## voller Einschlag in langsamen Kurven
 const FAST := deg_to_rad(24.0) ## voller Einschlag bei hohem Tempo
 const PULL := 0.24 ## Zeigefinger an der Schaltwippe, Bogenmaß
@@ -46,9 +47,11 @@ static func _frame(along: Vector3, other: Vector3, second := false) -> Basis:
 
 
 ## Haltung zur Lage des Lenkrads. pull: gezogene Schaltwippen links, rechts (0 bis 1)
-func pose(steer: Node3D, pull := [0.0, 0.0]) -> void:
-	var turn := steer.transform * _steer_rest.affine_inverse()
+## free: Lage der losgelassenen Hände, away: 0 am Lenkrad bis 1 ganz frei
+func pose(steer: Node3D, pull := [0.0, 0.0], free: Array[Transform3D] = [], away := [0.0, 0.0]) -> void:
+	var held := steer.transform * _steer_rest.affine_inverse()
 	for i in 2:
+		var turn := held if free.is_empty() or away[i] <= 0.0 else held.interpolate_with(free[i], away[i])
 		var d := _sides[i]; var w: Vector3 = turn * d.w; var a: Vector3 = d.a; var to := w - a
 		var far := to.length() - REACH; a += to.normalized() * (far + sqrt(far * far + 0.0004)) * 0.5 # weich, damit der Arm nie ganz durchgestreckt ist
 		to = w - a; var l := minf(to.length(), (d.l1 + d.l2) * 0.998); var dir := to.normalized(); var along: float = (l * l + d.l1 * d.l1 - d.l2 * d.l2) / (2.0 * l)
@@ -58,6 +61,15 @@ func pose(steer: Node3D, pull := [0.0, 0.0]) -> void:
 		var q := (fb.inverse() * turn.basis).get_rotation_quaternion(); var roll := 2.0 * atan2(Vector3(q.x, q.y, q.z).dot(d.axis), q.w) # Drehung der Hand um den Unterarm, verteilt über seine Länge
 		var tb := fb * Basis(d.axis as Vector3, wrapf(roll, -PI, PI) * 0.55); _put(d, "twist", Transform3D(tb, w - tb * d.w)); _put(d, "hand", turn)
 		var f: Transform3D = d.finger_rest; var up := _steer_rest.basis.y; _put(d, "finger", turn * Transform3D(Basis(), f.origin) * Transform3D(Basis(up, -d.side * PULL * pull[i]), Vector3.ZERO) * Transform3D(Basis(), -f.origin))
+
+
+## Faust in Ruhe am Lenkrad: Mitte zwischen Handgelenk und Fingerwurzel
+func palm(i: int) -> Vector3: return (_sides[i].hand_rest.origin + _sides[i].finger_rest.origin) * 0.5
+
+
+## Lage einer freien Hand zum Controller at (Griffpose, im Auto gemessen)
+func freed(i: int, at: Transform3D) -> Transform3D:
+	var b := at.basis.orthonormalized() * (_steer_rest.basis * GRIP).inverse(); return Transform3D(b, at.origin - b * palm(i))
 
 
 func _put(d: Dictionary, n: String, move: Transform3D) -> void: _skel.set_bone_global_pose(d[n], move * (d[n + "_rest"] as Transform3D))

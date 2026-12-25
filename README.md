@@ -53,8 +53,8 @@ sh tools/run.sh --xr-mode off --rendering-method gl_compatibility -- --quest
 | | Quest Touch | Tastatur | Gamepad |
 |---|---|---|---|
 | Gas / Bremse | rechter / linker Trigger | W / S oder Pfeile | RT / LT |
-| Lenken | Thumbstick, links oder rechts | A / D oder Pfeile | linker Stick |
-| Hochschalten / Runterschalten | Griff rechts / links | E / Q | RB / LB |
+| Lenken | mit beiden Händen das Lenkrad im Auto greifen und drehen (Einstellungen: auch frei in der Luft oder mit dem Stick) | A / D oder Pfeile | linker Stick |
+| Hochschalten / Runterschalten | rechten / linken Stick antippen, umstellbar auf die Griffe | E / Q | RB / LB |
 | Heckflügel auf / zu (DRS) | A kurz, änderbar | Leertaste | Y |
 | Rückwärts | im Stand im 1. Gang runterschalten | Q | LB |
 | Zurück auf die Strecke (Runde ungültig) | B | R | X |

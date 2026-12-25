@@ -118,5 +118,5 @@ func wounds(c: Vehicle, wheels: Array[Node3D]) -> void:
 
 
 ## Arme des Fahrers zur Lage des Lenkrads stellen. pull: gezogene Schaltwippen links, rechts
-static func arms(body: Node3D, steer: Node3D, pull := [0.0, 0.0]) -> void:
-	(body.get_meta("arms") as DriverArms).pose(steer, pull)
+static func arms(body: Node3D, steer: Node3D, pull := [0.0, 0.0], free: Array[Transform3D] = [], away := [0.0, 0.0]) -> void:
+	(body.get_meta("arms") as DriverArms).pose(steer, pull, free, away)

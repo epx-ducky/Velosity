@@ -8,8 +8,13 @@ const BOARD := Vector2i(1200, 330) ## Rennanzeige über dem Halo
 const SEAT_PANEL := [Vector3(0, 0.03, -1.70), 1.95] ## Mitte vom Auge aus und Breite in Metern, im Cockpit
 const ROOM_PANEL := [Vector3(-0.52, 0.12, -2.05), 2.0] ## links vor dem Betrachter, rechts daneben steht das Auto
 const LAYER := 100 ## Zeichenreihenfolge über Cockpit und Strecke
-const HELP := [["Rechter Trigger", "Gas"], ["Linker Trigger", "Bremse"], ["Stick links oder rechts", "Lenken, andere Arten unter Pause"], ["Rechter Griff (Mittelfinger)", "Hochschalten, am Ende von Gelb"], ["Linker Griff (Mittelfinger)", "Runterschalten, im Stand rückwärts"], ["A", "Halten: Tempo 80 für die Box"], ["B", "Halten: zurück auf die Strecke"], ["X", "Reifen für den Stopp wählen"], ["Y", "Pause"]]
+const HELP := [["Rechter Trigger", "Gas"], ["Linker Trigger", "Bremse"], ["Stick links oder rechts", "Lenken, andere Arten unter Pause"], ["Rechter Griff", "Hochschalten, am Ende von Gelb"], ["Linker Griff", "Runterschalten, im Stand rückwärts"], ["A", "Halten: Tempo 80 für die Box"], ["B", "Halten: zurück auf die Strecke"], ["X", "Reifen für den Stopp wählen"], ["Y", "Pause"]]
 const DRS := {"a": ["ax_button", 1, "A kurz"], "b": ["by_button", 1, "B kurz"], "x": ["ax_button", 0, "X"], "rechts": ["primary_click", 1, "Rechter Stick"], "links": ["primary_click", 0, "Linker Stick"]} ## wählbarer Knopf für den Heckflügel
+const SHIFT := {"stick": "Sticks antippen", "griff": "Griffe drücken"} ## Einstellung Schalten, solange man am Lenkrad dreht
+const NEAR := 0.17 ## so nah am Griff fasst eine Hand das Lenkrad, mit gedrücktem Griff ab NEAR_GRIP
+const NEAR_GRIP := 0.28
+const LOOSE := 0.30 ## erst so weit weg lässt sie los
+const CLOSER := Vector3(0, -0.02, 0.10) ## das Lenkrad sitzt in der Brille näher am Fahrer, sonst muss man die Arme strecken
 const BUZZ := {"aus": 0.0, "normal": 1.0, "stark": 1.6} ## Einstellung Vibration
 
 static var fake := "--brille" in OS.get_cmdline_user_args()
@@ -19,6 +24,12 @@ var xr: OpenXRInterface
 var origin := XROrigin3D.new()
 var head: Camera3D
 var hands: Array[XRController3D] = []
+var fists: Array[XRController3D] = [] ## dieselben Controller, gemessen in der Faust statt beim Zeigen
+var held := [false, false] ## Hand am Lenkrad
+var _seat := Vector3.ZERO ## rückt den Kopf beim Losfahren genau auf den Sitz
+var _lost := [0.0, 0.0]
+var _plane: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
+var _empty := 0.0 ## Sekunden ohne Hand am Lenkrad
 var screen := SubViewport.new() ## Menü
 var board := SubViewport.new() ## Rennanzeige
 var said := {} ## im Test vorgetäuschte Eingaben: "l_trigger", "r_primary" und so weiter
@@ -55,9 +66,15 @@ static func drs_names() -> Dictionary:
 	return out
 
 
+static func turning() -> bool: return Prefs.get_("vr_lenkung") in ["lenkrad", "haende"]
+
+
 ## Belegung zum Anzeigen, mit dem gewählten Knopf für den Heckflügel
 static func help() -> Array:
 	var way: String = Prefs.get_("vr_drs"); var out := HELP.duplicate(true); out.push_front([DRS[way][2] + (" drücken" if way in ["rechts", "links"] else ""), "Heckflügel (DRS) auf und zu, nur auf Geraden"])
+	if turning():
+		out[3] = ["Beide Hände ans Lenkrad", "Greifen und drehen, 75 Grad sind voller Einschlag"] if Prefs.get_("vr_lenkung") == "lenkrad" else ["Beide Hände", "Wie ein Lenkrad drehen, egal wo du sie hältst"]
+		if Prefs.get_("vr_schalten") == "stick": out[4][0] = "Rechten Stick antippen"; out[5][0] = "Linken Stick antippen"
 	for r: Array in out: if r[0] == "X" and way == "x" and out.find(r) > 0: r[0] = "Linker Stick drücken"
 	return out
 
@@ -67,6 +84,7 @@ func start(m: Node3D, x: OpenXRInterface) -> void:
 	head = Camera3D.new() if fake else XRCamera3D.new(); head.near = 0.05; head.far = 9000.0; origin.add_child(head); head.current = true
 	for h: String in ["left_hand", "right_hand"]:
 		var c := XRController3D.new(); c.tracker = h; origin.add_child(c); hands.append(c); c.button_pressed.connect(press.bind(hands.size() - 1))
+		var f := XRController3D.new(); f.tracker = h; f.pose = "grip_pose"; origin.add_child(f); fists.append(f)
 	_view(screen, PANEL, _panel); _view(board, BOARD, _sign); (_sign.mesh as QuadMesh).size = Vector2(BOARD) * 0.00118
 	var line := BoxMesh.new(); line.size = Vector3(0.004, 0.004, 1.0); _beam.mesh = line; _beam.material_override = _flat(Color(1, 1, 1, 0.35), 2)
 	var ball := SphereMesh.new(); ball.radius = 0.011; ball.height = 0.022; ball.radial_segments = 12; ball.rings = 6; _dot.mesh = ball; _dot.material_override = _flat(Look.ACCENT, 3); add_child(_beam); add_child(_dot)
@@ -100,6 +118,8 @@ func _view(vp: SubViewport, px: Vector2i, on: MeshInstance3D) -> void:
 
 ## Menü, Rennanzeige und Tafeln der Fahrt übernehmen
 func adopt(status: Label, note: Label, lamps: Control) -> void:
+	main.car._steer.position += CLOSER; main.car.free = [Transform3D(), Transform3D()] as Array[Transform3D]
+	if fake: hold(0.0)
 	main.car.flap_ready.connect(click.bind(true)); main.car.flapped.connect(func(_open: bool) -> void: click(true)); main.car.ahead = ride; main.car.gears.shifted.connect(click); var menu: Menu = main.menu; menu.vr = self; menu.stage = _stage; screen.add_child(menu)
 	for c: Control in [status, note, lamps]: c.reparent(board, false)
 	status.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); status.offset_top = 6; status.offset_bottom = 90; status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; status.add_theme_font_size_override("font_size", 34)
@@ -126,14 +146,37 @@ func down(b: String, hand: int) -> bool: return value(b, hand) > 0.5 if fake els
 ## Vor jedem Rechenschritt des Autos: lenken, Gas, Bremse, schalten. Gibt die Dauer des Bildes zurück.
 func ride(delta: float) -> float:
 	delta = even(delta); var car: Car = main.car
-	if car.autopilot or main.menu.visible: drive.clear(); return delta
-	var v := car.vel.length(); var way: String = Prefs.get_("vr_lenken")
-	if way == "haende": drive.hands(hands[0].position, hands[1].position, fake or hands[0].get_has_tracking_data() and hands[1].get_has_tracking_data(), v, delta)
-	else: drive.stick(stick(1).x if absf(stick(1).x) > absf(stick(0).x) else stick(0).x, v, way, delta)
+	if car.autopilot or main.menu.visible: drive.clear(); car.held_at = INF; car.away = [0.0, 0.0]; held = [false, false]; return delta
+	var v := car.vel.length(); var way: String = Prefs.get_("vr_lenkung")
+	if turning(): _grab(way == "haende", v, delta)
+	else:
+		car.held_at = INF; car.away = [0.0, 0.0]; drive.stick(stick(1).x if absf(stick(1).x) > absf(stick(0).x) else stick(0).x, v, way, delta)
 	drive.pedals(maxf(value("trigger", 1), Input.get_action_strength("gas")), maxf(value("trigger", 0), Input.get_action_strength("brake")), delta)
 	var key := Input.get_axis("left", "right"); car.steer = move_toward(car.steer, key, delta * 3.2) if key else drive.steer; car.throttle = drive.gas; car.brake = drive.brake
 	for h in 2: _grip(h, v, delta)
 	return delta
+
+
+## Ohne Headset vorgetäuscht: Hände (1 links, 2 rechts, 3 beide) am um a gedrehten Lenkrad, off daneben
+func hold(a: float, which := 3, off := Vector3.ZERO) -> void:
+	var car: Car = main.car; var hub := Transform3D(car._steer_rest, car._steer.position); var arms: DriverArms = car._body.get_meta("arms")
+	for i in 2: if which >> i & 1: fists[i].transform = Transform3D(Basis(), -EYE - _seat + off) * hub * Transform3D(Basis(Vector3.BACK, -a), Vector3.ZERO) * hub.affine_inverse() * Transform3D(car._steer_rest * DriverArms.GRIP, arms.palm(i) + CLOSER)
+
+
+## Lenkrad greifen und drehen. everywhere: die Hände zählen, wo immer sie sind.
+func _grab(everywhere: bool, v: float, delta: float) -> void:
+	var car: Car = main.car; var arms: DriverArms = car._body.get_meta("arms"); var hub := Transform3D(car._steer_rest, car._steer.position); var now := hub * Transform3D(Basis(Vector3.BACK, -drive.angle), Vector3.ZERO); var flat: Array[Vector2] = []; var mode := 0
+	for i in 2:
+		var at := Transform3D(fists[i].basis, EYE + _seat + fists[i].position); var rim := now * (hub.affine_inverse() * (arms.palm(i) + CLOSER)); var far := at.origin.distance_to(rim); var was: bool = held[i]
+		_lost[i] = 0.0 if fake or fists[i].get_has_tracking_data() else _lost[i] + delta
+		if _lost[i] > 0.0: held[i] = was and _lost[i] < 0.8 # kurz verdeckt: festhalten
+		else: held[i] = everywhere or far < (LOOSE if was else NEAR_GRIP if value("grip", i) > 0.5 else NEAR); car.free[i] = arms.freed(i, at)
+		if held[i] and not was: _touch(i, 0.6)
+		car.away[i] = move_toward(car.away[i], float(not held[i]), delta * 9.0); mode |= int(held[i]) << i
+		var p := hub.affine_inverse() * at.origin; flat.append(Vector2(p.x, p.y) if _lost[i] == 0.0 else _plane[i])
+	_plane = flat; drive.wheel(flat[0], flat[1], mode, v, delta); car.held_at = drive.angle
+	_empty = 0.0 if mode else _empty + delta
+	if _empty > 2.0 and car.note_t <= 0.0: main._tell("Greif mit beiden Händen ans Lenkrad", false, 1.5)
 
 
 ## Bilddauer auf ganze Bilder der Brille runden: Messfehler von einer Tausendstelsekunde wären bei 300 km/h ein Ruckeln von 8 cm
@@ -146,7 +189,10 @@ func even(delta: float) -> float:
 ## Griff als Schaltwippe: erst deutliches Drücken zählt, danach muss er losgelassen werden. Wird gerade noch geschaltet oder ist
 ## der Motor zum Runterschalten kurz zu schnell, wartet der Wunsch einen Moment, statt verloren zu gehen.
 func _grip(h: int, v: float, delta: float) -> void:
-	var g := value("grip", h); var car: Car = main.car; var gears := car.gears
+	var flick: bool = turning() and Prefs.get_("vr_schalten") == "stick"; var g := value("grip", h)
+	if flick: g = stick(h).length()
+	if flick and down("primary_click", h): g = 0.5; _wish[h] = 0.0 # der Druck auf den Stick ist kein Antippen
+	var car: Car = main.car; var gears := car.gears
 	if g > 0.6 and not _held_grip[h]: _held_grip[h] = true; _wish[h] = 0.35
 	elif g < 0.35: _held_grip[h] = false
 	if _wish[h] <= 0.0: return
@@ -156,7 +202,8 @@ func _grip(h: int, v: float, delta: float) -> void:
 
 
 ## Spürbarer Klick in der Hand, die geschaltet hat
-func click(up: bool) -> void: hands[int(up)].trigger_haptic_pulse("haptic", 0.0, minf(0.85 * float(BUZZ[Prefs.get_("vibration")]), 1.0), 0.05, 0.0); _pulse = 0.06
+func click(up: bool) -> void: _touch(int(up), 0.85)
+func _touch(h: int, hard: float) -> void: hands[h].trigger_haptic_pulse("haptic", 0.0, minf(hard * float(BUZZ[Prefs.get_("vibration")]), 1.0), 0.05, 0.0); _pulse = 0.06
 
 
 ## A und B liegen neben dem Stick. Bei Tempo müssen sie gehalten werden, sonst kostet ein Versehen das Rennen
@@ -187,7 +234,7 @@ func _rumble(delta: float, open: bool) -> void:
 	for h in hands: h.trigger_haptic_pulse("haptic", 0.0, buzz, 0.08, 0.0)
 
 
-func recenter() -> void: XRServer.center_on_hmd(XRServer.RESET_BUT_KEEP_TILT, false)
+func recenter() -> void: _seat = Vector3.ZERO; XRServer.center_on_hmd(XRServer.RESET_BUT_KEEP_TILT, false)
 
 
 func press(b: String, hand: int) -> void:
@@ -272,9 +319,10 @@ func _place(menu: Menu) -> void:
 		var i := menu.driver; var who: Node3D = main.rivals[i] if i >= 0 and i < main.rivals.size() else main.car; spot = "strecke%d" % i; p = ROOM_PANEL; at = _beside(who.global_position, who.global_basis, 0.66, 5.8)
 	if spot != _spot:
 		if _spot != "": _fade = 1.25
+		if spot == "sitz": _seat = -head.position
 		_spot = spot; head.environment = menu.garage.room.cam.environment if menu.garage.open else null
-	elif origin.global_position.distance_to(at.origin) > 14.0: _fade = maxf(_fade, 1.15) # Neustart oder zurück auf die Strecke: kurz schwarz statt Sprung
-	origin.global_transform = at
+	elif (origin.global_position).distance_to(at.origin) > 14.0: _fade = maxf(_fade, 1.15) # Neustart oder zurück auf die Strecke: kurz schwarz statt Sprung
+	origin.global_transform = at if spot != "sitz" else at.translated_local(_seat)
 	if spot == "sitz" and not menu.visible: origin.global_position += main.car.global_basis * (main.car.buzz * Vector3(0.0010, 0.0022, 0.0)) # nur wenige Millimeter verschieben, nie drehen: sonst wird einem übel
 	_panel.global_transform = at * Transform3D(Basis(Vector3.UP, atan2(-p[0].x, -p[0].z) if p == ROOM_PANEL else 0.0), p[0]); (_panel.mesh as QuadMesh).size = Vector2(p[1], p[1] * PANEL.y / PANEL.x)
 	_sign.global_transform = at * Transform3D(Basis(Vector3.RIGHT, 0.29), Vector3(0, 0.50, -1.60))

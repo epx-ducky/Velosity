@@ -255,7 +255,7 @@ func settings() -> void:
 
 
 ## Brille: wie gelenkt wird
-func _steering() -> void: _pick("Lenken", "Mit den Händen: beide Controller wie ein Lenkrad halten und drehen", VrDrive.WAYS, Prefs.get_("vr_lenken"), func(k: String) -> void: Prefs.put("vr_lenken", k))
+func _steering() -> void: _pick("Lenken", "Lenkrad greifen: Hände ans Lenkrad im Auto und drehen. Frei: drehen, wo du die Hände hältst", VrDrive.WAYS, Prefs.get_("vr_lenkung"), func(k: String) -> void: Prefs.put("vr_lenkung", k))
 
 
 func pause() -> void:
@@ -273,9 +273,10 @@ func pause() -> void:
 func controls(back: Callable, go := Callable()) -> void:
 	_open("Steuerung", "So fährst du mit den Controllern", back, 224.0); _go("Losfahren" if go else "Zurück", "Diese Seite findest du auch unter Einstellungen", go if go else back, true).grab_focus(); var p := Control.new()
 	_pick("Knopf für DRS", "Womit der Heckflügel auf- und zugeht. Bei X wechselst du die Reifen mit dem linken Stick", Vr.drs_names(), Prefs.get_("vr_drs"), func(k: String) -> void: Prefs.put("vr_drs", k); p.queue_redraw())
-	p.position = Vector2(96, 382); _side.add_child(p); p.draw.connect(func() -> void:
+	if Vr.turning(): _pick("Schalten", "Während beide Hände am Lenkrad sind: Stick kurz antippen oder den Griff drücken", Vr.SHIFT, Prefs.get_("vr_schalten"), func(k: String) -> void: Prefs.put("vr_schalten", k); p.queue_redraw())
+	p.position = Vector2(96, 448 if Vr.turning() else 382); _side.add_child(p); p.draw.connect(func() -> void:
 		var rows := Vr.help()
-		for i in rows.size(): var y := i * 40.0; Look.slab(p, Rect2(0, y, 1180, 36), Color(Look.INK, 0.78)); Look.write(p, Look.semi, rows[i][0], Rect2(34, y, 470, 36), 26, Look.ACCENT); Look.write(p, Look.text, rows[i][1], Rect2(520, y, 640, 36), 25, Color.WHITE))
+		for i in rows.size(): var y := i * (33.0 if Vr.turning() else 40.0); Look.slab(p, Rect2(0, y, 1180, 31 if Vr.turning() else 36), Color(Look.INK, 0.78)); Look.write(p, Look.semi, rows[i][0], Rect2(34, y, 470, 31 if Vr.turning() else 36), 25, Look.ACCENT); Look.write(p, Look.text, rows[i][1], Rect2(520, y, 640, 31 if Vr.turning() else 36), 24, Color.WHITE))
 
 
 ## Totalschaden: Rennen vorbei. how: "feuer" nach dem Feuerball, "tod" nach dem Frontalaufprall mit Höchsttempo
