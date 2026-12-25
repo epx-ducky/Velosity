@@ -107,6 +107,8 @@ static func pose(n: String) -> PackedVector3Array:
 			p = pose("sitz"); p[CHEST] = Vector3(0, 0.74, -0.70); for i in 2: var s := -1.0 if i == 0 else 1.0; p[HAND_L + i] = Vector3(0.09 * s, 0.93, -0.60); p[FING_L + i] = Vector3(-0.25 * s, 1, 0.15); p[PALM_L + i] = Vector3(-0.3 * s, 0.1, 1); p[ELB_L + i] = Vector3(0.4 * s, -1, 0)
 		"fahrer": # in einem Autositz, Hände am Lenkrad
 			p[HIP] = Vector3(0, 0.46, 0.0); p[CHEST] = Vector3(0, 1, 0.22); p[FOOT_L] = Vector3(-0.14, 0.16, -0.72); p[FOOT_R] = Vector3(0.14, 0.18, -0.76); for i in 2: var s := -1.0 if i == 0 else 1.0; p[HAND_L + i] = Vector3(0.17 * s, 0.86, -0.42); p[FING_L + i] = Vector3(-0.3 * s, 0.5, -0.8); p[PALM_L + i] = Vector3(-s, -0.2, -0.2)
+		"rennsitz": # tief im Rennwagen, Beine lang, Hände auf den Oberschenkeln. Ursprung = Wagenboden
+			p[HIP] = Vector3(0, 0.15, 0.0); p[CHEST] = Vector3(0, 1, 0.26); p[FOOT_L] = Vector3(-0.13, 0.12, -0.80); p[FOOT_R] = Vector3(0.13, 0.12, -0.76); p[HAND_L] = Vector3(-0.13, 0.36, -0.36); p[HAND_R] = Vector3(0.13, 0.36, -0.36); p[FING_L] = Vector3(0.2, -0.1, -1); p[FING_R] = Vector3(-0.2, -0.1, -1); p[PALM_L] = Vector3(0, -1, 0); p[PALM_R] = Vector3(0, -1, 0); p[ELB_L] = Vector3(-1, -0.5, 0.4); p[ELB_R] = Vector3(1, -0.5, 0.4)
 		"beifahrer": p = pose("fahrer"); p[HAND_L] = Vector3(-0.14, 0.60, -0.28); p[HAND_R] = Vector3(0.14, 0.60, -0.28); p[FING_L] = Vector3(0.3, -0.2, -1); p[FING_R] = Vector3(-0.3, -0.2, -1); p[PALM_L] = Vector3(0, -1, 0); p[PALM_R] = Vector3(0, -1, 0)
 	return p
 

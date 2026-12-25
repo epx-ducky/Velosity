@@ -74,9 +74,12 @@ func zeig(delta: float) -> void:
 	_arm()
 
 
-## Unterarm und Ärmel zeigen vom Handgelenk zu einem gedachten Ellbogen neben dem Körper
+## Arm von der Schulter bis zum Handgelenk: Ellbogen aus den beiden Längen, nach unten außen
 func _arm() -> void:
-	var k := "R" if seite else "L"; var kopf := spieler.kopf.global_transform; var fl := Basis(Vector3.UP, kopf.basis.get_euler().y); var ell := kopf.origin + fl * Vector3(0.27 if seite else -0.27, -0.52, 0.02); var inv := global_transform.affine_inverse(); var w: Vector3 = (_rest["wrist." + k] as Transform3D).origin; var e: Vector3 = (_rest["lowerarm01." + k] as Transform3D).origin
-	var alt := (e - w).normalized(); var to := (inv * ell - w).normalized(); var ax := alt.cross(to); var q := Basis.IDENTITY; if ax.length() > 0.001: q = Basis(ax.normalized(), minf(acos(clampf(alt.dot(to), -1.0, 1.0)), 1.35))
-	for n: String in ["clavicle.", "upperarm01.", "lowerarm01."]: var r: Transform3D = _rest[n + k]; _sk.set_bone_global_pose(_bones[n + k], Transform3D(q * r.basis, w + q * (r.origin - w)))
-	_sk.set_bone_global_pose(_bones["wrist." + k], _rest["wrist." + k])
+	var k := "R" if seite else "L"; var kopf := spieler.kopf.global_transform; var fl := Basis(Vector3.UP, kopf.basis.get_euler().y); var inv := global_transform.affine_inverse(); var v := 1.0 if seite else -1.0
+	var ro: Transform3D = _rest["upperarm01." + k]; var ru: Transform3D = _rest["lowerarm01." + k]; var w: Vector3 = (_rest["wrist." + k] as Transform3D).origin; var s := inv * (kopf.origin + fl * Vector3(0.18 * v, -0.24, 0.06)); var a := ro.origin.distance_to(ru.origin); var b := ru.origin.distance_to(w)
+	var d := s.distance_to(w); var zu_s := (s - w) / maxf(d, 0.001); d = clampf(d, absf(a - b) + 0.02, a + b - 0.004); s = w + zu_s * d; var pol := inv.basis * (fl * Vector3(0.55 * v, -1.0, 0.25)); pol = (pol - zu_s * pol.dot(zu_s)).normalized(); var x := (b * b - a * a + d * d) / (2.0 * d); var e := w + zu_s * x + pol * sqrt(maxf(0.0, b * b - x * x))
+	_sk.set_bone_global_pose(_bones["upperarm01." + k], Transform3D(_bogen(ru.origin - ro.origin, e - s) * ro.basis, s)); _sk.set_bone_global_pose(_bones["lowerarm01." + k], Transform3D(_bogen(w - ru.origin, w - e) * ru.basis, e)); _sk.set_bone_global_pose(_bones["wrist." + k], _rest["wrist." + k])
+
+
+static func _bogen(von: Vector3, nach: Vector3) -> Basis: return Basis(Quaternion(von.normalized(), nach.normalized()))

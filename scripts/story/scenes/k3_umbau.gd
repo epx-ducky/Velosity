@@ -25,7 +25,7 @@ var _werkzeugplatz: Taten.Platz
 
 func baue() -> void:
 	ort = Ort.new("werkstatt", ctx.quest); add_child(ort); sp.stell(Vector3(0.55, 0, -3.05), PI); sp.raum = [Rect2(-0.7, -3.7, 1.6, 1.25)]
-	elias = mensch("elias", ort.punkt("elias"), -PI * 0.62, "gebeugt"); _schau = Vector3(0, 0.8, -1.4)
+	elias = mensch("elias", Vector3(-1.12, 0, -0.62), -PI * 0.5, "gebeugt"); _schau = Vector3(0, 0.8, -1.4)
 	_raumton.stream = StoryTalk.sound("werkstatt"); if _raumton.stream: (_raumton.stream as AudioStreamOggVorbis).loop = true
 	_raumton.bus = "Effekte"; _raumton.volume_db = -20.0; add_child(_raumton); _baue_kuehler(); _baue_bremse(); _baue_lenkrad(); _baue_schluss()
 
@@ -36,7 +36,7 @@ func _baue_kuehler() -> void:
 	plaetze.append(platz("am_auto", Transform3D(Basis.IDENTITY, ort.punkt("kuehler")), ["kuehler"], 0.30)); plaetze[0].klang = "metall"; plaetze[0].hinweis = "einsetzen"
 	_ratsche_bau(Transform3D(Basis(Vector3.UP, 0.7), Vector3(1.12, 0.665, -2.98)))
 	for i in 4:
-		var p := ort.punkt("schraube%d" % i); var d := Taten.Dreh.new(); d.ratsche = true; d.quer = true; d.arm = 0.19; d.grad = -260.0; d.klick = 24.0; d.hub = -0.018; d.selbst = true; d.griffwinkel = [205.0, -25.0, 25.0, 155.0][i]
+		var p := ort.punkt("schraube%d" % i); var d := Taten.Dreh.new(); d.ratsche = true; d.quer = true; d.arm = 0.19; d.grad = -420.0; d.klick = 24.0; d.hub = -0.018; d.selbst = true; d.griffwinkel = [205.0, -25.0, 25.0, 155.0][i]
 		var s := Ort.teil("schraube"); s.position = Vector3(0, -0.036, 0); d.add_child(s); d.teil = s; var w := Node3D.new(); var r := Ort.teil("ratsche"); r.rotation.y = PI * 0.5; w.add_child(r); d.add_child(w); d.werkzeug = w; w.visible = false
 		stell_auf(d, "schraube%d" % i, lage(p - Vector3(0, 0, 0.055), Vector3.FORWARD, Vector3.DOWN), "Ratsche hin und her ziehen"); drehs.append(d); s.visible = false
 		var z := platz("ansatz%d" % i, d.global_transform, ["ratsche"], 0.20); z.klang = "metall"; z.hinweis = "Ratsche ansetzen"; plaetze.append(z); z.belegt.connect(_angesetzt.bind(i)); d.fertig.connect(_fest.bind(i))
@@ -48,8 +48,9 @@ func _ratsche_bau(wo: Transform3D) -> void: ratsche = ding("ratsche", Ort.teil("
 ## Die Ratsche sitzt auf der Schraube: Ab jetzt wird gedreht statt getragen
 func _angesetzt(_d: Taten.Ding, i: int) -> void:
 	ratsche.aktiv = false; ratsche.visible = false; drehs[i].werkzeug.visible = true; drehs[i].aktiv = true; for p in plaetze.slice(1): p.aktiv = false
-	if sp.vr: var h: Hand = sp.haende[1]; for x in sp.haende: if x.ort().distance_to(drehs[i].griff(x).origin) < h.ort().distance_to(drehs[i].griff(h).origin): h = x
-		if h.haelt == null and sp._war[h.seite]: h.nimm.call_deferred(drehs[i])
+	if not sp.vr or sp.auto: return
+	var a := sp.haende[0]; var b := sp.haende[1]; var h := a if a.ort().distance_to(drehs[i].griff(a).origin) < b.ort().distance_to(drehs[i].griff(b).origin) else b
+	if sp._war[h.seite]: h.nimm.call_deferred(drehs[i]) # wer noch zugreift, dreht gleich weiter
 
 
 func _fest(i: int) -> void:
@@ -82,14 +83,14 @@ void fragment() { float r = texture(schmutz, UV).r; float a = texture(maske, UV)
 
 
 func _baue_schluss() -> void:
-	dach.zahl = 2; dach.weite = 0.15; stell_auf(dach, "dach", Transform3D(Basis.IDENTITY, Vector3(-0.44, 1.395, 0.10)), "aufs Dach klopfen")
+	dach.zahl = 2; dach.weite = 0.15; stell_auf(dach, "dach", Transform3D(Basis.IDENTITY, Vector3(-0.44, 1.465, 0.10)), "aufs Dach klopfen")
 	var z := Ort.teil("schnur"); schnur.teil = z; schnur.add_child(z); schnur.richtung = Vector3.DOWN; schnur.weg = 0.11; schnur.zurueck = 0.5; schnur.weite = 0.18; schnur.griffpunkt = Transform3D(Basis(Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(-1, 0, 0)), Vector3.ZERO); stell_auf(schnur, "schnur", Transform3D(Basis.IDENTITY, Vector3(-0.95, 1.64, -0.50)), "ziehen")
 
 
 # ------------------------------------------------------------ Ablauf
 func spiel() -> void:
 	_raumton.play(); hell(2.5); await warte(1.0); await _kuehler_teil(); await _bremse_teil(); await _lenkrad_teil(); await _schluss_teil()
-	ergebnis = {"bremse_luft": luft, "umbau": true}
+	ergebnis.merge({"bremse_luft": luft, "umbau": true})
 
 
 func _kuehler_teil() -> void:
@@ -102,7 +103,7 @@ func _kuehler_teil() -> void:
 
 
 func _bremse_teil() -> void:
-	sag("um_13", elias); await warte(1.2); await dunkel(0.7); sp.raum = []; sp.stell(Vector3(-1.62, 0, -1.38), -PI * 0.5 - 0.08, 1.02); lampe.visible = true; elias.global_position = Vector3(-0.27, 0.20, 0.24); elias.rotation.y = 0.0; elias.snap("beifahrer"); (elias.get_node("Fleck") as Node3D).visible = false; _schau = Vector3(-0.92, 0.6, -1.2); await hell(0.8); await sag("um_14", elias)
+	sag("um_13", elias); await warte(1.2); await dunkel(0.7); sp.raum = []; sp.stell(Vector3(-1.62, 0, -1.38), -PI * 0.5 - 0.08, 1.02); lampe.visible = true; elias.global_position = Vector3(-0.27, 0.41, 0.22); elias.rotation.y = 0.0; elias.snap("rennsitz"); (elias.get_node("Fleck") as Node3D).visible = false; _schau = Vector3(-0.92, 0.6, -1.2); await hell(0.8); await sag("um_14", elias)
 	await _runde("um_15", "um_16"); await _dabei([["um_17", elias], ["um_20", elias]]); await _runde("um_18", "um_19"); await _dabei([["um_21", elias], ["um_22", elias]]); await _runde("um_23", "um_24"); elias.smile(); ui.goal(""); await sag("um_25", elias); elias.mood = {}
 
 
@@ -139,11 +140,11 @@ func _lenkrad_teil() -> void:
 func _schluss_teil() -> void:
 	await dunkel(0.7); sp.stell(Vector3(-1.18, 0, 0.12), -PI * 0.5, 1.66); elias.global_position = Vector3(1.05, 0, 0.16); elias.rotation.y = PI * 0.5; elias.snap("stand"); elias.look_to = sp.kopf; elias.mood = {}; _schau = dach.global_position; await hell(0.8)
 	await sag("um_39", elias); await beim([dach], [["um_40", elias]], [["um_41", elias]], "Klopf zweimal aufs Dach"); await warte(0.5); await _elias_klopft(); await sag("um_42", elias); elias.look_to = null; elias.walk(Vector3(1.3, 0, -3.3), 0.0)
-	schnur.getan = false; await beim([schnur], [["um_43", elias]], [["um_12", elias]], "Zieh an der Schnur"); Tat.ton(schnur, "knopf", 2.0); ort.licht(0.05, 0.0); talk.music("lied"); await warte(5.0); talk.music(""); await dunkel(2.0)
+	schnur.getan = false; await beim([schnur], [["um_43", elias]], [["um_12", elias]], "Zieh an der Schnur"); Tat.ton(schnur, "knopf", 2.0); ort.licht(0.11, 0.0); talk.music("lied"); await warte(5.0); talk.music(""); await dunkel(2.0)
 
 
 func _elias_klopft() -> void:
-	var z := Node3D.new(); add_child(z); var oben := Vector3(0.44, 1.52, 0.14); z.global_transform = Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, -0.35), oben); elias.reach(1, z, 0.95); await warte(0.7)
+	var z := Node3D.new(); add_child(z); var oben := Vector3(0.44, 1.59, 0.14); z.global_transform = Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, -0.35), oben); elias.reach(1, z, 0.95); await warte(0.7)
 	for i in 2: var t := create_tween(); t.tween_property(z, "global_position", oben + Vector3(0, -0.075, 0), 0.10); t.tween_callback(func() -> void: Tat.ton(dach, "klopfer", 0.0)); t.tween_property(z, "global_position", oben, 0.16); await t.finished
 	await warte(0.4); elias.reach(1, null, 0.2)
 

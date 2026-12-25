@@ -84,7 +84,8 @@ class Zug extends Tat:
 		lage = l; if teil: teil.transform = _null * Transform3D(Basis.IDENTITY, richtung.normalized() * weg * lage)
 		if huebe <= 1: weiter(maxf(wert, lage) if zurueck > 0.0 else lage)
 		else:
-			if lage > 0.88 and not _hin: _hin = true; _n += 1; hub.emit(_n); if h: h.ruck(0.5, 0.06)
+			if lage > 0.88 and not _hin:
+				_hin = true; _n += 1; hub.emit(_n); if h: h.ruck(0.5, 0.06)
 			elif lage < 0.15: _hin = false
 			weiter((_n + 0.0) / huebe)
 	func neu() -> void: super(); _n = 0; _hin = false
@@ -206,7 +207,9 @@ class Klopf extends Tat:
 		_pause -= delta; if not aktiv: return
 		for h: Hand in Hand.alle:
 			if h.maus: continue
-			var i := h.seite; var d := h.ort().distance_to(global_position); if d < weite and not _drin[i]: _drin[i] = true; if h.tempo.length() > 0.22: klopf(h)
+			var i := h.seite; var d := h.ort().distance_to(global_position)
+			if d < weite and not _drin[i]:
+				_drin[i] = true; if h.tempo.length() > 0.22: klopf(h)
 			elif d > weite * 1.25: _drin[i] = false
 	func nimm(h: Hand) -> void: if h.maus: klopf(h); h.stups(global_position)
 	func halte(h: Hand, _d: float) -> void: h.lass()

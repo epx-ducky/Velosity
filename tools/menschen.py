@@ -232,12 +232,12 @@ def mensch(name, p):
         netz.alt = fv
         if art in ("eyebrows", "eyelashes", "teeth", "tongue"): f = {n: R((x[r] * w[..., None]).sum(1)) for n, x in mienen.items()}
         netz(art if art != "outfit" else "kleid", T(pos, boden), fv, d["uvs"].reshape(-1, 2), fu, g, arm, art if art != "outfit" else "kleid", f)
-    if p.get("nur_arme"): # Hände und Unterarme des Spielers, links und rechts getrennt
+    if p.get("nur_arme"): # Arme des Spielers bis zur Schulter, links und rechts getrennt
         for o in [o for o in bpy.data.objects if o.type == "MESH"]:
             if o.name.split(".")[0] not in ("haut", "huelle"): bpy.data.objects.remove(o); continue
             for seite, vz in (("L", -1), ("R", 1)):
-                n = o.copy(); n.data = o.data.copy(); n.name = o.name + "_" + seite; bpy.context.collection.objects.link(n); e = gel(f"lowerarm01.{seite}____head"); h = gel(f"wrist.{seite}____head"); d = (h - e) / np.linalg.norm(h - e); vz = np.sign(e[0]); bm = bmesh.new(); bm.from_mesh(n.data)
-                bmesh.ops.delete(bm, geom=[x for x in bm.verts if x.co.x * vz < 0 or (np.array(x.co) - e) @ d < .02], context="VERTS"); bm.to_mesh(n.data); bm.free()
+                n = o.copy(); n.data = o.data.copy(); n.name = o.name + "_" + seite; bpy.context.collection.objects.link(n); nr = {g.index for g in n.vertex_groups if g.name.startswith(("upperarm", "lowerarm", "wrist", "finger")) and g.name.endswith(seite)}; arm_ = [sum(g.weight for g in v.groups if g.group in nr) for v in n.data.vertices]; bm = bmesh.new(); bm.from_mesh(n.data); bm.verts.ensure_lookup_table()
+                bmesh.ops.delete(bm, geom=[x for x in bm.verts if arm_[x.index] < .6], context="VERTS"); bm.to_mesh(n.data); bm.free()
             bpy.data.objects.remove(o)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=OUT + name + ".glb", export_format="GLB", use_selection=True, export_image_format="NONE", export_animations=False, export_morph=True, export_morph_normal=False, export_skins=True, export_yup=True)

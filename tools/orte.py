@@ -28,7 +28,7 @@ def texturen():
     """Eigene Bilder: gestrichene Ziegel, Holz, Riffelblech"""
     rs = np.random.RandomState(4); n = 1024; Y, X = np.mgrid[0:n, 0:n] / n
     reihen, spalten = 16, 5; r = (Y * reihen).astype(int); u = (X * spalten + .5 * (r % 2)) % spalten; s = u.astype(int); fu = np.minimum(np.minimum(u % 1, 1 - u % 1) / spalten, np.minimum(Y * reihen % 1, 1 - Y * reihen % 1) / reihen); fuge = np.clip(fu / .0055, 0, 1); ton = rs.rand(reihen, spalten)[r, s]
-    fein = rauschen(n, 32, rs); grob = rauschen(n, 5, rs); h = fuge * .05 + fein * .012 * fuge + ton * .006; ab = np.clip((grob * .75 + fein * .35 - .80) * 11, 0, 1)[..., None] * fuge[..., None]; farbe = np.array([.80, .79, .75]) * (.86 + .12 * ton + .10 * fein)[..., None] * (.62 + .38 * fuge)[..., None]; bild("ziegel", farbe * (1 - ab) + np.array([.48, .25, .17]) * (.7 + .5 * fein)[..., None] * ab, h, 34)
+    fein = rauschen(n, 32, rs); grob = rauschen(n, 5, rs); h = fuge * .05 + fein * .012 * fuge + ton * .006; ab = np.clip((grob * .75 + fein * .35 - .85) * 11, 0, 1)[..., None] * fuge[..., None]; farbe = np.array([.80, .79, .75]) * (.86 + .12 * ton + .10 * fein)[..., None] * (.62 + .38 * fuge)[..., None]; bild("ziegel", farbe * (1 - ab) + np.array([.48, .25, .17]) * (.7 + .5 * fein)[..., None] * ab, h, 34)
     br = 5; b = (X * br).astype(int); versatz = rs.rand(br)[b]; ma = np.sin((X * br % 1 + .25 * rauschen(n, 6, rs, 3)) * 34 + rauschen(n, 4, rs, 2) * 9 + versatz * 40) * .5 + .5; faser = np.repeat(rauschen(n, 64, rs, 3).mean(0)[None], n, 0) * .3 + rauschen(n, 128, rs, 2) * .2; fu = np.clip(np.minimum(X * br % 1, 1 - X * br % 1) / .012, 0, 1); w = (.62 + .22 * ma + faser + .14 * versatz) * (.3 + .7 * fu); bild("holz", np.array([.46, .30, .17]) * w[..., None], fu * .05 + ma * .006, 24)
     k = 8; x, y = X * k % 1 - .5, Y * k % 1 - .5; f = ((X * k).astype(int) + (Y * k).astype(int)) % 2; a = np.where(f, x + y, x - y); b2 = np.where(f, x - y, x + y); e = np.clip((1 - (a / .52) ** 2 - (b2 / .13) ** 2) * 2, 0, 1); bild("riffel", (np.array([.50, .51, .52]) * (.72 + .2 * e + .16 * fein)[..., None]), e * .06 + fein * .004, 24)
     m = rauschen(n, 7, rs, 6); bild("schmutz", np.repeat((.72 + .28 * m)[..., None], 3, 2), m * .01, 8)
@@ -89,7 +89,7 @@ def rohr(punkte, r, st, n=10, eigen=None, weich=True, teil=5):
         P = R + [P[-1]]
     bm = bmesh.new(); ringe = []; up = Vector((0.13, .21, .97)).normalized()
     for i, p in enumerate(P):
-        d = Vector(P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized(); x = d.cross(up).normalized() if abs(d.dot(up)) < .97 else d.cross(Vector((1, 0, 0))).normalized(); y = d.cross(x); up = y if i else up; up = (up - d * up.dot(d)).normalized() if abs(up.dot(d)) < .97 else up; x = d.cross(up).normalized(); y = d.cross(x)
+        d = Vector(P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized(); x = d.cross(up).normalized() if abs(d.dot(up)) < .97 else d.cross(Vector((1, 0, 0))).normalized(); y = d.cross(x); up = (up - d * up.dot(d)).normalized() if abs(up.dot(d)) < .97 else up; x = d.cross(up).normalized(); y = d.cross(x)
         ringe.append([bm.verts.new(Vector(p) + (x * math.cos(a) + y * math.sin(a)) * r) for a in np.linspace(0, 2 * math.pi, n, endpoint=False)])
     for a, b in zip(ringe, ringe[1:]):
         for i in range(n): bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
@@ -244,7 +244,7 @@ def auto():
     r = .021; g = "blau"; T = lambda *p, d=r, st=g: rohr(list(p), d, st, n=9, weich=False)
     y0 = .42 # aufgebockt
     for s in (-1, 1):
-        x = s * .62; T((x, y0, -1.95), (x, y0, 1.7)); T((x * .82, y0 + .34, -1.85), (x, y0 + .40, -.75)); T((x, y0 + .40, -.75), (x * .98, y0 + .42, .55)); T((x, y0, -.75), (x, y0 + .40, -.75)); T((x, y0 + .40, -.75), (x * .80, y0 + .93, -.18)); T((x * .80, y0 + .93, -.18), (x * .80, y0 + .95, .55)); T((x * .80, y0 + .95, .55), (x, y0, .62)); T((x * .80, y0 + .95, .55), (x * .85, y0 + .32, 1.65)); T((x, y0, 1.7), (x * .85, y0 + .32, 1.65)); T((x, y0, -.75), (x, y0 + .42, .55), d=.016); T((x, y0 + .40, -.75), (x, y0, .62), d=.016)
+        x = s * .62; T((x, y0, -1.95), (x, y0, 1.7)); T((x * .82, y0 + .34, -1.85), (x, y0 + .40, -.75)); T((x, y0 + .40, -.75), (x * .98, y0 + .42, .55)); T((x, y0, -.75), (x, y0 + .40, -.75)); T((x, y0 + .40, -.75), (x * .80, y0 + 1.0, -.18)); T((x * .80, y0 + 1.0, -.18), (x * .80, y0 + 1.02, .55)); T((x * .80, y0 + 1.02, .55), (x, y0, .62)); T((x * .80, y0 + 1.02, .55), (x * .85, y0 + .32, 1.65)); T((x, y0, 1.7), (x * .85, y0 + .32, 1.65)); T((x, y0, -.75), (x, y0 + .42, .55), d=.016); T((x, y0 + .40, -.75), (x, y0, .62), d=.016)
         T((x * .82, y0 + .34, -1.85), (x, y0, -1.95)); T((x, y0, -.75), (x * .82, y0 + .34, -1.85), d=.016)
         for z in (-1.35, 1.35): # Achsen: Querlenker, Radträger, Scheibe, Sattel, Feder
             for dy in (.02, .22): T((s * .60, y0 + dy, z - .18), (s * .80, y0 + dy - .03, z), d=.012, st="stahl"); T((s * .60, y0 + dy, z + .18), (s * .80, y0 + dy - .03, z), d=.012, st="stahl")
@@ -252,11 +252,11 @@ def auto():
             [zyl(.0085, .05, (s * .94, y0 + .09 + .045 * math.sin(a), z + .045 * math.cos(a)), "chrom", achse="x", n=6) for a in np.linspace(0, 2 * math.pi, 5, endpoint=False)]
             zyl(.022, .36, (s * .66, y0 + .24, z), "chrom", n=12, rz=-s * .35); [drehform([(.042, k * .033), (.049, k * .033 + .006), (.042, k * .033 + .012), (.036, k * .033 + .006), (.042, k * .033)], (s * (.61 + k * .011), y0 + .12, z), "gelb", n=20, rz=-s * .35) for k in range(8)]
         for z in (-.62, .72): kasten((.14, .03, .14), (s * .60, .015, z), "stahl_dunkel"); [T((s * .60 + a * .06, .03, z + b * .06), (s * .60, .33, z), d=.008, st="rot") for a in (-1, 1) for b in (-1, 1)]; zyl(.018, .16, (s * .60, .34, z), "chrom", n=10) # Böcke
-    for z, y in ((-1.95, y0), (-1.85, y0 + .34), (-.75, y0 + .40), (-.75, y0), (.62, y0), (1.7, y0), (1.65, y0 + .32), (-.18, y0 + .93), (.55, y0 + .95)): f = {(-1.85, y0 + .34): .82, (1.65, y0 + .32): .85, (-.18, y0 + .93): .8, (.55, y0 + .95): .8}.get((z, y), 1.); T((-.62 * f, y, z), (.62 * f, y, z))
-    T((-.496, y0 + .95, .55), (.62, y0, .62), d=.016); T((.496, y0 + .95, .55), (-.62, y0, .62), d=.016)
+    for z, y in ((-1.95, y0), (-1.85, y0 + .34), (-.75, y0 + .40), (-.75, y0), (.62, y0), (1.7, y0), (1.65, y0 + .32), (-.18, y0 + 1.0), (.55, y0 + 1.02)): f = {(-1.85, y0 + .34): .82, (1.65, y0 + .32): .85, (-.18, y0 + 1.0): .8, (.55, y0 + 1.02): .8}.get((z, y), 1.); T((-.62 * f, y, z), (.62 * f, y, z))
+    T((-.496, y0 + 1.02, .55), (.62, y0, .62), d=.016); T((.496, y0 + 1.02, .55), (-.62, y0, .62), d=.016)
     kasten((1.18, .012, 2.35), (0, y0 - .02, .50), "alu", fase=0); kasten((1.16, .52, .012), (0, y0 + .20, -.70), "alu", fase=0) # Boden, Spritzwand
     # Sitz, Lenkrad, Pedalwand
-    kasten((.42, .10, .46), (-.27, y0 + .09, .22), "schwarz", fase=.03); kasten((.44, .68, .10), (-.27, y0 + .42, .46), "schwarz", rx=-.22, fase=.04); [kasten((.06, .30, .20), (-.27 + s * .22, y0 + .40, .40), "schwarz", rx=-.22, fase=.025) for s in (-1, 1)]; [kasten((.05, .56, .008), (-.27 + s * .08, y0 + .42, .395), "rot", rx=-.22) for s in (-1, 1)]
+    kasten((.42, .07, .46), (-.27, y0 + .03, .22), "schwarz", fase=.03); kasten((.44, .68, .10), (-.27, y0 + .42, .46), "schwarz", rx=-.22, fase=.04); [kasten((.06, .30, .20), (-.27 + s * .22, y0 + .40, .40), "schwarz", rx=-.22, fase=.025) for s in (-1, 1)]; [kasten((.05, .56, .008), (-.27 + s * .08, y0 + .42, .395), "rot", rx=-.22) for s in (-1, 1)]
     zyl(.022, .05, (-.27, y0 + .425, -.23), "alu", n=16, rx=1.22); T((-.27, y0 + .43, -.22), (-.27, y0 + .22, -.70), d=.013, st="stahl")
     kasten((1.0, .17, .10), (0, y0 + .42, -.58), "schwarz", fase=.02); kasten((.24, .12, .015), (-.27, y0 + .47, -.525), "schirm", rx=-.3)
     # Motor vorn hinter der Achse
@@ -268,7 +268,7 @@ def auto():
     zyl(.10, .20, (.42, y0 + .28, -.90), "weisslack", n=18); zyl(.035, .03, (.42, y0 + .39, -.90), "schwarz", n=14); kasten((.17, .17, .22), (-.42, y0 + .27, -.92), "schwarz"); rohr([(-.40, y0 + .37, -.88), (-.25, y0 + .46, -.95), (0, y0 + .50, -.80), (.2, y0 + .44, -.72)], .008, "rot", n=6)
     [kasten((.03, .30, .03), (s * .36, y0 + .17, -1.72), "stahl_dunkel") for s in (-1, 1)]; [kasten((.07, .012, .05), (s * .36, y0 + y, -1.75), "stahl_dunkel") for s in (-1, 1) for y in (.04, .30)] # Kühlerhalter
     # Dach und hinterer Kotflügel hängen noch dran
-    flaeche([[(x * (.50 + .02 * i), y0 + .965 + .015 * math.cos(x * 1.4) + .02 * math.sin(i * .9), -.18 + i * .185) for x in np.linspace(-1, 1, 9)] for i in range(5)], "lack_weiss", .003)
+    flaeche([[(x * (.50 + .02 * i), y0 + 1.035 + .015 * math.cos(x * 1.4) + .02 * math.sin(i * .9), -.18 + i * .185) for x in np.linspace(-1, 1, 9)] for i in range(5)], "lack_weiss", .003)
     for s in (-1, 1): flaeche([[(s * (.70 + .22 * math.sin(math.pi * min(1, k / 6)) ** .6), y0 + .10 + .50 * math.sin(math.pi * i / 12) ** .7, 1.35 - .52 * math.cos(math.pi * i / 12) + 0 * k) if k else (s * .62, y0 + .12 + .52 * math.sin(math.pi * i / 12) ** .7, 1.35 - .50 * math.cos(math.pi * i / 12)) for k in range(0, 6)] for i in range(13)], "lack_weiss" if s < 0 else "lack_rot", .003)
     kasten((1.5, .02, .28), (0, y0 + .98, 1.78), "schwarz", rx=.12, fase=.006); [T((s * .3, y0 + .32, 1.66), (s * .3, y0 + .97, 1.78), d=.012, st="stahl_dunkel") for s in (-1, 1)]; [kasten((.012, .16, .32), (s * .755, y0 + .96, 1.78), "schwarz") for s in (-1, 1)]
     for i, (x, z, w) in enumerate([(-2.35, 1.95, 0), (-2.62, 2.35, .5)]): rad((x, .15 + .0 * i, z), achse="y", ry=w)
@@ -278,7 +278,7 @@ def auto():
 
 # ------------------------------------------------------------ Bewegliche Dinge (kein gebackenes Licht)
 def dinge():
-    e = "kuehler"; kasten((.66, .34, .045), (0, 0, 0), "schwarz", eigen=e); [kasten((.60, .0035, .050), (0, -.15 + i * .0125, 0), "alu", eigen=e, fase=0) for i in range(25)]; [kasten((.04, .36, .06), (s * .33, 0, 0), "alu", eigen=e, fase=.008) for s in (-1, 1)]; zyl(.022, .07, (.27, .12, .05), "alu", achse="z", eigen=e, n=14); zyl(.022, .07, (-.27, -.12, .05), "alu", achse="z", eigen=e, n=14); [kasten((.07, .03, .006), (s * .36, y, 0), "alu", eigen=e) for s in (-1, 1) for y in (-.13, .13)]; schild("ADLER", (0, 0, -.027), .16, (.9, .2, .08), eigen=e, ry=math.pi)
+    e = "kuehler"; kasten((.66, .34, .045), (0, 0, 0), "schwarz", eigen=e); [kasten((.60, .006, .050), (0, -.15 + i * .025, 0), "stahl_dunkel", eigen=e, fase=0) for i in range(13)]; [kasten((.04, .36, .06), (s * .33, 0, 0), "alu", eigen=e, fase=.008) for s in (-1, 1)]; zyl(.022, .07, (.27, .12, .05), "alu", achse="z", eigen=e, n=14); zyl(.022, .07, (-.27, -.12, .05), "alu", achse="z", eigen=e, n=14); [kasten((.07, .03, .006), (s * .36, y, 0), "alu", eigen=e) for s in (-1, 1) for y in (-.13, .13)]; schild("ADLER", (0, 0, -.027), .16, (.9, .2, .08), eigen=e, ry=math.pi)
     e = "ratsche"; kasten((.020, .014, .20), (0, 0, .13), "chrom", eigen=e, fase=.004); zyl(.013, .11, (0, 0, .21), "schwarz", achse="z", eigen=e, n=14); zyl(.021, .022, (0, 0, 0), "chrom", eigen=e, n=20); zyl(.0125, .045, (0, -.03, 0), "chrom", eigen=e, n=14)
     e = "schraube"; zyl(.0095, .009, (0, .0045, 0), "chrom", eigen=e, n=6, fase=.001); zyl(.014, .002, (0, 0, 0), "stahl", eigen=e, n=16, fase=0); zyl(.005, .030, (0, -.015, 0), "stahl", eigen=e, n=10, fase=0)
     e = "handlampe"; zyl(.017, .15, (0, 0, .045), "schwarz", achse="z", eigen=e, n=18); zyl(.026, .045, (0, 0, -.045), "rot", achse="z", eigen=e, n=22, r2=.021); zyl(.022, .004, (0, 0, -.068), "birne", achse="z", eigen=e, n=20, fase=0); kasten((.010, .006, .022), (0, .019, .02), "rot", eigen=e)

@@ -145,7 +145,8 @@ func _brille(delta: float) -> void:
 	for i in 2:
 		var h := haende[i]; if h.ctl == null: h.zeiger = _ruhe(i); continue
 		h.zeiger = h.ctl.global_transform * Transform3D(Basis.from_euler(Vector3(-0.55, 0, (-0.35 if i else 0.35))), Vector3(0, 0.005, 0.045)); var zug := maxf(h.ctl.get_float("grip"), h.ctl.get_float("trigger"))
-		if zug > 0.55 and not _war[i]: _war[i] = true; if not starr: _fass(h)
+		if zug > 0.55 and not _war[i]:
+			_war[i] = true; if not starr: _fass(h)
 		elif zug < 0.30 and _war[i]: _war[i] = false; h.lass()
 	var g := haende[0].ctl.get_vector2("primary") if haende[0].ctl else Vector2.ZERO; _gehen(Vector2(g.x, -g.y), kopf.global_basis, delta); var r := haende[1].ctl.get_vector2("primary").x if haende[1].ctl else 0.0
 	if absf(r) > 0.7 and not _dreh and not raum.is_empty(): _dreh = true; var p := kopf.global_position; origin.global_transform = Transform3D(Basis(Vector3.UP, -signf(r) * PI / 6.0), Vector3.ZERO) * origin.global_transform.translated(-p); origin.global_position += p
