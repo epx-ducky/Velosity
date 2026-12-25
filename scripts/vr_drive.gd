@@ -2,11 +2,12 @@ class_name VrDrive extends RefCounted
 ## Fahren mit den zwei Controllern: aus Stick, Trigger und Handhaltung werden ruhige Werte für Lenkung, Gas und Bremse.
 ## Kleine Bewegungen werden geglättet, schnelle kommen fast ohne Verzögerung durch. Bei jeder Bildrate gleich.
 
-const WAYS := {"lenkrad": "Lenkrad greifen", "haende": "Hände frei drehen", "ruhig": "Stick ruhig", "normal": "Stick normal", "direkt": "Stick direkt"} ## Einstellung Lenken
+const WAYS := {"haende": "Mit den Händen", "ruhig": "Stick ruhig", "normal": "Stick normal", "direkt": "Stick direkt", "lenkrad": "Lenkrad greifen"} ## Einstellung Lenken
 const FEEL := {"ruhig": [1.8, 3.4], "normal": [1.45, 4.8], "direkt": [1.1, 7.5]} ## Kennlinie und Einschläge je Sekunde bei hohem Tempo
 const DEAD := 0.09 ## so weit darf ein losgelassener Stick danebenstehen
 const FULL := 0.94 ## ab hier voller Einschlag, der Rand des Sticks ist nicht überall gleich weit weg
 const TURN := deg_to_rad(75.0) ## Drehung des Lenkrads für vollen Einschlag
+const AIR := deg_to_rad(65.0) ## dasselbe frei in der Luft
 const REST := deg_to_rad(1.5)
 
 var steer := 0.0
@@ -22,9 +23,11 @@ var _mode := 0 ## welche Hände halten: 1 links, 2 rechts, 3 beide
 var _mid := Vector2.ZERO ## Mitte zwischen den Händen, darum dreht eine einzelne Hand
 var _phi := 0.0
 var _omega := 0.0
+var _tilt := 0.0 ## Drehung der Hände in der Luft
+var _blind := 0.0 ## Sekunden ohne brauchbare Handposition
 
 
-func clear() -> void: steer = 0.0; gas = 0.0; brake = 0.0; _soft = 0.0; _was = 0.0; _rate = 0.0; let_go()
+func clear() -> void: steer = 0.0; gas = 0.0; brake = 0.0; _soft = 0.0; _was = 0.0; _rate = 0.0; _tilt = 0.0; _blind = 0.0; let_go()
 
 
 ## Stick: Mitte ruhig, bei hohem Tempo feiner
@@ -60,6 +63,18 @@ func wheel(l: Vector2, r: Vector2, mode: int, v: float, delta: float) -> void:
 
 ## Einschlag zum Winkel des Lenkrads, um die Mitte etwas feiner, bei hohem Tempo noch mehr
 static func lock(a: float, v: float) -> float: return signf(a) * clampf((absf(a) - REST) / (TURN - REST), 0.0, 1.0) ** lerpf(1.1, 1.35, smoothstep(15.0, 80.0, v))
+
+
+## Beide Controller wie ein Lenkrad halten: es zählt, wie schief die Linie von Hand zu Hand steht. l und r in Metern, von der Sitzposition aus
+func hands(l: Vector3, r: Vector3, seen: bool, v: float, delta: float) -> void:
+	var d := r - l; var want := _was
+	if seen and d.length() > 0.10:
+		var a := -atan2(d.y, Vector2(d.x, d.z).length() * (1.0 if d.x >= 0.0 else -1.0))
+		if absf(a) > 2.2 and a * _tilt < 0.0: a = signf(_tilt) * PI # über Kopf nicht auf die andere Seite springen
+		_tilt = a; _blind = 0.0; var k := clampf((absf(a) - REST) / (AIR - REST), 0.0, 1.0); want = signf(a) * k ** lerpf(1.1, 1.35, smoothstep(15.0, 80.0, v))
+	else:
+		_blind += delta; if _blind > 0.3: want = move_toward(want, 0.0, delta * 2.0) # Hand kurz verdeckt: Einschlag halten, dann geradeaus
+	_turn(want, lerpf(11.0, 7.5, smoothstep(15.0, 80.0, v)), delta)
 
 
 func _turn(want: float, quick: float, delta: float) -> void:

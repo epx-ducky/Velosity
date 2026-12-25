@@ -25,7 +25,7 @@ func _ready() -> void:
 			else: main.form.phase = "runde"
 			await get_tree().process_frame; await get_tree().process_frame
 			if k in ["lenken", "rechts", "offen"]: # Hände am Lenkrad in der Kurve, eine Hand daneben
-				main.form.stop(); main.car.place(main.track.start + 300.0, 0.0, 20.0); v.hold(deg_to_rad({"lenken": -45.0, "rechts": 80.0, "offen": 0.0}[k]))
+				Prefs.put("vr_lenkart", "lenkrad"); main.form.stop(); main.car.place(main.track.start + 300.0, 0.0, 20.0); v.hold(deg_to_rad({"lenken": -45.0, "rechts": 80.0, "offen": 0.0}[k]))
 				if k == "offen": v.hold(0.0, 1, Vector3(-0.08, 0.16, 0.30)); v.hold(0.0, 2, Vector3(0.02, 0.0, 0.01))
 				for i in 30: main.car._process(1.0 / 72.0)
 				main.car.set_process(false)

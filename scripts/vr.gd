@@ -11,7 +11,6 @@ const LAYER := 100 ## Zeichenreihenfolge über Cockpit und Strecke
 var sound := QuestSound.new() ## belebt den Ton nach dem Absetzen der Brille
 const HELP := [["Rechter Trigger", "Gas"], ["Linker Trigger", "Bremse"], ["Stick links oder rechts", "Lenken, andere Arten unter Pause"], ["Rechter Griff (Mittelfinger)", "Hochschalten, am Ende von Gelb"], ["Linker Griff (Mittelfinger)", "Runterschalten, im Stand rückwärts"], ["B", "Halten: zurück auf die Strecke"], ["X", "Reifen für den Stopp wählen"], ["Y", "Pause"]]
 const DRS := {"a": ["ax_button", 1, "A kurz"], "b": ["by_button", 1, "B kurz"], "x": ["ax_button", 0, "X"], "rechts": ["primary_click", 1, "Rechter Stick"], "links": ["primary_click", 0, "Linker Stick"]} ## wählbarer Knopf für den Heckflügel
-const SHIFT := {"stick": "Sticks antippen", "griff": "Griffe drücken"} ## Einstellung Schalten, solange man am Lenkrad dreht
 const NEAR := 0.17 ## so nah am Griff fasst eine Hand das Lenkrad, mit gedrücktem Griff ab NEAR_GRIP
 const NEAR_GRIP := 0.28
 const LOOSE := 0.30 ## erst so weit weg lässt sie los
@@ -30,6 +29,8 @@ static var seat := VrSeat.new() ## setzt den Kopf genau auf den Sitz, bleibt bei
 var _gone := INF if seat.count else -INF ## seit wann die Brille abgesetzt oder das Meta-Menü offen ist, in Sekunden
 var _lost := [0.0, 0.0]
 var _plane: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
+var _wheel_at := Vector3.ZERO ## Lenkrad ohne Verschiebung
+var _log := 0.0
 var _empty := 0.0 ## Sekunden ohne Hand am Lenkrad
 var screen := SubViewport.new() ## Menü
 var board := SubViewport.new() ## Rennanzeige
@@ -68,15 +69,14 @@ static func drs_names() -> Dictionary:
 	return out
 
 
-static func turning() -> bool: return Prefs.get_("vr_lenkung") in ["lenkrad", "haende"]
+static func turning() -> bool: return Prefs.get_("vr_lenkart") in ["lenkrad", "haende"]
 
 
 ## Belegung zum Anzeigen, mit dem gewählten Knopf für den Heckflügel
 static func help() -> Array:
 	var way: String = Prefs.get_("vr_drs"); var out := HELP.duplicate(true); out.push_front([DRS[way][2] + (" drücken" if way in ["rechts", "links"] else ""), "Heckflügel (DRS) auf und zu, nur auf Geraden"])
 	if turning():
-		out[3] = ["Beide Hände ans Lenkrad", "Greifen und drehen, 75 Grad sind voller Einschlag"] if Prefs.get_("vr_lenkung") == "lenkrad" else ["Beide Hände", "Wie ein Lenkrad drehen, egal wo du sie hältst"]
-		if Prefs.get_("vr_schalten") == "stick": out[4][0] = "Rechten Stick antippen"; out[5][0] = "Linken Stick antippen"
+		out[3] = ["Beide Hände ans Lenkrad", "Greifen und drehen, 75 Grad sind voller Einschlag"] if Prefs.get_("vr_lenkart") == "lenkrad" else ["Beide Controller drehen", "Lenken: frei vor dir halten wie ein Lenkrad"]
 	for r: Array in out: if r[0] == "X" and way == "x" and out.find(r) > 0: r[0] = "Linker Stick drücken"
 	return out
 
@@ -86,7 +86,7 @@ func start(m: Node3D, x: OpenXRInterface) -> void:
 	head = Camera3D.new() if fake else XRCamera3D.new(); head.near = 0.05; head.far = 9000.0; origin.add_child(head); head.current = true
 	for h: String in ["left_hand", "right_hand"]:
 		var c := XRController3D.new(); c.tracker = h; origin.add_child(c); hands.append(c); c.button_pressed.connect(press.bind(hands.size() - 1))
-		var f := XRController3D.new(); f.tracker = h; f.pose = "grip_pose"; origin.add_child(f); fists.append(f)
+		var f := XRController3D.new(); f.tracker = h; f.pose = "grip"; origin.add_child(f); fists.append(f)
 	_view(screen, PANEL, _panel); _view(board, BOARD, _sign); (_sign.mesh as QuadMesh).size = Vector2(BOARD) * 0.00118
 	var line := BoxMesh.new(); line.size = Vector3(0.004, 0.004, 1.0); _beam.mesh = line; _beam.material_override = _flat(Color(1, 1, 1, 0.35), 2)
 	var ball := SphereMesh.new(); ball.radius = 0.011; ball.height = 0.022; ball.radial_segments = 12; ball.rings = 6; _dot.mesh = ball; _dot.material_override = _flat(Look.ACCENT, 3); add_child(_beam); add_child(_dot)
@@ -121,7 +121,7 @@ func _view(vp: SubViewport, px: Vector2i, on: MeshInstance3D) -> void:
 
 ## Menü, Rennanzeige und Tafeln der Fahrt übernehmen
 func adopt(status: Label, note: Label, lamps: Control) -> void:
-	main.car._steer.position += CLOSER; main.car.free = [Transform3D(), Transform3D()] as Array[Transform3D]
+	_wheel_at = main.car._steer.position; main.car.free = [Transform3D(), Transform3D()] as Array[Transform3D]
 	if fake: hold(0.0)
 	main.car.flap_ready.connect(click.bind(true)); main.car.flapped.connect(func(_open: bool) -> void: click(true)); main.car.ahead = ride; main.car.gears.shifted.connect(click); var menu: Menu = main.menu; menu.vr = self; menu.stage = _stage; screen.add_child(menu)
 	for c: Control in [status, note, lamps]: c.reparent(board, false)
@@ -150,10 +150,13 @@ func down(b: String, hand: int) -> bool: return value(b, hand) > 0.5 if fake els
 func ride(delta: float) -> float:
 	delta = even(delta); var car: Car = main.car
 	if car.autopilot or main.menu.visible: drive.clear(); car.held_at = INF; car.away = [0.0, 0.0]; held = [false, false]; return delta
-	var v := car.vel.length(); var way: String = Prefs.get_("vr_lenkung")
-	if turning(): _grab(way == "haende", v, delta)
+	var v := car.vel.length(); var way: String = Prefs.get_("vr_lenkart")
+	car._steer.position = _wheel_at + (CLOSER if way == "lenkrad" else Vector3.ZERO)
+	if way == "lenkrad": _grab(v, delta)
 	else:
-		car.held_at = INF; car.away = [0.0, 0.0]; drive.stick(stick(1).x if absf(stick(1).x) > absf(stick(0).x) else stick(0).x, v, way, delta)
+		car.held_at = INF; car.away = [0.0, 0.0]; held = [false, false]
+		if way == "haende": drive.hands(seat.frame * hands[0].position, seat.frame * hands[1].position, fake or hands[0].get_has_tracking_data() and hands[1].get_has_tracking_data(), v, delta)
+		else: drive.stick(stick(1).x if absf(stick(1).x) > absf(stick(0).x) else stick(0).x, v, way, delta)
 	drive.pedals(maxf(value("trigger", 1), Input.get_action_strength("gas")), maxf(value("trigger", 0), Input.get_action_strength("brake")), delta)
 	var key := Input.get_axis("left", "right"); car.steer = move_toward(car.steer, key, delta * 3.2) if key else drive.steer; car.throttle = drive.gas; car.brake = drive.brake
 	for h in 2: _grip(h, v, delta)
@@ -166,14 +169,14 @@ func hold(a: float, which := 3, off := Vector3.ZERO) -> void:
 	for i in 2: if which >> i & 1: fists[i].transform = (Transform3D(Basis(), EYE) * seat.eyes()).affine_inverse() * Transform3D(Basis(), off) * hub * Transform3D(Basis(Vector3.BACK, -a), Vector3.ZERO) * hub.affine_inverse() * Transform3D(car._steer_rest * DriverArms.GRIP, arms.palm(i) + CLOSER)
 
 
-## Lenkrad greifen und drehen. everywhere: die Hände zählen, wo immer sie sind.
-func _grab(everywhere: bool, v: float, delta: float) -> void:
+## Lenkrad greifen und drehen.
+func _grab(v: float, delta: float) -> void:
 	var car: Car = main.car; var arms: DriverArms = car._body.get_meta("arms"); var hub := Transform3D(car._steer_rest, car._steer.position); var now := hub * Transform3D(Basis(Vector3.BACK, -drive.angle), Vector3.ZERO); var flat: Array[Vector2] = []; var mode := 0
 	for i in 2:
 		var at := Transform3D(Basis(), EYE) * seat.eyes() * fists[i].transform; var rim := now * (hub.affine_inverse() * (arms.palm(i) + CLOSER)); var far := at.origin.distance_to(rim); var was: bool = held[i]
 		_lost[i] = 0.0 if fake or fists[i].get_has_tracking_data() else _lost[i] + delta
 		if _lost[i] > 0.0: held[i] = was and _lost[i] < 0.8 # kurz verdeckt: festhalten
-		else: held[i] = everywhere or far < (LOOSE if was else NEAR_GRIP if value("grip", i) > 0.5 else NEAR); car.free[i] = arms.freed(i, at)
+		else: held[i] = far < (LOOSE if was else NEAR_GRIP if value("grip", i) > 0.5 else NEAR); car.free[i] = arms.freed(i, at)
 		if held[i] and not was: _touch(i, 0.6)
 		car.away[i] = move_toward(car.away[i], float(not held[i]), delta * 9.0); mode |= int(held[i]) << i
 		var p := hub.affine_inverse() * at.origin; flat.append(Vector2(p.x, p.y) if _lost[i] == 0.0 else _plane[i])
@@ -192,10 +195,7 @@ func even(delta: float) -> float:
 ## Griff als Schaltwippe: erst deutliches Drücken zählt, danach muss er losgelassen werden. Wird gerade noch geschaltet oder ist
 ## der Motor zum Runterschalten kurz zu schnell, wartet der Wunsch einen Moment, statt verloren zu gehen.
 func _grip(h: int, v: float, delta: float) -> void:
-	var flick: bool = turning() and Prefs.get_("vr_schalten") == "stick"; var g := value("grip", h)
-	if flick: g = stick(h).length()
-	if flick and down("primary_click", h): g = 0.5; _wish[h] = 0.0 # der Druck auf den Stick ist kein Antippen
-	var car: Car = main.car; var gears := car.gears
+	var g := value("grip", h); var car: Car = main.car; var gears := car.gears
 	if g > 0.6 and not _held_grip[h]: _held_grip[h] = true; _wish[h] = 0.35
 	elif g < 0.35: _held_grip[h] = false
 	if _wish[h] <= 0.0: return
@@ -299,6 +299,7 @@ func _process(delta: float) -> void:
 	if open: _navigate(delta); _point(); _held_grip = [true, true]; _wish = [0.0, 0.0]; _press = {"ax_button": -1.0, "by_button": -1.0}
 	else: _long(delta); _beam.visible = false; _dot.visible = false; _down = value("trigger", 0) > 0.3 or value("trigger", 1) > 0.3
 	_sign.visible = not open; _frame += 1
+	_note(delta, open)
 	if not open: # kleine Anzeigen abwechselnd erneuern, das spart der Brille viele Zeichenaufrufe
 		if _frame % 8 == 0: board.render_target_update_mode = SubViewport.UPDATE_ONCE
 		for i in _slow.size():
@@ -310,6 +311,14 @@ func _process(delta: float) -> void:
 		_ease((now - _last) / 1e6)
 	if open: _slack = Vector2(0, -2.0)
 	_last = 0 if open else now
+
+
+## Alle zwei Sekunden eine Zeile ins Protokoll der Brille: was die Controller melden und was das Auto daraus macht
+func _note(delta: float, open: bool) -> void:
+	_log -= delta
+	if _log > 0.0 or main.menu.at_home: return
+	_log = 2.0; var car: Car = main.car
+	print("FAHRT Trigger %.2f %.2f Griffe %.2f %.2f Pedale %.2f %.2f Gang %d Drehzahl %d km/h %d Lenken %s %.2f Hände %s %s Menü %s Autopilot %s" % [value("trigger", 0), value("trigger", 1), value("grip", 0), value("grip", 1), car.brake, car.throttle, car.gears.gear, car.gears.rpm, car.vel.length() * 3.6, Prefs.get_("vr_lenkart"), car.steer, fake or hands[0].get_has_tracking_data(), fake or hands[1].get_has_tracking_data(), open, car.autopilot])
 
 
 ## Läuft es vier Sekunden lang unter 66 Bildern, wird die Ferne vereinfacht, höchstens zweimal. Die ersten Sekunden nach dem Menü zählen nicht.

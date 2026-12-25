@@ -49,6 +49,13 @@ func _ready() -> void:
 		var a := 15.0 + randf_range(-0.6, 0.6); hold.call(a, 1); var raw := VrDrive.lock(deg_to_rad(a), 60.0)
 		if i > 60: lo = minf(lo, d.steer); hi = maxf(hi, d.steer); rlo = minf(rlo, raw); rhi = maxf(rhi, raw)
 	_check("zittrige Hände: %.4f statt %.4f" % [hi - lo, rhi - rlo], hi - lo < (rhi - rlo) * 0.7) # gleiche Grenze wie beim Daumen
+	var air := func(deg: float, n := 60, seen := true) -> float:
+		var a := deg_to_rad(deg); var o := Vector3(cos(a), -sin(a), 0.0) * 0.17
+		for i in n: d.hands(Vector3(0, -0.3, -0.35) - o, Vector3(0, -0.3, -0.35) + o, seen, 60.0, DT)
+		return d.steer
+	d.clear(); var ha: Array = [0.0, 1.0, 15.0, 30.0, 65.0, 95.0].map(func(g: float) -> float: return air.call(g)); print("Hände 0, 1, 15, 30, 65, 95 Grad: ", ha.map(func(q: float) -> String: return "%.2f" % q))
+	_check("Hände: Mitte ruhig, steigt an, voll ab 65 Grad", ha[0] == 0.0 and ha[1] == 0.0 and ha[2] > 0.05 and ha[3] > ha[2] and ha[4] > 0.99 and ha[5] > 0.99); air.call(150.0); _check("Hände über Kopf: bleibt rechts", air.call(190.0) > 0.99); d.clear(); _check("Hände nach links: links", air.call(-30.0) < -0.2)
+	var kept_air: float = air.call(0.0, 12, false); _check("Controller kurz verdeckt: Einschlag bleibt", kept_air < -0.2); _check("länger verdeckt: geradeaus", absf(air.call(0.0, 120, false)) < 0.001)
 	d.clear(); var full := 0; while d.brake < 0.95 and full < 50: d.pedals(1.0, 1.0, DT); full += 1
 	_check("Trigger voll nach %d ms, aufgelegter Finger zählt nicht" % (full * DT * 1000.0), full * DT < 0.08); d.clear(); d.pedals(0.04, 0.04, DT); _check("  Finger aufgelegt: 0", d.gas == 0.0 and d.brake == 0.0)
 	var g: Vr = main.goggles; var out := 0.0; var odd := 0; var last := 0.0; var frame := 0
@@ -56,7 +63,7 @@ func _ready() -> void:
 		frame += 2 if i % 97 == 0 else 1; var now := frame / 72.0 + randf_range(-0.002, 0.002); var e := g.even(now - last); last = now; out += e; odd += int(absf(e * 72.0 - roundf(e * 72.0)) > 0.001)
 	_check("Bilddauer geglättet, Uhr stimmt auf %.1f ms" % (absf(last - out) * 1000.0), odd == 0 and absf(last - out) < 0.02)
 	# im Auto
-	Prefs.put("vr_lenkung", "normal")
+	Prefs.put("vr_lenkart", "normal")
 	main.menu.close(); main.form.stop(); main.mode = "frei"; main.laps = 0; var car: Car = main.car; var tr: Track = main.track; Vehicle.harm = 0.0; car.set_process(false); car.place(tr.start + 40.0, 0.0); car.vel = Vector2.from_angle(car.yaw) * 83.0; car.gears.gear = 7; g.said = {"r_trigger": 0.6, "r_primary": Vector2(0.5, 0.35)}
 	var t := 0.0; var half := -1.0; var top := 0.0; var end := VrDrive.bend(0.5, 83.0, "normal") * car.max_yaw(83.0); var jerk := 0.0; var was := 0.0; var wd := 0.0
 	for i in 43:
@@ -73,7 +80,7 @@ func _ready() -> void:
 	pull.call("r_grip", 40, 2); _check("Griff gehalten: nur ein Gang, %d" % car.gears.gear, car.gears.gear == 4)
 	car.gears.gear = 3; car.vel = Vector2.from_angle(car.yaw) * (float(Drivetrain.GEARS[1]) * Drivetrain.OVERREV / Drivetrain.LIMIT + 2.0); g.said["l_trigger"] = 1.0; pull.call("l_grip", 2, 30); _check("etwas zu früh runter beim Bremsen: kommt nach, Gang %d" % car.gears.gear, car.gears.gear == 2)
 	# Lenkrad im Auto greifen
-	Prefs.put("vr_lenkung", "lenkrad"); Prefs.put("vr_schalten", "stick"); g.said = {}; car.place(tr.start + 40.0, 0.0); car.vel = Vector2.from_angle(car.yaw) * 40.0; car.gears.gear = 5; var arms: DriverArms = car._body.get_meta("arms")
+	Prefs.put("vr_lenkart", "lenkrad"); g.said = {}; car.place(tr.start + 40.0, 0.0); car.vel = Vector2.from_angle(car.yaw) * 40.0; car.gears.gear = 5; var arms: DriverArms = car._body.get_meta("arms")
 	g.hold(0.0); for i in 20: car._process(DT)
 	_check("Hände am Lenkrad: geradeaus, beide halten", g.held == [true, true] and absf(car.steer) < 0.001 and car.away == [0.0, 0.0])
 	for i in 20: g.hold(deg_to_rad(2.0 * i)); car._process(DT)
@@ -83,15 +90,6 @@ func _ready() -> void:
 	_check("Hände im Spiel sitzen, wo die echten sind: %.1f und %.1f mm" % [gap.call(0) * 1000.0, gap.call(1) * 1000.0], gap.call(0) < 0.004 and gap.call(1) < 0.004)
 	g.hold(0.0, 3, Vector3(0.03, -0.08, 0.06)); for i in 40: car._process(DT)
 	_check("neben dem Rad gegriffen: trotzdem geradeaus, %.3f" % car.steer, g.held == [true, true] and absf(car.steer) < 0.01)
-	g.said["r_grip"] = 1.0; g.said["l_grip"] = 1.0; for i in 20: car._process(DT)
-	_check("Griffe fest gedrückt: schaltet nicht, Gang %d" % car.gears.gear, car.gears.gear == 5); g.said = {}
-	g.hold(deg_to_rad(20.0)); g.said["r_primary"] = Vector2(0.2, 0.9); for i in 30: car._process(DT)
-	_check("rechter Stick angetippt: hoch auf %d, Einschlag bleibt %.2f" % [car.gears.gear, car.steer], car.gears.gear == 6 and car.steer > 0.05); g.said = {}; for i in 3: car._process(DT)
-	g.said["l_primary"] = Vector2(0.9, 0.0); for i in 30: car._process(DT)
-	_check("linker Stick angetippt: runter auf %d" % car.gears.gear, car.gears.gear == 5); g.said = {"r_primary": Vector2(0.9, 0.0), "r_primary_click": 1.0}; for i in 30: car._process(DT)
-	_check("rechter Stick gedrückt (DRS): schaltet nicht", car.gears.gear == 5); g.said = {}; Prefs.put("vr_schalten", "griff"); for i in 3: car._process(DT)
-	g.said["r_grip"] = 1.0; for i in 30: car._process(DT)
-	_check("Einstellung Griffe: hoch auf %d" % car.gears.gear, car.gears.gear == 6); g.said = {}; Prefs.put("vr_schalten", "stick")
 	g.hold(0.0, 3, Vector3(0, -0.2, 0.45)); for i in 10: car._process(DT)
 	_check("Hände weggenommen: nicht mehr am Rad, Hand im Spiel folgt: %.1f mm" % (gap.call(1) * 1000.0), g.held == [false, false] and gap.call(1) < 0.004); for i in 150: car._process(DT)
 	_check("  Rad stellt sich gerade, Hinweis: " + car.note, car.steer == 0.0 and car.note.begins_with("Greif")); g.hold(0.0, 2); for i in 5: car._process(DT)
