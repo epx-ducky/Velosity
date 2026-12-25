@@ -60,7 +60,7 @@ sh tools/run.sh --xr-mode off --rendering-method gl_compatibility -- --quest
 | Zurück auf die Strecke (Runde ungültig) | B | R | X |
 | Neustart in der Startaufstellung | Pause | Rücktaste | |
 | Reifen für den Stopp | X | T | Steuerkreuz hoch |
-| Sitzposition zentrieren | Pause | | |
+| Sitzposition zentrieren | von selbst beim Losfahren und Aufsetzen, sonst Pause oder Meta-Taste halten | | |
 | Autopilot an / aus | Pause | P | |
 | Tastenhilfe zeigen | | H | |
 | Tasten ändern | | F1 | |

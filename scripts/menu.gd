@@ -41,6 +41,7 @@ var _sub: Label ## Zeile unter der Überschrift
 var _hint := Look.label("", Look.text, 25, Look.SOFT)
 var _keys := Look.label("", Look.strong, 20, Look.SOFT)
 var _wipe := Control.new()
+static var then := "" ## was nach dem Laden einer anderen Strecke kommt: "rennen" oder "frei"
 var _wipe_x := 2.0 ## Lage der schrägen Blende, 0 = deckt alles
 var _pad := false
 var _snd := {}
@@ -144,10 +145,18 @@ func _draw_wipe() -> void:
 
 
 # ------------------------------------------------------------ Hauptmenü
+## Nach dem Laden: Hauptmenü, oder nach einem Streckenwechsel dort weiter, wo man gewählt hat
+func arrive() -> void:
+	var go := then; then = ""
+	if go == "rennen": race()
+	else: home()
+	if go == "frei": _start(go)
+
+
 func home() -> void:
 	at_home = true; shot = "start"; driver = -1; _open("", "Vollgas durch die Nacht", Callable(), 268.0)
 	_go("Rennen", "Runden, Gegner und Strecke wählen, dann ab in die Startaufstellung", race, true).grab_focus()
-	_go("Freies Fahren", "Allein auf der Strecke, ohne Rundenziel. Wetter: %s, einstellen unter Rennen" % Weather.D[Weather.kind].name, _start.bind("frei"), true)
+	_go("Freies Fahren", "Strecke wählen und allein fahren, ohne Rundenziel. Wetter: %s, einstellen unter Rennen" % Weather.D[Weather.kind].name, tracks.bind(true), true)
 	_go("Garage", ("%d Upgrades frei: " % Tuning.points() if Tuning.points() > 1 and not Tuning.unlimited else "") + "Auto gestalten, tunen und Werte ansehen", _garage, true)
 	_go("Einstellungen", _about(), settings, true)
 	_go("Beenden", "Spiel schließen", func() -> void: get_tree().quit(), true); _version()
@@ -201,12 +210,21 @@ func _tyre_hint() -> String: return "Weich hat mehr Halt, ist aber schneller abg
 func _card(d: Dictionary) -> TrackCard: var c := TrackCard.new(); c.info = d; c.best = (Prefs.get_("bestzeiten") as Dictionary).get(d.id, 0.0); c.chosen = d.id == TrackInfo.find(Prefs.get_("strecke")).id; return c
 
 
-func tracks() -> void:
-	shot = "weit"; _open("Strecke", "%d Kurse, davon fahrbar: %d" % [TrackInfo.all().size(), TrackInfo.all().filter(func(t: Dictionary) -> bool: return t.fertig).size()], race); var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 18); _list.add_child(row)
+## alone: Freies Fahren, die gewählte Karte startet gleich die Fahrt
+func tracks(alone := false) -> void:
+	shot = "weit"; _open("Freies Fahren" if alone else "Strecke", "Wo willst du fahren?" if alone else "%d Kurse, davon fahrbar: %d" % [TrackInfo.all().size(), TrackInfo.all().filter(func(t: Dictionary) -> bool: return t.fertig).size()], home if alone else race); var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 18); _list.add_child(row)
 	for d in TrackInfo.all():
 		var c := _card(d); c.disabled = not d.fertig; row.add_child(c)
-		if d.fertig: c.pressed.connect(func() -> void: _play("ok"); Prefs.put("strecke", d.id); if d.id != car.track.info.id: _switch(d) else: race()); if c.chosen: c.grab_focus()
-	_hint.text = ("Trigger oder A" if vr else "Enter") + " übernimmt die Strecke." + ("" if TrackInfo.all().all(func(t: Dictionary) -> bool: return t.fertig) else " Die anderen Kurse sind entworfen und werden noch gebaut.")
+		if d.fertig: c.pressed.connect(_take.bind(d, alone))
+		if c.chosen: c.grab_focus()
+	_hint.text = ("Trigger oder A" if vr else "Enter") + (" startet die Fahrt." if alone else " übernimmt die Strecke.") + ("" if TrackInfo.all().all(func(t: Dictionary) -> bool: return t.fertig) else " Die anderen Kurse sind entworfen und werden noch gebaut.")
+
+
+func _take(d: Dictionary, alone: bool) -> void:
+	_play("ok"); Prefs.put("strecke", d.id)
+	if d.id != car.track.info.id: then = "frei" if alone else "rennen"; _switch(d)
+	elif alone: _start("frei")
+	else: race()
 
 
 func _switch(d: Dictionary) -> void:
@@ -265,7 +283,7 @@ func pause() -> void:
 	_go("Einstellungen", _about(), settings, true)
 	_go("Hauptmenü", "Die laufende Fahrt wird beendet", func() -> void: _cut(func() -> void: leave.emit(); home()), true, "back")
 	if vr: _steering()
-	if vr: _go("Sitz zentrieren", "Geradeaus schauen, dann bestätigen", func() -> void: vr.recenter(); close()); _pick("Autopilot", "Das Auto fährt selbst. Ein Sieg zählt dann nicht", {false: "Aus", true: "An"}, car.autopilot, func(on: bool) -> void: car.autopilot = on)
+	if vr: _go("Sitz zentrieren", "Bequem hinsetzen, nach vorn schauen, bestätigen", func() -> void: vr.recenter(); close()); _pick("Autopilot", "Das Auto fährt selbst. Ein Sieg zählt dann nicht", {false: "Aus", true: "An"}, car.autopilot, func(on: bool) -> void: car.autopilot = on)
 	_go("Beenden", "Spiel schließen", func() -> void: get_tree().quit(), not vr)
 
 

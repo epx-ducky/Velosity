@@ -79,7 +79,7 @@ func _ready() -> void:
 	for i in 20: g.hold(deg_to_rad(2.0 * i)); car._process(DT)
 	for i in 20: car._process(DT)
 	_check("38 Grad gedreht: Rad im Auto steht auf %.1f Grad, Einschlag %.2f" % [rad_to_deg(car._wheel.at), car.steer], absf(rad_to_deg(car._wheel.at) - 38.0) < 0.5 and car.steer > 0.3)
-	var gap := func(i: int) -> float: return (g.EYE + g.fists[i].position).distance_to(arms._skel.get_bone_global_pose(arms._sides[i].hand) * ((arms._sides[i].hand_rest as Transform3D).affine_inverse() * arms.palm(i)))
+	var gap := func(i: int) -> float: return (Transform3D(Basis(), g.EYE) * g.seat.eyes() * g.fists[i].position).distance_to(arms._skel.get_bone_global_pose(arms._sides[i].hand) * ((arms._sides[i].hand_rest as Transform3D).affine_inverse() * arms.palm(i)))
 	_check("Hände im Spiel sitzen, wo die echten sind: %.1f und %.1f mm" % [gap.call(0) * 1000.0, gap.call(1) * 1000.0], gap.call(0) < 0.004 and gap.call(1) < 0.004)
 	g.hold(0.0, 3, Vector3(0.03, -0.08, 0.06)); for i in 40: car._process(DT)
 	_check("neben dem Rad gegriffen: trotzdem geradeaus, %.3f" % car.steer, g.held == [true, true] and absf(car.steer) < 0.01)

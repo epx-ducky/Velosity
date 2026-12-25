@@ -6,12 +6,13 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS; DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/vr")); await get_tree().process_frame; var v: Vr = main.goggles; var m: Menu = main.menu; var list := "home"
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--schirm="): list = a.get_slice("=", 1)
 	for k in list.split(","):
-		if k in ["home", "rennen", "strecken", "starter", "garage", "teile", "lack", "steuerung", "einstellungen"]:
+		if k in ["home", "rennen", "strecken", "frei", "starter", "garage", "teile", "lack", "steuerung", "einstellungen"]:
 			main._to_menu(); m.at_home = true
 			match k:
 				"home": m.home()
 				"rennen": m.race()
 				"strecken": m.tracks()
+				"frei": m.tracks(true)
 				"starter": m.starters(); m._list.get_child(2).grab_focus()
 				"steuerung": m.controls(m.home)
 				"einstellungen": m.settings()

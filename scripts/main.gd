@@ -5,7 +5,6 @@ extends Node3D
 const EYE := Vector3(0, 0.80, 0.14)
 const HELMET := Vector3(0, 1.36, 0.92)
 
-static var back := false ## nach einem Streckenwechsel gleich zurück auf die Rennseite
 var track := Track.new(TrackInfo.chosen())
 var world := World.new()
 var car := Car.new()
@@ -89,9 +88,9 @@ func _ready() -> void:
 	var dark := CanvasLayer.new(); dark.layer = 9; add_child(dark); dark.add_child(_night); _night.color = Color.BLACK; _night.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _night.mouse_filter = Control.MOUSE_FILTER_IGNORE; _night.visible = false
 	if vr: goggles.adopt(_hud, _note, form.panel)
 	else: add_child(menu)
-	menu.begin.connect(begin); menu.leave.connect(_to_menu); menu.other_track.connect(func() -> void: back = true; get_tree().reload_current_scene()); menu.look_changed.connect(func() -> void: world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels())
+	menu.begin.connect(begin); menu.leave.connect(_to_menu); menu.other_track.connect(func() -> void: get_tree().reload_current_scene()); menu.look_changed.connect(func() -> void: world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels())
 	menu.restart.connect(restart); menu.level_changed.connect(_strength); menu.weather_changed.connect(set_weather); menu.keys_changed.connect(_show_help); Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
-	if (vr or not quest) and not "--autopilot" in _args and not "--test" in " ".join(_args): _to_menu(); (menu.race if back else menu.home).call(); back = false
+	if (vr or not quest) and not "--autopilot" in _args and not "--test" in " ".join(_args): _to_menu(); menu.arrive()
 	for a in _args:
 		if a.begins_with("--test="): var t: Node = load("res://tests/%s.gd" % a.get_slice("=", 1)).new(); t.set("main", self); add_child(t)
 
