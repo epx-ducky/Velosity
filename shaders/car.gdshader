@@ -154,7 +154,7 @@ void fragment() {
 	if (cabin > 0.0 && kind != PAINT && kind != HUB && kind != TYRE && lp.z > -0.72 && lp.z < 1.35 && abs(lp.x) < 0.9 && lp.y > 0.12 && lp.y < 1.19) emi += c * cabin * (0.35 + 0.65 * ao) * (0.7 + 0.5 * nw.y) * mix(vec3(1.0), sky_hor, sunlit); // Licht, das durch die Scheiben hereinfällt
 	emi += (rc * fr * coat + rb * f * (1.0 - fr * coat)) * occ * occ;
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz); ROUGHNESS = rough; METALLIC = metal; SPECULAR = spec; AO = ao; AO_LIGHT_AFFECT = 0.35;
-	if (kind == MIRROR && has_rear > 0.5) { vec2 q = vec2((abs(lp.x) - side_mirror.x) / side_mirror.z, (lp.y - side_mirror.y) / side_mirror.w) + 0.5; vec2 t = vec2(lp.x < 0.0 ? 0.5 - q.x * 0.42 : 0.5 + q.x * 0.42, 1.0 - q.y); if (mid_mirror.z > 0.0 && abs(lp.x - mid_mirror.x) < mid_mirror.z * 0.6) t = 1.0 - ((lp.xy - mid_mirror.xy) / mid_mirror.zw + 0.5); c = vec3(0.02); emi = texture(rear, t).rgb * 0.9 + rc * 0.02; rough = 0.3; ROUGHNESS = rough; METALLIC = 0.0; }
+	if (kind == MIRROR && has_rear > 0.5) { vec2 q = vec2((abs(lp.x) - side_mirror.x) / side_mirror.z, (lp.y - side_mirror.y) / side_mirror.w) + 0.5; vec2 t = vec2(lp.x < 0.0 ? 0.5 + q.x * 0.42 : 0.5 - q.x * 0.42 /* die Kamera schaut nach hinten, links im Auto liegt rechts im Bild */, 1.0 - q.y); if (mid_mirror.z > 0.0 && abs(lp.x - mid_mirror.x) < mid_mirror.z * 0.6) t = 1.0 - ((lp.xy - mid_mirror.xy) / mid_mirror.zw + 0.5); c = vec3(0.02); emi = texture(rear, t).rgb * 0.9 + rc * 0.02; rough = 0.3; ROUGHNESS = rough; METALLIC = 0.0; }
 	ALBEDO = to_out(c); EMISSION = to_out(emi);
 #ifndef BAKED
 	if (coat > 0.0 && sunlit < 0.5) { CLEARCOAT = coat; CLEARCOAT_ROUGHNESS = 0.06; }

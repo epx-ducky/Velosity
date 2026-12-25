@@ -35,7 +35,7 @@
  },
  "ton": {"datei": "gt3", "last": [4750, 5510, 6090, 6900, 7550, 8630], "schub": [5030, 5470, 5950, 6840], "extra": {"getriebe": 0.34, "klappern": 0.75, "knall": 0.55, "kabine": 0.8}},
  "kaesten": [[1.9, 2.42, 0.82], [-2.38, 1.9, 0.98]],
- "stoss": {"traegheit": 1.7, "drall_hinten": 3.4, "reifen_giermoment": 9.0, "schraeglauf_grenze": 0.26},
+ "stoss": {"traegheit": 1.7, "drall_hinten": 3.4, "reifen_giermoment": 14.0, "schraeglauf_grenze": 0.36},
  "schnitt": {"vorn": [-1.71, 0.20, 0.25], "vorn_rest": [0.2, 0.17, -2.2], "hinten": [1.78, 1.035], "hinten_rest": [0, 0.95, 1.9]},
  "spiegel": {"mitte": [1.055, 0.970], "groesse": [0.212, 0.128]},
  "innenspiegel": {"mitte": [-0.05, 1.098], "groesse": [0.234, 0.061]},

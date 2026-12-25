@@ -73,6 +73,7 @@ func _boxes(c: Vehicle) -> Array:
 
 ## Gegner fährt geradeaus, ein Auto stößt seitlich gegen Hinterachse, Mitte oder Vorderachse
 func _spins() -> void:
+	var full := 60.0 if Wagen.ist("gt3") else 90.0 # der schwere GT3 mit Rädern an den Ecken dreht sich nach demselben Stoß weniger weit
 	# Nase des Rammenden: 1 m neben dem Heck, Mitte, 40 cm vor der Nase des Getroffenen. Maße der gewählten Klasse, sonst treffen sich kürzere Autos gar nicht
 	var k: Array = Wagen.D.kaesten; var tip: float = k[0][1]; var tail: float = k[-1][0]; var wide: float = k.map(func(q: Array) -> float: return q[2]).max(); var waist: float = k[1][2]
 	for v: float in [40.0, 70.0]:
@@ -87,5 +88,5 @@ func _spins() -> void:
 					if i in [30, 60, 120, 180, 300]: line += " %.2f s:%d°" % [i * DT, roundi(rad_to_deg(off))]
 					if i == 60: c.position += Vector3(0, 0, 500); f.cars.erase(c) # danach nur noch den Getroffenen beobachten
 					if back < 0.0 and i > 60 and off < 0.35 and r.vel.length() > 30.0 and absf(r.x - r.lane(r.s)) < 1.5: back = i * DT
-				var deg := rad_to_deg(most); var good := r.rescues == 0 and (deg < 25.0 if dv < 3.0 else (deg > 90.0 if where[0] == "hinten" else true)) and back > 0.0 and f.contacts > 0; ok = ok and good
+				var deg := rad_to_deg(most); var good := r.rescues == 0 and (deg < 25.0 if dv < 3.0 else (deg > full if where[0] == "hinten" else true)) and back > 0.0 and f.contacts > 0; ok = ok and good
 				print("DREHER %d m/s, quer %d m/s, %-6s: größter Winkel %3d°, Verlauf%s, wieder unterwegs nach %.1f s  %s" % [v, dv, where[0], roundi(deg), line, back, "gut" if good else "FEHLER"]); c.queue_free()

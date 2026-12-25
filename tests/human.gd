@@ -17,7 +17,8 @@ var _lane := 0.0 ## Zielspur neben der Ideallinie
 var _lane_t := 0.0
 var _early := 0.0 ## bremst so viele Sekunden zu früh, negativ zu spät
 var _zone := false
-var _shift_at := 9200.0
+var _revs: float = Drivetrain.LIMIT / 9600.0 ## Drehzahlen dieser Klasse gegenüber der Formel 1
+var _shift_at := 9200.0 * _revs
 var _event := 30.0
 var _off_t := 0.0
 var _slow_t := 0.0
@@ -111,7 +112,7 @@ func _drive(racing: float) -> void:
 		var plan: float = t.speed[int((car.s + v * 0.05) / ds + 1) % t.n]; var next: float = t.speed[int((car.s + v * (1.0 + _early)) / ds + 1) % t.n]; var zone: bool = v > 35.0 and t.speed[int((car.s + v * 1.4) / ds) % t.n] < v - 8.0
 		if zone and not _zone: # neue Bremszone: zu früh oder zu spät, oft mit Spurwechsel
 			_early = rng.randf_range(-1.0, 0.55); if rng.randf() < 0.45: _lane = rng.randf_range(-4.5, 4.5); _lane_t = 1.5
-		_zone = zone; if not zone and plan > 40.0: _early = 0.0; _shift_at = rng.randf_range(8300.0, 9650.0)
+		_zone = zone; if not zone and plan > 40.0: _early = 0.0; _shift_at = rng.randf_range(8300.0, 9650.0) * _revs
 		var want := minf(plan, next if _early > -1.0 and zone else INF) * _skill; want *= car.pace(maxf(want, 5.0))
 		if _off_t > 0.0 or car.ground > Track.KERB and car.ground != Track.TARMAC: want = minf(want, maxf(14.0, plan * 0.45))
 		if _slow_t > 0.0: want = minf(want, 0.6 * plan) # verschaltet, kommt schlecht heraus
@@ -139,5 +140,5 @@ func _drive(racing: float) -> void:
 	car.throttle = move_toward(car.throttle, float(_gas and not _brk), DT * 6.0); car.brake = move_toward(car.brake, float(_brk), DT * 7.0); car.steer = move_toward(car.steer, _st, DT * (3.2 if absf(_st) > absf(car.steer) else 5.0))
 	var g := car.gears; var f := v * signf(car.vel.dot(Vector2.from_angle(car.yaw)) + 0.01)
 	if g.gear < 1: g.shift(true, f)
-	elif g.rpm > _shift_at and g.gear < 8: g.shift(true, f)
-	elif g.gear > 1 and Drivetrain.revs(v, g.gear - 1) < 7600.0: g.shift(false, f)
+	elif g.rpm > _shift_at and g.gear < Drivetrain.GEARS.size(): g.shift(true, f)
+	elif g.gear > 1 and Drivetrain.revs(v, g.gear - 1) < 7600.0 * _revs: g.shift(false, f)

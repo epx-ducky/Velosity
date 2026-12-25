@@ -36,7 +36,7 @@ func bite() -> float: return 1.0 - 0.45 * smoothstep(0.15, 1.0, heiss) * z.hitzi
 
 
 func _make_smoke() -> void:
-	var e := _smoke; var m := QuadMesh.new(); m.size = Vector2.ONE; m.material = _mat; e.mesh = m; _mat.shader = load("res://shaders/rauch.gdshader"); _mat.set_shader_parameter("puffs", load("res://assets/generated/puffs.png")); var l: float = 0.75 if World.car_light.get("sunlit", 0.0) > 0.5 else 0.30; _mat.set_shader_parameter("light", Vector3(l, l, l))
+	var e := _smoke; var m := QuadMesh.new(); m.size = Vector2.ONE; m.material = _mat; e.mesh = m; _mat.shader = load("res://shaders/rauch.gdshader"); _mat.set_shader_parameter("eye", Wagen.auge()); _mat.set_shader_parameter("puffs", load("res://assets/generated/puffs.png")); var l: float = 0.75 if World.car_light.get("sunlit", 0.0) > 0.5 else 0.30; _mat.set_shader_parameter("light", Vector3(l, l, l))
 	e.amount = 34 if CarSkin.quest else 80; e.lifetime = 0.9 if CarSkin.quest else 1.5; e.local_coords = false; e.spread = 9.0; e.angle_max = 360.0; e.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; e.emission_box_extents = Vector3(0.38, 0.02, 0.30); e.gravity = Vector3(0, 0.9, 0); e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var s := Curve.new(); s.max_value = 2.6; s.add_point(Vector2(0, 0.55)); s.add_point(Vector2(1, 2.6)); e.scale_amount_curve = s; add_child(e); e.position = Wagen.v3(Wagen.D.rauch_ort); e.custom_aabb = AABB(Vector3(-60, -20, -60), Vector3(120, 60, 120))
 
