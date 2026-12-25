@@ -51,7 +51,8 @@ func handschuh(an: bool) -> void:
 func aermel(c: Color) -> void: for m in _netze: if m.name.begins_with("huelle"): var g: StandardMaterial3D = Mensch.look("spieler", "huelle").duplicate(); g.albedo_texture = null; g.albedo_color = c; m.set_surface_override_material(0, _nah(g))
 ## Was direkt vor dem Auge liegt, löst sich auf
 func _nah(m: StandardMaterial3D) -> StandardMaterial3D: var k: StandardMaterial3D = m.duplicate(); k.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER; k.distance_fade_min_distance = 0.20; k.distance_fade_max_distance = 0.34; return k
-func durchsichtig(a: float) -> void: for m in _netze: m.transparency = 1.0 - a
+func durchsichtig(a: float) -> void:
+	for m in _netze: for i in m.mesh.get_surface_count(): var s: StandardMaterial3D = m.get_surface_override_material(i).duplicate(); s.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_DISABLED; s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS if a < 1.0 else BaseMaterial3D.TRANSPARENCY_DISABLED; s.albedo_color.a = a; m.set_surface_override_material(i, s)
 
 
 func nimm(t: Tat) -> void:

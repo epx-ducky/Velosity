@@ -1,0 +1,13 @@
+{
+	"_": "Ende 2, die Box danach. Der Spieler sieht alles, ist aber nicht da: Seine Hände gehen durch alles hindurch, niemand sieht ihn an. Sein Telefon summt, Rolf ruft an. Elias sitzt noch mit Helm im Auto. Zwei Klopfer ohne Ton, er hebt kurz den Kopf. Kein Podium, keine Musik.",
+	"saetze": {
+		"eb_1": ["Ruth", "Elias. Das Podium."],
+		"eb_2": ["Ruth", "Ich sag ihnen, sie sollen ohne dich anfangen."],
+		"eb_3": ["Mila", "Nimm den Helm ab."],
+		"eb_4": ["Elias", "Gleich."],
+		"eb_5": ["Elias", "Hast du das gehört?"],
+		"eb_6": ["Mila", "Was?"],
+		"eb_7": ["Elias", "Nichts."],
+		"eb_8": ["Ruth", "Macht das Tor zu."]
+	}
+}
