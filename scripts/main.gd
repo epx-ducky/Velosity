@@ -262,10 +262,8 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if not car.autopilot:
+	if not car.autopilot and not vr:
 		var gas := Input.get_action_strength("gas"); var brk := Input.get_action_strength("brake"); var st := Input.get_axis("left", "right")
-		if vr:
-			gas = maxf(gas, goggles.value("trigger", 1)); brk = maxf(brk, goggles.value("trigger", 0)); if goggles.steering(): st = goggles.steering()
 		car.throttle = move_toward(car.throttle, gas, delta * 6.0); car.brake = move_toward(car.brake, brk, delta * 7.0) # Tasten weich, Trigger kaum verzögert
 		car.steer = move_toward(car.steer, st, delta * (3.2 if absf(st) > absf(car.steer) else 5.0))
 	var before := form.phase; var parked := car.pilot.is_valid(); form.advance(delta)

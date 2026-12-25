@@ -8,7 +8,7 @@ const BOARD := Vector2i(1200, 330) ## Rennanzeige über dem Halo
 const SEAT_PANEL := [Vector3(0, 0.03, -1.70), 1.95] ## Mitte vom Auge aus und Breite in Metern, im Cockpit
 const ROOM_PANEL := [Vector3(-0.52, 0.12, -2.05), 2.0] ## links vor dem Betrachter, rechts daneben steht das Auto
 const LAYER := 100 ## Zeichenreihenfolge über Cockpit und Strecke
-const HELP := [["Rechter Trigger", "Gas"], ["Linker Trigger", "Bremse"], ["Stick links oder rechts", "Lenken"], ["Rechter Griff (Mittelfinger)", "Hochschalten, am Ende von Gelb"], ["Linker Griff (Mittelfinger)", "Runterschalten, im Stand rückwärts"], ["A", "Tempo 80 für die Boxengasse"], ["B", "Zurück auf die Strecke"], ["X", "Reifen für den Stopp wählen"], ["Y", "Pause"]]
+const HELP := [["Rechter Trigger", "Gas"], ["Linker Trigger", "Bremse"], ["Stick links oder rechts", "Lenken, andere Arten unter Pause"], ["Rechter Griff (Mittelfinger)", "Hochschalten, am Ende von Gelb"], ["Linker Griff (Mittelfinger)", "Runterschalten, im Stand rückwärts"], ["A", "Halten: Tempo 80 für die Boxengasse"], ["B", "Halten: zurück auf die Strecke"], ["X", "Reifen für den Stopp wählen"], ["Y", "Pause"]]
 const BUZZ := {"aus": 0.0, "normal": 1.0, "stark": 1.6} ## Einstellung Vibration
 
 static var fake := "--brille" in OS.get_cmdline_user_args()
@@ -40,6 +40,11 @@ var _last := 0
 var buzz := 0.0 ## Stärke der Vibration, 0 bis 1
 var _knock := 0.0
 var _pulse := 0.0
+var drive := VrDrive.new()
+var _drift := 0.0
+var _held_grip := [true, true]
+var _wish := [0.0, 0.0] ## gewünschter Gangwechsel, so lange noch gültig
+var _press := {} ## wie lange A und B schon gehalten werden, unter 0 = erledigt
 
 
 func start(m: Node3D, x: OpenXRInterface) -> void:
@@ -79,7 +84,7 @@ func _view(vp: SubViewport, px: Vector2i, on: MeshInstance3D) -> void:
 
 ## Menü, Rennanzeige und Tafeln der Fahrt übernehmen
 func adopt(status: Label, note: Label, lamps: Control) -> void:
-	var menu: Menu = main.menu; menu.vr = self; menu.stage = _stage; screen.add_child(menu)
+	main.car.ahead = ride; main.car.gears.shifted.connect(click); var menu: Menu = main.menu; menu.vr = self; menu.stage = _stage; screen.add_child(menu)
 	for c: Control in [status, note, lamps]: c.reparent(board, false)
 	status.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); status.offset_top = 6; status.offset_bottom = 90; status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; status.add_theme_font_size_override("font_size", 34)
 	note.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); note.offset_top = 196; note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; note.add_theme_font_size_override("font_size", 42)
@@ -99,10 +104,56 @@ func stick(hand: int) -> Vector2: return said.get(_name("primary", hand), Vector
 func strongest() -> Vector2: var l := stick(0); var r := stick(1); return r if r.length() > l.length() else l
 
 
-## Lenken mit dem Stick: kleine Totzone, in der Mitte feiner
-func steering() -> float:
-	var x := stick(1).x if absf(stick(1).x) > absf(stick(0).x) else stick(0).x
-	return signf(x) * ((absf(x) - 0.08) / 0.92) ** 1.5 if absf(x) > 0.08 else 0.0
+func down(b: String, hand: int) -> bool: return value(b, hand) > 0.5 if fake else hands[hand].is_button_pressed(b)
+
+
+## Vor jedem Rechenschritt des Autos: lenken, Gas, Bremse, schalten. Gibt die Dauer des Bildes zurück.
+func ride(delta: float) -> float:
+	delta = even(delta); var car: Car = main.car
+	if car.autopilot or main.menu.visible: drive.clear(); return delta
+	var v := car.vel.length(); var way: String = Prefs.get_("vr_lenken")
+	if way == "haende": drive.hands(hands[0].position, hands[1].position, fake or hands[0].get_has_tracking_data() and hands[1].get_has_tracking_data(), v, delta)
+	else: drive.stick(stick(1).x if absf(stick(1).x) > absf(stick(0).x) else stick(0).x, v, way, delta)
+	drive.pedals(maxf(value("trigger", 1), Input.get_action_strength("gas")), maxf(value("trigger", 0), Input.get_action_strength("brake")), delta)
+	var key := Input.get_axis("left", "right"); car.steer = move_toward(car.steer, key, delta * 3.2) if key else drive.steer; car.throttle = drive.gas; car.brake = drive.brake
+	for h in 2: _grip(h, v, delta)
+	return delta
+
+
+## Bilddauer auf ganze Bilder der Brille runden: Messfehler von einer Tausendstelsekunde wären bei 300 km/h ein Ruckeln von 8 cm
+func even(delta: float) -> float:
+	var hz := xr.display_refresh_rate if xr else 72.0
+	if hz < 60.0 or delta * hz < 0.6 or delta > 0.1: return delta
+	var n := maxf(1.0, roundf((delta + _drift) * hz)); _drift = clampf(_drift + delta - n / hz, -0.6 / hz, 0.6 / hz); return n / hz
+
+
+## Griff als Schaltwippe: erst deutliches Drücken zählt, danach muss er losgelassen werden. Wird gerade noch geschaltet oder ist
+## der Motor zum Runterschalten kurz zu schnell, wartet der Wunsch einen Moment, statt verloren zu gehen.
+func _grip(h: int, v: float, delta: float) -> void:
+	var g := value("grip", h); var car: Car = main.car; var gears := car.gears
+	if g > 0.6 and not _held_grip[h]: _held_grip[h] = true; _wish[h] = 0.35
+	elif g < 0.35: _held_grip[h] = false
+	if _wish[h] <= 0.0: return
+	_wish[h] -= delta; var wait := gears.cut > 0.0 or h == 0 and gears.gear > 1 and gears.at_revs(v, gears.gear - 1) > Drivetrain.OVERREV
+	if wait and _wish[h] > 0.0: return
+	_wish[h] = 0.0; main._shift(h == 1)
+
+
+## Spürbarer Klick in der Hand, die geschaltet hat
+func click(up: bool) -> void: hands[int(up)].trigger_haptic_pulse("haptic", 0.0, minf(0.85 * float(BUZZ[Prefs.get_("vibration")]), 1.0), 0.05, 0.0); _pulse = 0.06
+
+
+## A und B liegen neben dem Stick. Bei Tempo müssen sie gehalten werden, sonst kostet ein Versehen das Rennen
+func _long(delta: float) -> void:
+	for a: Array in [["ax_button", 0.35, "limiter", "A halten: Tempo 80 für die Box"], ["by_button", 0.6, "reset", "B halten: zurück auf die Strecke"]]:
+		var b: String = a[0]
+		if down(b, 1):
+			if _press.get(b, -1.0) < 0.0: continue
+			_press[b] += delta
+			if _press[b] >= a[1] or main.car.vel.length() < 8.0: _press[b] = -1.0; _act(a[2])
+		else:
+			if _press.get(b, 0.0) > 0.0: main._tell(a[3], true, 1.6)
+			_press[b] = 0.0
 
 
 ## Stoß gegen Auto oder Wand: übertönt das Fahrzittern und klingt aus
@@ -131,10 +182,6 @@ func press(b: String, hand: int) -> void:
 		elif b == "menu_button": _pad(JOY_BUTTON_START)
 		return
 	match _name(b, hand):
-		"r_grip_click": main._shift(true)
-		"l_grip_click": main._shift(false)
-		"r_ax_button": _act("limiter")
-		"r_by_button": _act("reset")
 		"l_ax_button": _act("tyre")
 		"l_by_button", "l_menu_button": menu.pause()
 
@@ -157,8 +204,8 @@ func _process(delta: float) -> void:
 	var menu: Menu = main.menu; var open := menu.visible; _place(menu); _rumble(delta, open)
 	_fade = move_toward(_fade, 0.0, delta * 2.6); _black.visible = _fade > 0.0; (_black.material_override as StandardMaterial3D).albedo_color.a = minf(_fade, 1.0)
 	_panel.visible = open; screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS if open else SubViewport.UPDATE_DISABLED
-	if open: _navigate(delta); _point()
-	else: _beam.visible = false; _dot.visible = false; _down = value("trigger", 0) > 0.3 or value("trigger", 1) > 0.3
+	if open: _navigate(delta); _point(); _held_grip = [true, true]; _wish = [0.0, 0.0]; _press = {"ax_button": -1.0, "by_button": -1.0}
+	else: _long(delta); _beam.visible = false; _dot.visible = false; _down = value("trigger", 0) > 0.3 or value("trigger", 1) > 0.3
 	_sign.visible = not open; _frame += 1
 	if not open: # kleine Anzeigen abwechselnd erneuern, das spart der Brille viele Zeichenaufrufe
 		if _frame % 8 == 0: board.render_target_update_mode = SubViewport.UPDATE_ONCE

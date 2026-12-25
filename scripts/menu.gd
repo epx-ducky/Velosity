@@ -231,8 +231,13 @@ func settings() -> void:
 	for k in CarSound.choices(): names[k] = CarSound.NAMES[k]
 	_pick("Motorsound", "Beim Umschalten hörst du den Motor kurz hochdrehen", names, CarSound.choice, func(k: String) -> void: CarSound.choice = k; Prefs.put("motorsound", k); _preview()).name = "motorsound"
 	_pick("Tempogefühl", "Wie stark alles zittert und das Bild zieht, je schneller du fährst" if not vr else "Wie stark das Cockpit zittert, je schneller du fährst", {"aus": "Aus", "normal": "Normal", "stark": "Stark"}, Prefs.get_("ruetteln"), func(k: String) -> void: Prefs.put("ruetteln", k))
+	if vr: _steering()
 	if vr: _pick("Vibration", "Die Controller vibrieren stärker, je schneller du fährst", {"aus": "Aus", "normal": "Normal", "stark": "Stark"}, Prefs.get_("vibration"), func(k: String) -> void: Prefs.put("vibration", k))
 	_onoff("Schalthinweise", "Sagt nach jedem Gang, ob du zu früh oder zu spät geschaltet hast", "schalthinweise"); _onoff("Minikarte", "Streckenkarte rechts oben" if vr else "Streckenkarte oben rechts", "minikarte")
+
+
+## Brille: wie gelenkt wird
+func _steering() -> void: _pick("Lenken", "Mit den Händen: beide Controller wie ein Lenkrad halten und drehen", VrDrive.WAYS, Prefs.get_("vr_lenken"), func(k: String) -> void: Prefs.put("vr_lenken", k))
 
 
 func pause() -> void:
@@ -241,6 +246,7 @@ func pause() -> void:
 	_go("Neustart", "Alle zurück in die Startaufstellung", func() -> void: _cut(func() -> void: close(); restart.emit(); _page.visible = false), true)
 	_go("Einstellungen", _about(), settings, true)
 	_go("Hauptmenü", "Die laufende Fahrt wird beendet", func() -> void: _cut(func() -> void: leave.emit(); home()), true, "back")
+	if vr: _steering()
 	if vr: _go("Sitz zentrieren", "Geradeaus schauen, dann bestätigen", func() -> void: vr.recenter(); close()); _pick("Autopilot", "Das Auto fährt selbst. Ein Sieg zählt dann nicht", {false: "Aus", true: "An"}, car.autopilot, func(on: bool) -> void: car.autopilot = on)
 	_go("Beenden", "Spiel schließen", func() -> void: get_tree().quit(), true)
 
