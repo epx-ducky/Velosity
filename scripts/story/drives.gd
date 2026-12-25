@@ -31,7 +31,10 @@ func _ready() -> void:
 	strength = part.get("staerke", 0.93); main._strength(); main.mode = "frei"; main._timed = false; main.map.visible = false; _alone(); _play.call_deferred()
 
 
-func _play() -> void: await call(part.id); if not _over: _done()
+func _play() -> void:
+	if int(part.kapitel) > 2 and main._fade: main._fade.kill(); main._help.modulate.a = 0.0 # die Tasten kennst du längst, H zeigt sie wieder
+	await call(part.id)
+	if not _over: _done()
 
 
 func _done(result := {}) -> void: _over = true; await ui.dark(1.0, _sec(1.4)); StoryBook.finish(get_tree(), result)
@@ -255,7 +258,8 @@ func talk_time() -> float: return Time.get_ticks_msec() / 1000.0
 # ------------------------------------------------------------ Kapitel 6: Windschatten
 func k6_finale() -> void:
 	var length := track.length; strength = 0.86; main._strength(); elias.drive_as(elias.who, 0.95, 5)
-	var knocks := func() -> void: await say("w1"); await say("w2"); await say("w12" if StorySave.get_("geheimnis", true) else "w13"); await say("w3"); talk.knock(); await talk.knock_back(8.0)
+	if StorySave.get_("band", true): var tape: Node3D = load("res://scripts/story/scenes/k6_box.gd").Band.new(true); car.find_child("steer", true, false).add_child(tape); tape.set("lage", 1.0) # das Band, das Elias dir gewickelt hat
+	var knocks := func() -> void: await say("w1"); await say("w2"); await say("w3"); talk.knock(); await talk.knock_back(8.0)
 	main.mode = "rennen"; _race.call(2, knocks, func(_p: int, way: float) -> void: # die beiden ziehen dem Feld davon, Elias bleibt immer in deiner Nähe
 		var gap := ahead(elias); elias.cap = INF if gap < 10.0 else maxf(car.vel.length() + (30.0 - gap) * 0.4, 25.0); _keep_close(gap)
 		for r: Rival in main.rivals: if r != elias and way > 0.15: r.cap = 62.0
