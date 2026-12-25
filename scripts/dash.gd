@@ -50,4 +50,4 @@ func _drs(dim: Color) -> void:
 	var box := Rect2(520, 100, 234, 54); var can := car.drs.why(car) == ""; var c := GREEN if car.flap_open or can else YELLOW if car.drs.soon(car) else Color(dim, 0.45)
 	if car.flap_open: draw_rect(box, GREEN)
 	elif not can or fmod(Time.get_ticks_msec() / 1000.0, 0.3) < 0.2: draw_rect(box, c, false, 5.0)
-	_text("DRS OFFEN" if car.flap_open else "DRS", Vector2(520, 142), 234, 42, Color.BLACK if car.flap_open else c)
+	_text("DRS OFFEN" if car.flap_open else "DRS", Vector2(520, 141), 234, 38, Color.BLACK if car.flap_open else c)

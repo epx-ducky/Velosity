@@ -129,7 +129,7 @@ func _map_panel() -> void:
 	q.material_override = k; q.position = Vector3(0.27, 0.60, -0.52); q.rotation = Vector3(-0.35, -0.35, 0); q.name = "Karte"; car.add_child(q)
 
 
-func aim_mirrors() -> void: _rear.global_transform = car.global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.95, 2.9))
+func aim_mirrors() -> void: _rear.global_transform = car.global_transform * Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -0.035), Vector3(0, 1.045, 0.98)) # über der Motorhaube: wie im echten Spiegel ist der Heckflügel mit im Bild
 
 
 func _rivals() -> void:
