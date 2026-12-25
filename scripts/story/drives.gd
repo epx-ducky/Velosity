@@ -16,7 +16,7 @@ var part := {}
 var on_step := Callable()
 var _over := false ## Teil ist zu Ende, Unfälle zählen nicht mehr
 var _told := {}
-var _rain: CPUParticles3D
+var _rain: MultiMeshInstance3D
 signal never ## wartet, bis die Szene abgeräumt ist
 var _wet := AudioStreamPlayer.new()
 var _roll := 0.0
@@ -108,8 +108,9 @@ func _race(place: int, before := Callable(), live := Callable()) -> int:
 
 ## Regen: Tropfen um das Auto, nasse Straße, Geräusch
 func _raining() -> void:
-	_rain = CPUParticles3D.new(); var m := BoxMesh.new(); m.size = Vector3(0.006, 0.55, 0.006); var k := StandardMaterial3D.new(); k.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; k.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; k.albedo_color = Color(0.72, 0.78, 0.88, 0.30); m.material = k; _rain.mesh = m
-	_rain.amount = 500 if CarSkin.quest else 1400; _rain.lifetime = 0.9; _rain.preprocess = 0.9; _rain.local_coords = false; _rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; _rain.emission_box_extents = Vector3(16, 1, 16); _rain.direction = Vector3.DOWN; _rain.spread = 2.0; _rain.gravity = Vector3.ZERO; _rain.initial_velocity_min = 13.0; _rain.initial_velocity_max = 17.0; _rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; main.add_child(_rain)
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = QuadMesh.new(); mm.instance_count = 1800 if CarSkin.quest else 3600; for i in mm.instance_count: mm.set_instance_transform(i, Transform3D())
+	_rain = MultiMeshInstance3D.new(); _rain.multimesh = mm; var m := ShaderMaterial.new(); m.shader = load("res://shaders/rain.gdshader"); _rain.material_override = m; _rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _rain.custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4); main.add_child(_rain)
+	(main.world._mats.asphalt as ShaderMaterial).set_shader_parameter("wet", 1.0)
 	main.world.env.fog_density *= 2.6; main.world.env.fog_light_color = main.world.env.fog_light_color.lerp(Color(0.42, 0.45, 0.50), 0.6); if StoryTalk.sound("regen"): _wet.stream = StoryTalk.sound("regen"); (_wet.stream as AudioStreamOggVorbis).loop = true; _wet.bus = "Effekte"; _wet.volume_db = -9.0; add_child(_wet); _wet.play()
 	for c: Vehicle in [car] + main.rivals: c.grip_k *= 0.80
 
@@ -124,7 +125,7 @@ func _keep_close(gap: float, far := 120.0) -> void:
 func _process(delta: float) -> void:
 	main.map.visible = part.has("runden") and Prefs.get_("minikarte"); if panel: panel.follow(car.global_transform, main.EYE)
 	if on_step: on_step.call(delta)
-	if _rain: var v := Vector3(car.vel.x, 0, car.vel.y); _rain.global_position = car.global_position + v * 0.55 + Vector3(0, 7.5, 0)
+	if _rain: var m: ShaderMaterial = _rain.material_override; m.set_shader_parameter("center", get_viewport().get_camera_3d().global_position); m.set_shader_parameter("speed", Vector3(car.vel.x, 0, car.vel.y))
 	if car.out and not _over: _crashed()
 
 

@@ -6,6 +6,11 @@ void fragment() {
 	vec3 c; float r; float gl; float m;
 	vec3 na = vec3(0.0);
 	surface(lm, UV, UV2, COLOR, c, r, gl, m, na);
+#ifdef LAMPS
+	if (wet > 0.0) { // Regen: dunkler Asphalt, Pfützenfilm, der die Lampen spiegelt
+		float pool = smoothstep(0.40, 0.62, texture(detail, wp.xz / 23.0).b * 0.6 + texture(detail, wp.zx / 61.0).b * 0.4); c *= 1.0 - wet * 0.42; r = mix(r, mix(0.30, 0.10, pool), wet); m *= 1.0 - wet * 0.7 * pool; gl = mix(gl, 1.6, wet);
+	}
+#endif
 	vec3 n = normalize(wn);
 #ifdef BAKED
 	vec3 v = normalize(CAMERA_POSITION_WORLD - wp);
