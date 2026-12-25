@@ -26,13 +26,17 @@ func _run() -> void:
 	if CarSkin.quest: World.car_light = {"sunlit": 0.0, "hall": 1.0, "sky_top": top, "sky_hor": hor}
 	var road := MeshInstance3D.new(); var plane := PlaneMesh.new(); plane.size = Vector2(300, 300); road.mesh = plane; var m := StandardMaterial3D.new(); m.albedo_color = Color(0.2, 0.2, 0.2); m.roughness = 0.85; road.material_override = m; box.add_child(road)
 	var c := _nums("farbe", "0.006,0.030,0.16"); var a := _nums("akzent", "0.80,0.045,0.012"); var name_ := _arg("modell", "f2"); var file := name_ + ("_quest" if CarSkin.quest or "--gegner" in OS.get_cmdline_user_args() else "")
+	if not ResourceLoader.exists("res://assets/generated/%s.glb" % file): push_error("Modell fehlt: " + file); quit(1); return
 	var body: Node3D = load("res://assets/generated/%s.glb" % file).instantiate(); box.add_child(body); var skin := CarSkin.new(body, true, Color(c[0], c[1], c[2]), Color(a[0], a[1], a[2]))
 	var lack := _arg("lack", "")
 	for k in skin.mats:
 		k.set_shader_parameter("frame", Basis.IDENTITY); k.set_shader_parameter("along", Vector4(3.0, 0.0, 11.0, 15.0))
 		if lack: for t: Array in [["livery", ""], ["livery_n", "_n"], ["logos", "_logos"]]: k.set_shader_parameter(t[0], load("res://assets/generated/%s%s.png" % [lack, t[1]]))
+	_stage(body, name_, int(_arg("stufe", "99")))
 	var steer: Node3D = body.find_child("steer"); CarSkin.arms(body, steer); var q := _nums("anzeige", "0,0.0363,0.0149,0.092") # Anzeige als leuchtende Fläche, damit Lage und Größe stimmen
-	var s := MeshInstance3D.new(); var quad := QuadMesh.new(); quad.size = Vector2(q[3], q[3] * 416.0 / 768.0); s.mesh = quad; var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.albedo_color = Color(0.05, 0.25, 0.4); s.material_override = sm; s.position = Vector3(q[0], q[1], q[2]); steer.add_child(s)
+	var s := MeshInstance3D.new(); var quad := QuadMesh.new(); quad.size = Vector2(q[3], q[3] * 416.0 / 768.0); s.mesh = quad; var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.albedo_color = Color(0.05, 0.25, 0.4); s.material_override = sm; s.position = Vector3(q[0], q[1], q[2])
+	if "--brett" in OS.get_cmdline_user_args(): body.add_child(s); s.rotation.x = q[4] # Anzeige am Armaturenbrett: --anzeige=x,y,z,breite,drehung
+	else: steer.add_child(s)
 	var lamps := PackedVector4Array(); for i in 21: lamps.append(Vector4(0, 1, 0.05, 1) if i < 5 else Vector4(1, 0.6, 0, 1) if i < 10 else Vector4.ZERO)
 	skin.leds.set_shader_parameter("lights", lamps)
 	var e := _nums("auge", "0,0.80,0.14"); var eye := Vector3(e[0], e[1], e[2]); var cam := Camera3D.new(); box.add_child(cam); cam.near = 0.03; cam.make_current()
@@ -44,3 +48,18 @@ func _run() -> void:
 		for i in 5: await process_frame
 		await RenderingServer.frame_post_draw; root.get_texture().get_image().save_jpg("res://build/wagen/%s_%s.jpg" % [file, v], 0.92); print("BILD ", v, "  Dreiecke ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	quit()
+
+
+## Umbaustufe zeigen und Scheiben, Lampen und dunkles Glas mit einfachen Materialien versehen, falls CarSkin sie noch nicht kennt
+func _stage(body: Node3D, name_: String, n: int) -> void:
+	var path := "res://data/wagen/%s.json" % name_
+	if FileAccess.file_exists(path):
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path)); var list: Array = d.get("umbau", [])
+		for i in list.size(): for k: String in ["zeigt", "versteckt"]: for q: String in list[i].get(k, []): var o := body.find_child(q); if o: o.visible = (i < n) == (k == "zeigt")
+	var out := "--gegner" in OS.get_cmdline_user_args(); for q: Array in [["glas_dunkel", out], ["scheibe", not out], ["scheiben_rest", not out]]: var o := body.find_child(q[0]); if o: o.visible = q[1]
+	var glass := StandardMaterial3D.new(); glass.albedo_color = Color(0.05, 0.06, 0.065, 0.16); glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; glass.roughness = 0.05; glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var lamp := StandardMaterial3D.new(); lamp.albedo_color = Color.WHITE; lamp.emission_enabled = true; lamp.emission = Color(1, 0.97, 0.9); lamp.emission_energy_multiplier = 4.0
+	for o: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		for i in o.mesh.get_surface_count():
+			var k := o.mesh.surface_get_material(i).resource_name if o.mesh.surface_get_material(i) else ""
+			if k in ["scheibe", "lamp"] and not o.get_surface_override_material(i): o.set_surface_override_material(i, glass if k == "scheibe" else lamp)

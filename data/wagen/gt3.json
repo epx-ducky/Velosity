@@ -1,0 +1,48 @@
+{
+ "hinweis": "GT3, Team Adler Motorsport, Fahrer links. Nur was anders ist als in f1.json, jeder genannte Block ist vollständig. Netz: tools/build_gt3.py, Lack: tools/paint_gt3.py. umbau: Teile in der Reihenfolge des Einbaus. fehlt = Folgen, solange das Teil nicht eingebaut ist (Faktoren auf kraft, halt, abtrieb, luft, bremse, antritt, schalten; Zuschläge auf krank, rauch, hitze, zug, hitzig = nachlassende Bremse, weich = Aufbau schwankt). zeigt/versteckt: Knoten im Modell bei eingebautem Teil.",
+ "name": "GT3",
+ "modell": {"auto": "gt3", "quest": "gt3_quest", "gegner": "gt3_quest", "gegner_quest": "gt3_gegner_quest"},
+ "lack": {"bild": "gt3_lack", "relief": "gt3_lack_n", "logos": "gt3_lack_logos", "enden": 1},
+ "lack_alt": {"bild": "gt3_alt", "relief": "gt3_alt_n", "logos": "gt3_alt_logos", "enden": 1},
+ "auge": [-0.36, 1.015, 0.45],
+ "helmkamera": [-0.36, 1.55, 0.95],
+ "anzeige": {"art": "gt3", "am": "body", "ort": [-0.36, 0.8857, -0.3222], "drehung": -0.20, "groesse": [0.210, 0.11375]},
+ "fahren": {"halt": 14.5, "abtrieb": 0.00125, "hoechstens": 26.0, "bremse": 15.5, "bremse_tempo": 0.0014, "antritt": 8.5, "luft": 0.00059, "wendekreis": 7.5, "plan": [11.2, 0.00095, 80.0, 12.0, 0.0010]},
+ "antrieb": {
+  "hinweis": "V8 vorn, etwa 540 PS bei 1370 kg mit Fahrer, sechs Gänge, Begrenzer bei 8100. Einheiten wie in drivetrain.json.",
+  "leistung_w_kg": 293.0,
+  "reifen_beschleunigung": 8.5,
+  "luftwiderstand": 0.00059,
+  "gang_tempo": [25.0, 34.5, 44.5, 56.0, 68.0, 82.0],
+  "rueckwaerts_tempo": 9.0,
+  "leerlauf": 2900.0,
+  "rot_ab": 7800.0,
+  "begrenzer": 8100.0,
+  "runterschalten_hoechstens": 8450.0,
+  "drehmoment": [[0, 0.20], [2000, 0.62], [3500, 0.84], [4500, 0.94], [5500, 1.0], [6200, 1.0], [7000, 0.96], [7600, 0.90], [8100, 0.80], [9000, 0.5]],
+  "begrenzer_aussetzer": 0.07,
+  "leuchten": {"gruen_ab": 5200.0, "gelb_dauer": 0.5, "gelb_breite_mindestens": 420.0, "rot_dauer": 0.14},
+  "schalten": {"perfekt": 0.06, "gelb": 0.09, "gruen": 0.24, "rot": 0.09, "runter": 0.06, "automatik": 0.20, "automatik_runter": 0.09, "automatik_ab_punkt": 8, "leistung_am_ende_von_rot": 0.6, "motorbremse_manuell": 1.6, "motorbremse_automatik": 1.0}
+ },
+ "ton": {"datei": "gt3", "last": [4750, 5510, 6090, 6900, 7550, 8630], "schub": [5030, 5470, 5950, 6840], "extra": {"getriebe": 0.34, "klappern": 0.75, "knall": 0.55, "kabine": 0.8}},
+ "kaesten": [[1.9, 2.42, 0.82], [-2.38, 1.9, 0.98]],
+ "schnitt": {"vorn": [-1.71, 0.20, 0.25], "vorn_rest": [0.2, 0.17, -2.2], "hinten": [1.78, 1.035], "hinten_rest": [0, 0.95, 1.9]},
+ "spiegel": {"mitte": [1.055, 0.970], "groesse": [0.212, 0.128]},
+ "innenspiegel": {"mitte": [-0.05, 1.098], "groesse": [0.234, 0.061]},
+ "nummern": [
+  {"ort": [0, 0.745, -1.93], "seite": "oben", "neigung": 0.24, "groesse": [0.32, 0.24]},
+  {"ort": [0.938, 0.60, 0.05], "seite": "rechts", "groesse": [0.42, 0.30]},
+  {"ort": [-0.938, 0.60, 0.05], "seite": "links", "groesse": [0.42, 0.30]}
+ ],
+ "rad": {"spur": 0.82, "achse": 1.35, "radius": 0.345},
+ "umbau": [
+  {"id": "bremsen", "name": "Bremsen", "fehlt": {"bremse": 0.86, "hitzig": 1.0}, "zeigt": ["bremsen_neu"], "versteckt": ["bremsen_alt"]},
+  {"id": "motor", "name": "Motor", "fehlt": {"kraft": 0.80, "krank": 0.7, "rauch": 0.5}, "zeigt": ["haube_neu", "auspuff_neu"], "versteckt": ["haube_alt", "auspuff_alt"]},
+  {"id": "kuehler", "name": "Kühler", "fehlt": {"kraft": 0.97, "rauch": 0.4, "hitze": 1.0, "krank": 0.15}, "zeigt": ["grill_neu"], "versteckt": ["grill_alt"]},
+  {"id": "fahrwerk", "name": "Fahrwerk", "fehlt": {"halt": 0.91, "zug": 0.045, "weich": 1.0}, "zeigt": ["kotfluegel_neu"], "versteckt": ["kotfluegel_alt"]},
+  {"id": "fluegel", "name": "Heckflügel und Splitter", "fehlt": {"abtrieb": 0.35, "luft": 0.97, "halt": 0.985}, "zeigt": ["fluegel_neu", "splitter_neu"], "versteckt": ["fluegel_alt", "splitter_alt"]},
+  {"id": "lack", "name": "Lack", "fehlt": {}, "zeigt": ["banner", "brett_neu"], "versteckt": ["flicken", "riss", "zettel", "brett_alt"]},
+  {"id": "gewicht", "name": "Gewicht", "fehlt": {"kraft": 0.95, "halt": 0.98, "bremse": 0.97, "antritt": 0.96, "schalten": 1.5}, "zeigt": ["innen_neu"], "versteckt": ["innen_alt"]}
+ ],
+ "fahrer": "fahrer_gt3"
+}

@@ -1,6 +1,6 @@
 """Lackierung für GT3 und Formel 2 malen: Schriften, Flächen, Fugen. Braucht numpy und Pillow, kein Blender.
 Ein Blatt hat fünf Ansichten in Metern: "r" und "l" (Seiten: a = nach vorn, b = Höhe), "t" (Draufsicht: a = nach vorn, b = nach links),
-"v" und "h" (Vorder- und Heckansicht: a = nach rechts vom Fahrer aus, b = Höhe, nur mit uniform ends = 1 im Lackshader).
+"v" und "h" (Vorder- und Heckansicht: a = nach rechts vom Fahrer aus, b = Höhe, nur mit uniform ends = 1 im Lackshader, unterster Streifen 0 bis .2).
 Die Farben sind nur Platzhalter, der Shader ersetzt sie: GRUND, AKZENT und LINIE (Schrift). Dateien: <name>.png, <name>_n.png, <name>_logos.png in assets/generated.
 livery_n: RG Normale, B Schmutz, A Fugen. logos: R Schriften, G Startnummer."""
 import os
@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); GEN = os.path.join(ROOT, "assets/generated")
 N, SS = 4096, 2; PX = N / 6.2; Q = PX * SS
 GRUND, AKZENT, LINIE = (12, 50, 110), (236, 78, 38), (232, 232, 234)
-OFF = {"r": 6.2 * .8, "l": 6.2 * .6, "t": 6.2 * .2, "v": 6.2 * .4, "h": 6.2 * .4}; MID = {"v": 6.2 * .25, "h": 6.2 * .75}
+OFF = {"r": 6.2 * .8, "l": 6.2 * .6, "t": 6.2 * .2, "v": 0., "h": 0.}; MID = {"v": 6.2 * .25, "h": 6.2 * .75}
 FONTS = {k: os.path.join(ROOT, "assets/fonts/BarlowCondensed-%s.ttf" % k) for k in ("BoldItalic", "SemiBold", "SemiBoldItalic", "Medium")}
 
 
