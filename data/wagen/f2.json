@@ -1,0 +1,46 @@
+{
+ "hinweis": "Formel 2, Team Adler Motorsport. Nur was anders ist als in f1.json, jeder genannte Block ist vollständig. Netz: tools/build_f2.py, Lack: tools/paint_f2.py.",
+ "name": "Formel 2",
+ "modell": {"auto": "f2", "quest": "f2_quest", "gegner": "f2_quest", "gegner_quest": "f2_gegner_quest"},
+ "lack": {"bild": "f2_lack", "relief": "f2_lack_n", "logos": "f2_lack_logos", "enden": 0},
+ "anzeige": {"art": "f2", "am": "steer", "ort": [0, 0.03625, 0.0149], "drehung": 0.0, "groesse": [0.0920, 0.0498]},
+ "fahren": {"halt": 15.5, "abtrieb": 0.0031, "hoechstens": 36.0, "bremse": 16.0, "bremse_tempo": 0.0027, "antritt": 10.5, "luft": 0.00080, "wendekreis": 8.0, "plan": [11.9, 0.0024, 84.0, 12.4, 0.0020]},
+ "antrieb": {
+  "hinweis": "3,4 Liter V6 mit Turbo, etwa 620 PS bei 795 kg mit Fahrer, sechs Gänge, Begrenzer bei 8750. Einheiten wie in drivetrain.json.",
+  "leistung_w_kg": 573.0,
+  "reifen_beschleunigung": 10.5,
+  "luftwiderstand": 0.00080,
+  "gang_tempo": [25.0, 36.0, 47.5, 60.0, 74.0, 90.0],
+  "rueckwaerts_tempo": 10.0,
+  "leerlauf": 3500.0,
+  "rot_ab": 8450.0,
+  "begrenzer": 8750.0,
+  "runterschalten_hoechstens": 9100.0,
+  "drehmoment": [[0, 0.12], [2000, 0.36], [3500, 0.68], [4500, 0.84], [5500, 0.94], [6300, 1.0], [7400, 1.0], [8000, 0.97], [8400, 0.93], [8750, 0.86], [9500, 0.6]],
+  "begrenzer_aussetzer": 0.06,
+  "leuchten": {"gruen_ab": 5500.0, "gelb_dauer": 0.42, "gelb_breite_mindestens": 450.0, "rot_dauer": 0.12},
+  "schalten": {
+   "perfekt": 0.04,
+   "gelb": 0.07,
+   "gruen": 0.22,
+   "rot": 0.07,
+   "runter": 0.04,
+   "automatik": 0.17,
+   "automatik_runter": 0.07,
+   "automatik_ab_punkt": 8,
+   "leistung_am_ende_von_rot": 0.6,
+   "motorbremse_manuell": 2.2,
+   "motorbremse_automatik": 1.4
+  }
+ },
+ "kaesten": [[1.2, 2.67, 0.96], [-1.2, 1.2, 0.79], [-2.48, -1.2, 0.95]],
+ "schnitt": {"vorn": [-1.95, 0.345, 0.195], "vorn_rest": [0.16, 0.2, -2.3], "hinten": [1.98, 0.5], "hinten_rest": [0, 0.5, 2.15]},
+ "spiegel": {"mitte": [0.585, 0.722], "groesse": [0.172, 0.066]},
+ "nummern": [
+  {"ort": [0, 0.500, -1.76], "seite": "oben", "neigung": 0.19, "groesse": [0.19, 0.17]},
+  {"ort": [0, 0.90, 1.70], "seite": "rechts", "groesse": [0.27, 0.17]},
+  {"ort": [0, 0.90, 1.70], "seite": "links", "groesse": [0.27, 0.17]}
+ ],
+ "rad": {"spur": 0.78, "achse": 1.565, "radius": 0.36},
+ "fahrer": "fahrer_f2"
+}

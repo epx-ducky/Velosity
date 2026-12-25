@@ -18,7 +18,7 @@ Alle fremden Grafiken stammen von [Poly Haven](https://polyhaven.com) und stehen
 
 ## Ton
 
-Abgerufen am 24.12.2026, bearbeitet mit `tools/build_audio.py` (geschnitten, auf feste Drehzahl gezogen, zu Loops geschlossen, gemischt).
+Abgerufen am 24.12.2026, bearbeitet mit `tools/build_audio.py` (geschnitten, auf feste Drehzahl gezogen, zu Loops geschlossen, gemischt); `gt3_*`, `f2_*` und `x_*` mit `tools/build_engine_klassen.py`.
 
 | Verwendung | Aufnahme | Urheber | Lizenz |
 |---|---|---|---|
@@ -26,7 +26,14 @@ Abgerufen am 24.12.2026, bearbeitet mit `tools/build_audio.py` (geschnitten, auf
 | `passby_f1_v8_*.wav`: Formel-1-V8, Melbourne 2012 | [Freesound 150337](https://freesound.org/s/150337/) | Ears68 | CC0 |
 | `tyre_squeal_loop*.wav` | [Freesound 71737](https://freesound.org/s/71737/), [71738](https://freesound.org/s/71738/) | audible-edge | CC0 |
 | `impact_light.wav`, `impact_heavy.wav` | [Freesound 332058](https://freesound.org/s/332058/), [726486](https://freesound.org/s/726486/) | qubodup, JoMungus | CC0 |
-| `wind_loop`, `kerb_loop`, `crackle`, `explosion` | selbst erzeugt | | |
+| `gt3_*.wav`: Auspuff eines Ferrari-V8 | [Freesound 370278, Acceleration 1](https://freesound.org/s/370278/) | biholao | CC0 |
+| `gt3_*.wav`: Höhen und tiefste Schubloops, Ferrari 355 im Motorraum | [Freesound 43484, ferrari355underhood4](https://freesound.org/s/43484/) | enginemusic | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `f2_*.wav`, `x_turbo.wav`: Turbo-Sechszylinder auf dem Prüfstand | [Freesound 496171, Import car revs on Chassis Dyno with Turbo](https://freesound.org/s/496171/) | editboy23 | CC0 |
+| `x_knall_*.wav`, auch in `x_anlasser_schlecht.wav`: Fehlzündungen eines Audi R8 | [Freesound 457733, Audi R8 Idling Reving Backfire](https://freesound.org/s/457733/) | Jonas_Jocys | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `x_anlasser_gut.wav`, `x_anlasser_schlecht.wav` | [Freesound 399159, Ford GT Engine](https://freesound.org/s/399159/), [520773, Car not starting](https://freesound.org/s/520773/) | goochiano, Ika.Komura | CC0 |
+| `x_klappern.wav` | [Freesound 421154](https://freesound.org/s/421154/), [852144](https://freesound.org/s/852144/) | GiocoSound, studiogreenhill | CC0 |
+| `x_abblasen.wav`, `x_regen.wav`, `x_wischer.wav` | [Freesound 801435](https://freesound.org/s/801435/), [344460](https://freesound.org/s/344460/), [797982](https://freesound.org/s/797982/) | okpato123, eRobb4, Rae_chuuu | CC0 |
+| `wind_loop`, `kerb_loop`, `crackle`, `explosion`, `x_getriebe` | selbst erzeugt | | |
 
 Alles in `assets/generated` erzeugen die Skripte `tools/build_*.py` selbst: Strecke, Auto, Bäume, Zuschauer, Werbung, Motorsound. Alle Namen, Marken und Designs sind erfunden.
 
