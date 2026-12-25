@@ -800,6 +800,89 @@
    0
   ]
  },
+ "spieler_beine": {
+  "haut": [
+   "skin_young_caucasian_male.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "hair": [
+   "hair_short02.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyes": [
+   "eyes_brown.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "eyebrows": [
+   "eyebrows_eyebrow001.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "eyelashes": [
+   "eyelashes_eyelashes01.png",
+   [
+    1,
+    1,
+    1
+   ],
+   1
+  ],
+  "teeth": [
+   "teeth_teeth_base.png",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "tongue": [
+   "tongue_tongue01.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "shoes": [
+   "outfit_shoes04.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ],
+  "huelle": [
+   "spieler_beine_huelle.jpg",
+   [
+    1,
+    1,
+    1
+   ],
+   0
+  ]
+ },
  "mechaniker": {
   "haut": [
    "skin_middleage_caucasian_male.jpg",

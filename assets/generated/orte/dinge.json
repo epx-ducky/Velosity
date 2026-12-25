@@ -589,6 +589,90 @@
    "nor": 1.0,
    "klar": 0.0
   },
+  "teig": {
+   "farbe": [
+    0.74,
+    0.58,
+    0.36
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.06,
+   "rau": 0.85,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "rinde": {
+   "farbe": [
+    0.3,
+    0.21,
+    0.14
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.16,
+   "rau": 0.85,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "latte_rot": {
+   "farbe": [
+    0.5,
+    0.08,
+    0.05
+   ],
+   "tex": "t_holz",
+   "kachel": 0.5,
+   "rau": 0.85,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "latte_weiss": {
+   "farbe": [
+    0.7,
+    0.69,
+    0.65
+   ],
+   "tex": "t_holz",
+   "kachel": 0.5,
+   "rau": 0.85,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "gurt": {
+   "farbe": [
+    0.5,
+    0.05,
+    0.04
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.05,
+   "rau": 0.8,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "reifen_weiss": {
+   "farbe": [
+    0.55,
+    0.55,
+    0.53
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.5,
+   "rau": 0.8,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
   "dinge_schild1": {
    "farbe": [
     1,
@@ -694,6 +778,34 @@
     1
    ],
    "tex": "t_dinge_schild8",
+   "kachel": 1.0,
+   "rau": 0.6,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 0,
+   "klar": 0.0
+  },
+  "dinge_schild9": {
+   "farbe": [
+    1,
+    1,
+    1
+   ],
+   "tex": "t_dinge_schild9",
+   "kachel": 1.0,
+   "rau": 0.6,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 0,
+   "klar": 0.0
+  },
+  "dinge_schild10": {
+   "farbe": [
+    1,
+    1,
+    1
+   ],
+   "tex": "t_dinge_schild10",
    "kachel": 1.0,
    "rau": 0.6,
    "metall": 0.0,

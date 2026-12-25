@@ -103,6 +103,7 @@ class Ding extends Tat:
 	var griffe: Array[Transform3D] = [Transform3D.IDENTITY] ## mögliche Greifstellen im eigenen Raum
 	var frei := false ## darf ohne Platz losgelassen werden und fällt auf boden
 	var boden := 0.0
+	var nur_nehmen := false ## getan, sobald man es in der Hand hat
 	var vor := Vector3(0.16, -0.20, -0.52) ## Bildschirm: hier schwebt die Hand vor dem Auge
 	var fallend := 0.0
 	var _greif := 0.0
@@ -118,6 +119,7 @@ class Ding extends Tat:
 	func nimm(h: Hand) -> void:
 		if griffe.size() > 1: in_hand = (global_transform.orthonormalized().affine_inverse() * griff(h)).affine_inverse()
 		_greif = 0.0; _von = global_transform; fallend = 0.0; if platz: platz.ding = null; platz = null
+		if nur_nehmen: weiter(1.0)
 	func halte(h: Hand, delta: float) -> void: _greif = minf(1.0, _greif + delta * 5.0); global_transform = _von.interpolate_with(h.zeiger * in_hand, smoothstep(0.0, 1.0, _greif)); if h.tempo.length() > 0.3: Szene.fleiss = maxf(Szene.fleiss, 0.5)
 	func lass(_h: Hand) -> void:
 		var best: Platz = null; var nah := 9.0
@@ -225,6 +227,9 @@ class Knopf extends Tat:
 	signal gedrueckt
 	var teil: Node3D
 	var tief := 0.006
+	var zahl := 1 ## so oft
+	var n := 0
+	var klang := "knopf"
 	var _war := false
 	func _init() -> void: fest = false; weite = 0.05; griff_form = 0.6
 	func _process(_d: float) -> void:
@@ -235,5 +240,7 @@ class Knopf extends Tat:
 	func nimm(h: Hand) -> void: if h.maus: h.stups(global_position); druck()
 	func halte(h: Hand, _d: float) -> void: h.lass()
 	func druck() -> void:
-		Tat.ton(self, "knopf", -4.0); if teil: var a := teil.position; var t := teil.create_tween(); t.tween_property(teil, "position", a - teil.basis.y.normalized() * tief, 0.05); t.tween_property(teil, "position", a, 0.10)
-		gedrueckt.emit(); weiter(1.0)
+		if klang: Tat.ton(self, klang, -4.0)
+		n += 1; Szene.fleiss = 1.0; if teil: var a := teil.position; var t := teil.create_tween(); t.tween_property(teil, "position", a - teil.basis.y.normalized() * tief, 0.05); t.tween_property(teil, "position", a, 0.10)
+		gedrueckt.emit(); weiter(float(n) / zahl)
+	func neu() -> void: super(); n = 0

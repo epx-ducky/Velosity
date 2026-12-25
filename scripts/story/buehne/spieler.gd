@@ -42,10 +42,13 @@ func _init(s: Szene) -> void: szene = s; name = "Spieler"
 
 ## Schwaches Licht vom Spieler her, nur für Figuren und Dinge: Gesichter im Gegenlicht bleiben lesbar
 var gesichtslicht := OmniLight3D.new()
+var nahlicht := OmniLight3D.new() ## dasselbe für den gebackenen Raum, nur auf Armlänge
 
 
 func _ready() -> void:
 	gesichtslicht.light_energy = 0.34; gesichtslicht.light_color = Color(1.0, 0.93, 0.85); gesichtslicht.light_specular = 0.1; gesichtslicht.omni_range = 4.0; gesichtslicht.omni_attenuation = 1.0; gesichtslicht.light_cull_mask = 0xFFFFF & ~(Ort.RAUM | 2); gesichtslicht.top_level = true; add_child(gesichtslicht)
+	nahlicht.light_energy = 0.10; nahlicht.light_color = Color(1.0, 0.95, 0.88); nahlicht.light_specular = 0.0; nahlicht.omni_range = 2.2; nahlicht.light_cull_mask = Ort.RAUM; nahlicht.top_level = true; add_child(nahlicht)
+	if szene.ctx.quest: gesichtslicht.light_energy = 0.42; nahlicht.light_energy = 0.16
 	process_mode = PROCESS_MODE_PAUSABLE; process_priority = 3; vr = szene.ctx.vr; add_child(origin); kopf = XRCamera3D.new() if vr and not Vr.fake else Camera3D.new(); kopf.near = 0.03; kopf.far = 3000.0; kopf.fov = 68.0; origin.add_child(kopf); kopf.current = true
 	for i in 2:
 		var h := Hand.new(self, i); add_child(h); haende.append(h); h.maus = not vr
@@ -102,7 +105,7 @@ func _process(delta: float) -> void:
 	else: _bildschirm(delta)
 	if szene.ctx.vr: _tafel_folgt(delta)
 	for h in haende: h.zeig(delta)
-	gesichtslicht.global_position = kopf.global_position + Vector3(0.0, 0.45, 0.0)
+	gesichtslicht.global_position = kopf.global_position + Vector3(0.0, 0.45, 0.0); nahlicht.global_position = kopf.global_position + Vector3(0.0, 0.25, 0.0)
 	_leuchte(delta)
 
 
@@ -216,13 +219,13 @@ func _automat(delta: float) -> void:
 				for t: Tat in get_tree().get_nodes_in_group("tat"):
 					if _atz or not t.aktiv or t.getan or t.wahl != wahl or t is Taten.Platz or not t.is_visible_in_tree() or Time.get_ticks_msec() - int(_tote.get(t, -99999)) < 6000: continue
 					if t is Taten.Wisch and (t as Taten.Wisch).mit: continue
-					if t is Taten.Ding and (t as Taten.Ding).wischt() == null and not get_tree().get_nodes_in_group("platz").any(func(p: Taten.Platz) -> bool: return p.nimmt(t)): continue
+					if t is Taten.Ding and not (t as Taten.Ding).nur_nehmen and (t as Taten.Ding).wischt() == null and not get_tree().get_nodes_in_group("platz").any(func(p: Taten.Platz) -> bool: return p.nimmt(t)): continue
 					if wahl and _wartet < 4.0: continue
 					_atz = t; _at = 0.0
 		if _atz:
 			_wartet = 0.0; _at += delta; var g := _atz.griff(h); if not raum.is_empty() and Vector2(g.origin.x - kopf.global_position.x, g.origin.z - kopf.global_position.z).length() > 0.75: var w := (g.origin - kopf.global_position).normalized(); _gehen(Vector2(0, -1), Basis.looking_at(Vector3(w.x, 0, w.z).normalized()), delta)
 			if _atz is Taten.Klopf: h.zeiger = Transform3D(g.basis, _atz.global_position + Vector3(0, 0.05 + 0.20 * absf(sin(_at * 5.0)), 0.0))
-			elif _atz is Taten.Knopf: h.zeiger.origin += (_atz.global_position - h.spitze()).limit_length(delta * 2.0)
+			elif _atz is Taten.Knopf: h.zeiger.origin += (_atz.global_position + _atz.global_basis.y.normalized() * 0.07 * maxf(0.0, sin(_at * 6.0)) - h.spitze()).limit_length(delta * 2.0)
 			else:
 				h.zeiger.origin = h.zeiger.origin.move_toward(g.origin, delta * 3.0); h.zeiger.basis = h.zeiger.basis.orthonormalized().slerp(g.basis.orthonormalized(), 0.3); if h.zeiger.origin.distance_to(g.origin) < minf(0.04, _atz.weite): h.nimm(_atz); _at = 0.0
 		else: h.zeiger = h.zeiger.interpolate_with(_ruhe(1), 0.1)

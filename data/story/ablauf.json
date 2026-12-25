@@ -18,7 +18,7 @@
 		{"id": "k3_umbau", "art": "szene", "kapitel": 3, "name": "Nachts am Auto"},
 		{"id": "k3_probe", "art": "fahrt", "kapitel": 3, "name": "Probefahrt", "strecke": "passo_tormenta", "wagen": "gt3", "stufe": 5},
 		{"id": "k3_feuer", "art": "szene", "kapitel": 3, "name": "Das Versprechen"},
-		{"id": "k3_regen", "art": "fahrt", "kapitel": 3, "name": "Regen", "strecke": "porto_lumen", "wagen": "gt3", "stufe": 6, "runden": 3, "regen": true},
+		{"id": "k3_regen", "art": "fahrt", "kapitel": 3, "name": "Regen", "strecke": "porto_lumen", "wagen": "gt3", "stufe": 6, "runden": 2, "regen": true},
 
 		{"id": "k4_transporter", "art": "szene", "kapitel": 4, "name": "Der Anruf"},
 		{"id": "k4_rennen", "art": "fahrt", "kapitel": 4, "name": "Ein Platz", "strecke": "nordwald", "wagen": "f2", "runden": 2},

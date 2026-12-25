@@ -137,6 +137,7 @@ func _crashed() -> void:
 
 # ------------------------------------------------------------ Kapitel 2: Die Gurke
 func k2_training() -> void:
+	var e: Environment = main.world.env; e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_EXPONENTIAL; e.fog_density = 0.0045; e.fog_light_color = Color(0.70, 0.72, 0.74); e.fog_sky_affect = 0.75 # Morgennebel, wie nachher an der Wand
 	const FAIL := 0.52 # so weit kommt man, dann ist die Bremse weg
 	Vehicle.harm = 0.6; _put(car, -60.0, 0.0, 12.0); _alone([elias]); _put(elias, -260.0, 0.0, 20.0); ui.dark(0.0, _sec(1.6)); ui.goal("Fahr dich ein"); talk.say("t1"); talk.say("t2"); var pumps := [0, false]
 	var worst := track.length * FAIL; for i in 60: var at := track.length * FAIL + i * 12.0; if track.speed[int(fposmod(track.start + at, track.length) / track.length * track.n)] < 45.0: worst = at; break # vor der nächsten echten Kurve

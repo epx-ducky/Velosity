@@ -239,6 +239,11 @@ def mensch(name, p):
                 n = o.copy(); n.data = o.data.copy(); n.name = o.name + "_" + seite; bpy.context.collection.objects.link(n); nr = {g.index for g in n.vertex_groups if g.name.startswith(("upperarm", "lowerarm", "wrist", "finger")) and g.name.endswith(seite)}; arm_ = [sum(g.weight for g in v.groups if g.group in nr) for v in n.data.vertices]; bm = bmesh.new(); bm.from_mesh(n.data); bm.verts.ensure_lookup_table()
                 bmesh.ops.delete(bm, geom=[x for x in bm.verts if arm_[x.index] < .6], context="VERTS"); so = gel(f"upperarm01.{seite}____head"); d = gel(f"lowerarm01.{seite}____head") - so; bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=so + d * .55, plane_no=-d, clear_outer=True); bmesh.ops.holes_fill(bm, edges=[x for x in bm.edges if x.is_boundary and abs((np.array((x.verts[0].co + x.verts[1].co) / 2) - so - d * .55) @ d) < .003], sides=0); bm.to_mesh(n.data); bm.free()
             bpy.data.objects.remove(o)
+    if p.get("nur_beine"): # was der Spieler von sich sieht, wenn er sitzt: Beine und Becken bis zur Hüfte
+        for o in [o for o in bpy.data.objects if o.type == "MESH"]:
+            if o.name.split(".")[0] not in ("huelle", "shoes"): bpy.data.objects.remove(o); continue
+            nr = {g.index for g in o.vertex_groups if g.name.startswith(("upperarm", "lowerarm", "wrist", "finger", "clavicle"))}; weg_ = [sum(g.weight for g in v.groups if g.group in nr) > .15 for v in o.data.vertices]; bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); oben = gel("upperleg01.L____head")[2] + .13
+            bmesh.ops.delete(bm, geom=[x for x in bm.verts if weg_[x.index]], context="VERTS"); bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, oben), plane_no=(0, 0, 1), clear_outer=True); bmesh.ops.holes_fill(bm, edges=[x for x in bm.edges if x.is_boundary and abs(x.verts[0].co.z - oben) < .003], sides=0); bm.to_mesh(o.data); bm.free()
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=OUT + name + ".glb", export_format="GLB", use_selection=True, export_image_format="NONE", export_animations=False, export_morph=True, export_morph_normal=False, export_skins=True, export_yup=True)
     print("FIGUR", name, "Größe %.2f m" % (q[:13380, 2].max()), sum(len(o.data.polygons) for o in bpy.data.objects if o.type == "MESH"), "Flächen", os.path.getsize(OUT + name + ".glb") // 1024, "KB", flush=True)
@@ -274,7 +279,8 @@ def leute():
         return dict(g=g, alter=alter, teile=t, bilder=b, **k)
     adler = lambda n: dict(art="anzug", farben=[WEISS, NAVY, ROT], text="ADLER", name=n, schrift=ROT)
     E = dict(muskel=.62, gewicht=.42, groesse=.12, ideal=.8, regler={"nose/nose-hump-incr": .35, "chin/chin-width-incr": .3, "mouth/mouth-scale-horiz-incr": .35, "head/head-oval": .3}); N = dict(muskel=.45, gewicht=.42)
-    M = dict(muskel=.55, gewicht=.45, ideal=.6, regler={"nose/nose-scale-vert-decr": .3, "cheek/l-cheek-bones-incr": .4, "cheek/r-cheek-bones-incr": .4})
+    seiten = lambda n, w: {f"{o}/{s}-{x}": w for s in "lr" for o, x in [n.split("/")]}
+    M = dict(muskel=.38, gewicht=.50, ideal=.6, regler={"nose/nose-scale-vert-decr": .3, "head/head-oval": .5, "chin/chin-bones-decr": .7, "chin/chin-width-decr": .45, "chin/chin-prominent-decr": .25, "eyebrows/eyebrows-angle-up": .55, "eyebrows/eyebrows-trans-up": .45, "mouth/mouth-angles-up": .45, "mouth/mouth-lowerlip-volume-incr": .3, **seiten("cheek/cheek-bones-incr", .15), **seiten("cheek/cheek-volume-incr", .35), **seiten("eyes/eye-scale-incr", .42), **seiten("eyes/eye-height2-incr", .35)})
     return {
         "elias": p("male", {"young": 1}, "young_caucasian_male", "short02", "brown", "eyebrow001", "shoes04", huelle=adler("VARGA"), **E),
         "elias_zivil": p("male", {"young": 1}, "young_caucasian_male", "short02", "brown", "eyebrow001", "shoes02", "male_casualsuit04", huelle=dict(art="jacke", farben=[(.30, .06, .04), (.05, .05, .055)], text="ADLER", dick=.018, schmutz=.3), **E),
@@ -285,6 +291,7 @@ def leute():
         "nora_gross": p("female", {"child": .3, "young": .7}, "young_caucasian_female2", "long01", "brown", "eyebrow004", "shoes06", "female_casualsuit01", huelle=dict(art="jacke", farben=[(.025, .026, .03), (.015, .015, .018)], dick=.014, schmutz=0), groesse=-.1, **N),
         "reuss": p("male", {"young": .85, "old": .15}, "young_caucasian_male2", "short01", "ice", "eyebrow011", "shoes04", huelle=dict(art="anzug", farben=[(.42, .43, .45), (.02, .022, .025), (.10, .45, .75)], text="KRONWERK", name="REUSS", schmutz=.75), muskel=.65, gewicht=.4, groesse=.25, ideal=1, regler={"chin/chin-prominent-incr": .5, "cheek/l-cheek-bones-incr": .7, "cheek/r-cheek-bones-incr": .7, "head/head-rectangular": .4}),
         "spieler": p("male", {"young": 1}, "young_caucasian_male", "short02", "brown", "eyebrow001", "shoes04", huelle=adler("SPATZ"), nur_arme=True, muskel=.55, gewicht=.4),
+        "spieler_beine": p("male", {"young": 1}, "young_caucasian_male", "short02", "brown", "eyebrow001", "shoes04", huelle=adler("SPATZ"), nur_beine=True, muskel=.55, gewicht=.4),
         "mechaniker": p("male", {"young": .6, "old": .4}, "middleage_caucasian_male", "short01", "blue", "eyebrow009", "shoes04", huelle=dict(art="anzug", farben=[NAVY, (.06, .08, .13), ROT], text="ADLER", schrift=WEISS, schmutz=.4), muskel=.6, gewicht=.6),
         "kind": p("male", {"child": 1}, "young_caucasian_male", "short02", "blue", "eyebrow002", "shoes06", huelle=dict(art="anzug", farben=[(.10, .32, .20), (.75, .75, .72), (.8, .6, .1)], schmutz=.5, kragen=.02), groesse=-.25, muskel=.45, gewicht=.42)}
 
