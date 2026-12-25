@@ -36,7 +36,8 @@ var _wald := AudioStreamPlayer.new()
 
 
 func baue() -> void:
-	ort = Ort.new("halle", ctx.quest); add_child(ort); ort.umgebung.background_color = Color(1.0, 0.80, 0.56); ort.umgebung.ambient_light_color = Color(0.86, 0.85, 0.92); sp.stell(Vector3(-0.62, 0, -3.42), PI, 1.66); sp.grenze = 1.4; sp.gesichtslicht.light_energy = 0.12; sp.nahlicht.visible = false; for h: Hand in Hand.alle: h.aermel(Color(0.20, 0.22, 0.23))
+	ort = Ort.new("halle", ctx.quest); add_child(ort); ort.umgebung.background_color = Color(1.0, 0.80, 0.56); ort.umgebung.ambient_light_color = Color(0.86, 0.85, 0.92); for l in ort.hauptlicht: l.light_energy *= 0.6 # sonst ist Rolf im Sonnenstreifen nur noch weiß
+	sp.stell(Vector3(-0.62, 0, -3.42), PI, 1.66); sp.grenze = 1.4; sp.gesichtslicht.light_energy = 0.12; sp.nahlicht.visible = false; for h: Hand in Hand.alle: h.aermel(Color(0.20, 0.22, 0.23))
 	rolf = mensch("rolf", Vector3(0.78, 0, -3.22), PI * 0.66, "taschen"); elias = mensch("elias_zivil", Vector3(-0.95, 0, -7.0), PI, "stand"); elias.visible = false; elias.look_to = null
 	_wald.stream = StoryTalk.sound("wald"); _wald.bus = "Effekte"; _wald.volume_db = -20.0; if _wald.stream: (_wald.stream as AudioStreamOggVorbis).loop = true
 	add_child(_wald); _baue_tuch(); _baue_reifen(); _baue_sitz(); _baue_vertrag(); _baue_staub()

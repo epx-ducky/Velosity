@@ -19,6 +19,7 @@ var tisch: Taten.Platz
 var ja := Taten.Knopf.new()
 var nein := Taten.Knopf.new()
 var brett := Node3D.new()
+const MUEDE := {"trauer": 0.16} ## Mund zu, die Augen erledigt
 var helm_e: Node3D
 var lied := AudioStreamPlayer3D.new()
 var wind: AudioStreamPlayer3D
@@ -28,7 +29,7 @@ var _bricht := true
 
 
 func baue() -> void:
-	ort = Ort.new("zimmer", ctx.quest); add_child(ort); var a := ort.punkt("spieler"); sp.stell(Vector3(a.x, 0, a.z), -0.25, a.y); sp.grenze = 1.9; sp.gesichtslicht.light_energy = 0.24; sp.nahlicht.visible = false
+	ort = Ort.new("zimmer", ctx.quest); add_child(ort); var a := ort.punkt("spieler"); sp.stell(Vector3(a.x, 0, a.z), -0.25, a.y); sp.grenze = 1.9; ort.umgebung.ambient_light_color = Color(0.60, 0.53, 0.47); sp.gesichtslicht.light_energy = 0.75 if ctx.quest else 0.42; sp.nahlicht.visible = false
 	elias = mensch("elias", Vector3(0.68, 0, -2.45), PI, "stand"); elias.visible = false; mila = mensch("mila", Vector3(0.68, 0, -2.5), PI, "stand"); mila.visible = false; _schau = ort.punkt("helm") + Vector3(0, 0.1, 0)
 	lied.stream = StoryTalk.sound("lied"); lied.bus = "Stimmen"; lied.unit_size = 2.0; lied.volume_db = -13.0; lied.attenuation_filter_cutoff_hz = 900.0; lied.attenuation_filter_db = -26.0; add_child(lied); lied.position = ort.punkt("wand") + Vector3(-0.9, 0, 0)
 	wind = AudioStreamPlayer3D.new(); wind.stream = StoryTalk.sound("wald"); if wind.stream: (wind.stream as AudioStreamOggVorbis).loop = true
@@ -88,15 +89,15 @@ func _auf(an: bool) -> void: Tat.ton(tuer, "knopf", -4.0, 0.7); var t := create_
 
 ## Er hält dir das Handgelenk hin. Wer das Band anfasst, spürt das Zittern
 func _band() -> void:
-	await elias.walk(Vector3(0.68, 0, -1.0)); _auf(false); await elias.walk(Vector3(0.40, 0, -0.52), PI * 0.62); elias.global_position = Vector3(0.40, 0, -0.42); elias.take("sitz", 3.5); elias.tremble = 0.6; await warte(1.0)
-	helm_e.reparent(self); var t := create_tween(); t.tween_property(helm_e, "global_transform", Transform3D(Basis(Vector3.UP, 0.9), Vector3(0.10, 0.0, -0.92)), 0.7).set_trans(Tween.TRANS_SINE); Tat.ton(elias, "ablegen", -8.0); await sag("an_2", elias); band.visible = true; elias.reach(1, arm, 0.15); elias.look_to = sp.kopf; await warte(0.6)
+	elias.mood = MUEDE; await elias.walk(Vector3(0.68, 0, -1.0)); _auf(false); await elias.walk(Vector3(0.40, 0, -0.52), PI * 0.62); elias.global_position = Vector3(0.40, 0, -0.42); elias.take("sitz", 3.5); elias.tremble = 0.6; await warte(1.0)
+	helm_e.reparent(self); var t := create_tween(); t.tween_property(helm_e, "global_transform", Transform3D(Basis(Vector3.UP, 2.55), Vector3(0.02, 0.0, -0.80)), 0.7).set_trans(Tween.TRANS_SINE); Tat.ton(elias, "ablegen", -8.0); await sag("an_2", elias); band.visible = true; elias.reach(1, arm, 0.15); elias.look_to = sp.kopf; await warte(0.6)
 	await beim([band], [["an_3", elias], ["an_4", elias]], [["an_3", elias]], "Zieh ihm das Band ab"); band.visible = false; elias.look_to = null; elias.look_at_point = arm.global_position; await warte(1.6); await sag("an_5", elias); await warte(1.0); await sag("an_6", elias); elias.reach(1, null, 0.4); elias.take("sitz_vor", 2.5); await warte(0.8)
 
 
 func _wasser() -> void:
 	elias.look_to = sp.kopf; seine.aktiv = true; _schau = flasche.global_position; await beim([seine, flasche], [["an_7", elias]], [], "Gib ihm das Wasser"); _halten(true); await warte(1.0); elias.look_to = flasche; Tat.ton(flasche, "wischen", -12.0); await warte(1.6); await sag("an_8", elias)
 	flasche.neu(); seine.aktiv = false; flasche.aktiv = false; deckel.aktiv = true; elias.look_to = sp.kopf; await beim([deckel], [["an_9", elias], ["an_10", elias]], [["an_8", elias]], "Dreh den Deckel auf"); deckel.visible = false; Tat.ton(flasche, "ablegen", -14.0, 1.6); await warte(0.7)
-	elias.look_to = null; elias.look_at_point = Vector3(-0.1, 0.0, -0.3); await warte(1.8); await sag("an_11", elias); await warte(3.0); elias.look_to = sp.kopf; elias.smile(0.35); await sag("an_12", elias)
+	elias.look_to = null; elias.look_at_point = Vector3(-0.1, 0.0, -0.3); await warte(1.8); await sag("an_11", elias); await warte(3.0); elias.look_to = sp.kopf; elias.smile(0.25); await sag("an_12", elias); await warte(0.8); elias.mood = MUEDE
 
 
 func _halten(an: bool) -> void:
@@ -106,7 +107,7 @@ func _halten(an: bool) -> void:
 ## Mila fragt nicht ihn, sondern dich
 func _kreuz() -> void:
 	await warte(1.2); for i in 3: Tat.ton(tuer, "klopfen", -2.0); await warte(0.22)
-	elias.mood = {}; elias.look_to = tuer; mila.visible = true; _schau = tuer.global_position + Vector3(0.4, 1.4, 0); await _auf(true); var p := mila.palm(0).get_node("ort") as Node3D; brett.reparent(p, false); brett.transform = Transform3D(Basis(Vector3(0, 0, 1), Vector3(-1, 0, 0), Vector3(0, -1, 0)), Vector3(0.02, 0, -0.05)); brett.visible = true; talk.say("an_13", mila); await mila.walk(Vector3(0.40, 0, -1.22), PI * 0.80); await talk_still()
+	elias.mood = MUEDE; elias.look_to = tuer; mila.visible = true; _schau = tuer.global_position + Vector3(0.4, 1.4, 0); await _auf(true); var p := mila.palm(0).get_node("ort") as Node3D; brett.reparent(p, false); brett.transform = Transform3D(Basis(Vector3(0, 0, 1), Vector3(-1, 0, 0), Vector3(0, -1, 0)), Vector3(0.02, 0, -0.05)); brett.visible = true; talk.say("an_13", mila); await mila.walk(Vector3(0.40, 0, -1.22), PI * 0.80); await talk_still()
 	brett.reparent(self); var t := create_tween(); t.tween_property(brett, "global_transform", Transform3D(Basis(Vector3.UP, -0.35) * Basis(Vector3.RIGHT, 0.65), Vector3(-0.42, 0.98, -0.24)), 0.8).set_trans(Tween.TRANS_SINE); mila.take("gebeugt", 2.5); mila.reach(1, null, 0.4); var h := Node3D.new(); brett.add_child(h); h.transform = Transform3D(Basis.looking_at(Vector3(-0.25, 0.0, 1), Vector3(0, 1, 0)), Vector3(0.03, -0.02, -0.24)); mila.reach(0, h, 0.7); await t.finished
 	_schau = brett.global_position; elias.look_to = null; elias.look_at_point = Vector3(0.1, 0.0, -0.3); ja.aktiv = true; nein.aktiv = true; await sag("an_14", mila); ui.goal("Kreuz an: Ja oder Nein"); var stups := false; var t0 := 0.0
 	while not ja.getan and not nein.getan and is_inside_tree():
@@ -133,7 +134,7 @@ func _mila_geht() -> void:
 
 ## Er geht wieder rüber. Das Lied bleibt an derselben Stelle hängen. Zwei Klopfer, dann geht es weiter
 func _wand() -> void:
-	await warte(1.0); await sag("an_22", elias); for i in 2: elias.reach(i, null, 0.4)
+	await warte(1.0); await sag("an_22", elias); var ab := create_tween(); ab.tween_property(flasche, "global_transform", tisch.global_transform, 0.9).set_trans(Tween.TRANS_SINE); await ab.finished; Tat.ton(flasche, "ablegen", -8.0); for i in 2: elias.reach(i, null, 0.4)
 	elias.take("stand", 3.0); elias.global_position.z -= 0.06; await warte(0.9); elias.look_to = null; await elias.walk(Vector3(0.68, 0, -1.05)); await _auf(true); await elias.walk(Vector3(0.68, 0, -2.4)); await _auf(false); elias.visible = false; _schau = wand.global_position
 	await warte(3.0); lied.play(); await bis(func() -> bool: return not lied.playing, 9.0); await warte(1.5); wand.neu(); await beim([wand], [], [], "Klopf zweimal an die Wand"); _bricht = false; await warte(0.8); for i in 2: Tat.ton(wand, "klopfer", -5.0, 0.82); await warte(0.42)
 	await warte(0.8); lied.play(maxf(0.0, ANFANG - 1.4)); await warte(7.0)

@@ -65,7 +65,7 @@ class Telefon extends Node3D:
 
 
 func baue() -> void:
-	ort = Ort.new("transporter", ctx.quest); add_child(ort); var a := ort.punkt("spieler"); sp.stell(Vector3(a.x, 0, a.z), 0.0, a.y); sp.grenze = 1.9; sp.gesichtslicht.light_energy = 0.14; sp.nahlicht.visible = false; for h: Hand in Hand.alle: h.aermel(Color(0.20, 0.22, 0.23))
+	ort = Ort.new("transporter", ctx.quest); add_child(ort); var a := ort.punkt("spieler"); sp.stell(Vector3(a.x, 0, a.z), 0.0, a.y); sp.grenze = 1.9; ort.licht(2.1); sp.gesichtslicht.light_energy = 0.22; sp.nahlicht.visible = false; for h: Hand in Hand.alle: h.aermel(Color(0.20, 0.22, 0.23))
 	elias = mensch("elias_zivil", ort.punkt("elias"), 0.0, "sitz"); ruth = mensch("ruth", ort.punkt("ruth"), 0.0, "sitz"); for m: Mensch in [elias, ruth]: (m.get_node("Fleck") as Node3D).visible = false
 	_fahrt = _schleife("diesel", -15.0); _regen = _schleife("dachregen", -11.0); _baue_wischer(); _baue_draussen(); _baue_innen()
 

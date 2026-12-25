@@ -43,7 +43,7 @@ func _init(n: String, ist_quest := false) -> void:
 		var o: Light3D; var e: float = (0.6 if quest else 1.0) * l.watt / (4.0 * PI * PI)
 		if l.ziel == null: var p := OmniLight3D.new(); p.omni_range = 9.0; p.omni_attenuation = 2.0; o = p
 		else: var s := SpotLight3D.new(); s.spot_range = 11.0; s.spot_attenuation = 2.0; s.spot_angle = l.winkel * 0.5; s.spot_angle_attenuation = 0.8; o = s
-		o.light_energy = e; o.light_color = Color(l.farbe[0], l.farbe[1], l.farbe[2]).linear_to_srgb(); o.light_specular = 0.6; add_child(o); o.position = _v(l.at); if l.ziel != null: o.look_at_from_position(_v(l.at), _v(l.ziel), Vector3.UP)
+		o.light_energy = e; o.light_color = Color(l.farbe[0], l.farbe[1], l.farbe[2]).linear_to_srgb(); o.light_specular = 0.6; add_child(o); o.position = _v(l.at); if l.ziel != null: o.look_at_from_position(_v(l.at), _v(l.ziel), Vector3.UP if absf((_v(l.ziel) - _v(l.at)).normalized().y) < 0.99 else Vector3.RIGHT)
 		if l.haupt: o.shadow_enabled = true; o.shadow_bias = 0.04; o.shadow_normal_bias = 1.2; o.shadow_blur = 1.6; o.light_size = 0.0 if quest else 0.06; hauptlicht.append(o)
 		if quest or not l.haupt: o.light_cull_mask = 0xFFFFF & ~RAUM
 		if quest and l.haupt: o.shadow_caster_mask = 0xFFFFF & ~RAUM
