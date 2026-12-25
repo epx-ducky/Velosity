@@ -8,7 +8,8 @@ const BOARD := Vector2i(1200, 330) ## Rennanzeige über dem Halo
 const SEAT_PANEL := [Vector3(0, 0.03, -1.70), 1.95] ## Mitte vom Auge aus und Breite in Metern, im Cockpit
 const ROOM_PANEL := [Vector3(-0.52, 0.12, -2.05), 2.0] ## links vor dem Betrachter, rechts daneben steht das Auto
 const LAYER := 100 ## Zeichenreihenfolge über Cockpit und Strecke
-const HELP := [["Rechter Trigger", "Gas"], ["Linker Trigger", "Bremse"], ["Stick links oder rechts", "Lenken, andere Arten unter Pause"], ["Rechter Griff (Mittelfinger)", "Hochschalten, am Ende von Gelb"], ["Linker Griff (Mittelfinger)", "Runterschalten, im Stand rückwärts"], ["A", "Kurz: Heckflügel (DRS). Halten: Tempo 80 für die Box"], ["B", "Halten: zurück auf die Strecke"], ["X", "Reifen für den Stopp wählen"], ["Y", "Pause"]]
+const HELP := [["Rechter Trigger", "Gas"], ["Linker Trigger", "Bremse"], ["Stick links oder rechts", "Lenken, andere Arten unter Pause"], ["Rechter Griff (Mittelfinger)", "Hochschalten, am Ende von Gelb"], ["Linker Griff (Mittelfinger)", "Runterschalten, im Stand rückwärts"], ["A", "Halten: Tempo 80 für die Box"], ["B", "Halten: zurück auf die Strecke"], ["X", "Reifen für den Stopp wählen"], ["Y", "Pause"]]
+const DRS := {"a": ["ax_button", 1, "A kurz"], "b": ["by_button", 1, "B kurz"], "x": ["ax_button", 0, "X"], "rechts": ["primary_click", 1, "Rechter Stick"], "links": ["primary_click", 0, "Linker Stick"]} ## wählbarer Knopf für den Heckflügel
 const BUZZ := {"aus": 0.0, "normal": 1.0, "stark": 1.6} ## Einstellung Vibration
 
 static var fake := "--brille" in OS.get_cmdline_user_args()
@@ -46,6 +47,19 @@ var _drift := 0.0
 var _held_grip := [true, true]
 var _wish := [0.0, 0.0] ## gewünschter Gangwechsel, so lange noch gültig
 var _press := {} ## wie lange A und B schon gehalten werden, unter 0 = erledigt
+
+
+static func drs_names() -> Dictionary:
+	var out := {}
+	for k: String in DRS: out[k] = DRS[k][2]
+	return out
+
+
+## Belegung zum Anzeigen, mit dem gewählten Knopf für den Heckflügel
+static func help() -> Array:
+	var way: String = Prefs.get_("vr_drs"); var out := HELP.duplicate(true); out.push_front([DRS[way][2] + (" drücken" if way in ["rechts", "links"] else ""), "Heckflügel (DRS) auf und zu, nur auf Geraden"])
+	for r: Array in out: if r[0] == "X" and way == "x" and out.find(r) > 0: r[0] = "Linker Stick drücken"
+	return out
 
 
 func start(m: Node3D, x: OpenXRInterface) -> void:
@@ -183,11 +197,15 @@ func press(b: String, hand: int) -> void:
 		elif b == "by_button": _pad(JOY_BUTTON_B)
 		elif b == "menu_button": _pad(JOY_BUTTON_START)
 		return
+	var car: Car = main.car; var way: String = Prefs.get_("vr_drs")
+	if b == DRS[way][0] and hand == DRS[way][1]:
+		if way in ["a", "b"]: # liegt auch auf Halten: ein gültiger Druck gilt nur dem Heckflügel, sonst käme bei Tempo 300 der Begrenzer dazu
+			if car.flap_open or main.drs.why(car) == "": _act("drs"); _press[b] = -1.0
+		else: _act("drs")
+		return
 	match _name(b, hand):
 		"l_ax_button": _act("tyre")
-		"r_ax_button":
-			var car: Car = main.car
-			if car.flap_open or main.drs.why(car) == "": _act("drs"); _press["ax_button"] = -1.0 # dieser Druck gilt nur dem Heckflügel, sonst käme bei Tempo 300 der Begrenzer dazu
+		"l_primary_click": if way == "x": _act("tyre")
 		"l_by_button", "l_menu_button": menu.pause()
 
 

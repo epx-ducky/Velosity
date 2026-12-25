@@ -156,7 +156,7 @@ func _slot(c: Vehicle, i: int) -> void:
 ## Das eigene Auto startet hinten, davor die Gegner
 func _grid() -> void:
 	for i in rivals.size(): _slot(rivals[i], i); rivals[i].go = false; rivals[i].offset = rivals[i].x - track.at(track.d.line, rivals[i].s)
-	drs.begin("immer" if mode == "frei" else str(Prefs.get_("drs"))); _slot(car, rivals.size()); form.stop(); pit.stop()
+	drs.begin("immer" if mode == "frei" else str(Prefs.get_("drs_regel"))); _slot(car, rivals.size()); form.stop(); pit.stop()
 	_wake(); wreck.clear(); car.mend(); Vehicle.harm = 1.0; Vehicle.mild = track.corner_after_start(int(Vehicle.H.start_bis_kurve)) + 60.0 if mode == "rennen" else -INF
 	for r in rivals: r.mend()
 
@@ -275,7 +275,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("limiter"): car.limiter = not car.limiter
 	elif e.is_action_pressed("tyre"): var k: Array = Pit.D.sorten.keys(); car.next_tyre = k[(k.find(car.next_tyre) + 1) % k.size()]; _tell("Nächster Stopp: %s" % Pit.D.sorten[car.next_tyre].name, true, 1.6)
 	elif e.is_action_pressed("menu"): menu.pause()
-	elif e.is_action_pressed("keys") and not vr: menu.bind()
+	elif e.is_action_pressed("keys") and not vr: menu.keys()
 	elif e.is_action_pressed("auto"): car.autopilot = not car.autopilot
 
 

@@ -46,7 +46,7 @@ func _draw() -> void:
 
 ## Heckflügel: grau gesperrt, gelb gleich, grüner Rahmen darf auf, grün gefüllt offen
 func _drs(dim: Color) -> void:
-	if not car.drs: return
+	if not car.drs or car.drs.rule == "immer" and not car.flap_open and car.drs.zone(car.s) < 0: return # in Kurven ist nichts zu sehen
 	var box := Rect2(520, 100, 234, 54); var can := car.drs.why(car) == ""; var c := GREEN if car.flap_open or can else YELLOW if car.drs.soon(car) else Color(dim, 0.45)
 	if car.flap_open: draw_rect(box, GREEN)
 	elif not can or fmod(Time.get_ticks_msec() / 1000.0, 0.3) < 0.2: draw_rect(box, c, false, 5.0)

@@ -29,6 +29,8 @@ var draft := {}
 var _done := {} ## in diesem Durchgang schon bestätigte Aktionen
 var _wait_axis := "" ## Achse muss erst zurück, bevor sie wieder zählt
 var _back := Callable() ## Seite für Esc und B
+var _from := Callable() ## wohin es von der Tastenliste zurückgeht
+var _single := false ## nur eine Taste ändern, nicht alle nacheinander
 var _after := Callable() ## geht nach der Tastenbelegung weiter
 var _shade := TextureRect.new()
 var _dim := ColorRect.new()
@@ -180,7 +182,7 @@ func race() -> void:
 	_onoff("Aufwärmrunde", "Eine Runde hinter dem Feld: Schlangenlinien und Bremsen wärmen die Reifen vor", "aufwaermrunde"); var tyre := _pick("Startreifen", _tyre_hint(), {"weich": "Weich", "mittel": "Mittel", "hart": "Hart", "inter": "Intermediate", "regen": "Regen"}, Prefs.get_("startreifen"), func(v: String) -> void: Prefs.put("startreifen", v))
 	var names := {}; for k: String in Weather.D: names[k] = Weather.D[k].name
 	var sky: MenuRow = _pick("Wetter", Weather.D[Weather.kind].text, names, Weather.kind, func(v: String) -> void: _weather(v, tyre)); _list.move_child(sky, 3); sky.name = "wetter"
-	_pick("Heckflügel (DRS)", "Auf markierten Geraden. Unter 1 Sekunde Abstand ab Runde 2 wie in der Formel 1 bis 2025, oder immer", Drs.RULES, Prefs.get_("drs"), func(v: String) -> void: Prefs.put("drs", v))
+	_pick("Heckflügel (DRS)", "Auf jeder Geraden. Oder nur unter 1 Sekunde Abstand und ab Runde 2, wie in der Formel 1 bis 2025", Drs.RULES, Prefs.get_("drs_regel"), func(v: String) -> void: Prefs.put("drs_regel", v))
 	_gap(6.0); _go("Rennen starten", "%s, du startest von Platz 8" % tr.name, _start.bind("rennen"), true).lead = true
 	var c := _card(tr); c.disabled = true; c.position = Vector2(_screen().x - 96 - 338, 90); _side.add_child(c)
 
@@ -235,8 +237,8 @@ func _driver(i: int, w: Dictionary) -> void:
 func settings() -> void:
 	if at_home: shot = "seite"
 	_open("Einstellungen", "Gilt sofort und wird gespeichert", home if at_home else pause, 224.0)
-	if vr: _go("Steuerung", "Was welcher Knopf macht", controls.bind(settings)).grab_focus()
-	else: _go("Tasten belegen", "Tastatur und Gamepad, alle Fahrtasten nacheinander", bind).grab_focus()
+	if vr: _go("Steuerung", "Was welcher Knopf macht, Knopf für den Heckflügel (DRS) wählen", controls.bind(settings)).grab_focus()
+	else: _go("Tasten belegen", "Jede Fahrtaste einzeln ändern, auch den Heckflügel (DRS)", keys).grab_focus()
 	if not vr: _pick("Grafik", "Hoch und Mittel laufen flüssiger, Ultra sieht am besten aus", GRAPHICS, Prefs.get_("grafik"), func(v: String) -> void: Prefs.put("grafik", v); look_changed.emit())
 	if not vr: _onoff("Bewegungsunschärfe", "Die Umgebung verwischt bei hohem Tempo, kostet etwas Bildrate", "unschaerfe")
 	if not vr: _onoff("Vollbild", "Aus: Fenster, das auf den Bildschirm passt", "vollbild", func() -> void: Prefs.screen(get_window()))
@@ -269,9 +271,11 @@ func pause() -> void:
 
 ## Knöpfe der Controller
 func controls(back: Callable, go := Callable()) -> void:
-	_open("Steuerung", "So fährst du mit den Controllern", back, 224.0); _go("Losfahren" if go else "Zurück", "Diese Seite findest du auch unter Einstellungen", go if go else back, true).grab_focus()
-	var p := Control.new(); p.position = Vector2(96, 330); _side.add_child(p); p.draw.connect(func() -> void:
-		for i in Vr.HELP.size(): var y := i * 48.0; Look.slab(p, Rect2(0, y, 1180, 43), Color(Look.INK, 0.78)); Look.write(p, Look.semi, Vr.HELP[i][0], Rect2(34, y, 470, 43), 29, Look.ACCENT); Look.write(p, Look.text, Vr.HELP[i][1], Rect2(520, y, 640, 43), 28, Color.WHITE))
+	_open("Steuerung", "So fährst du mit den Controllern", back, 224.0); _go("Losfahren" if go else "Zurück", "Diese Seite findest du auch unter Einstellungen", go if go else back, true).grab_focus(); var p := Control.new()
+	_pick("Knopf für DRS", "Womit der Heckflügel auf- und zugeht. Bei X wechselst du die Reifen mit dem linken Stick", Vr.drs_names(), Prefs.get_("vr_drs"), func(k: String) -> void: Prefs.put("vr_drs", k); p.queue_redraw())
+	p.position = Vector2(96, 382); _side.add_child(p); p.draw.connect(func() -> void:
+		var rows := Vr.help()
+		for i in rows.size(): var y := i * 40.0; Look.slab(p, Rect2(0, y, 1180, 36), Color(Look.INK, 0.78)); Look.write(p, Look.semi, rows[i][0], Rect2(34, y, 470, 36), 26, Look.ACCENT); Look.write(p, Look.text, rows[i][1], Rect2(520, y, 640, 36), 25, Color.WHITE))
 
 
 ## Totalschaden: Rennen vorbei. how: "feuer" nach dem Feuerball, "tod" nach dem Frontalaufprall mit Höchsttempo
@@ -312,20 +316,38 @@ func _process(delta: float) -> void:
 
 
 # ------------------------------------------------------------ Belegung
+## Alle Fahrtasten als Liste, Enter oder Klick ändert genau eine
+func keys() -> void:
+	_from = settings if visible else close
+	if not visible: at_home = false
+	_key_list(0)
+
+
+func _key_list(row: int) -> void:
+	_open("Tasten belegen", "Taste auswählen und neu belegen, F1 öffnet diese Seite auch während der Fahrt", _from, 214.0); _list.add_theme_constant_override("separation", 2)
+	for i in Keys.ACTIONS.size():
+		var r := _go(Keys.ACTIONS[i][1], "Enter oder Klick, dann die neue Taste drücken", _bind_one.bind(i)); r.note = Keys.label(Keys.map[Keys.ACTIONS[i][0]]); r.custom_minimum_size.y = 50
+	var all := _go("Alle nacheinander", "Fragt alle Fahrtasten der Reihe nach ab", bind); all.custom_minimum_size.y = 50; (_list.get_child(row) as MenuRow).grab_focus()
+
+
+func _bind_one(i: int) -> void: draft = Keys.map.duplicate(); _done = {}; _single = true; _draw_bind("", i); _back = _key_list.bind(i)
+
+
+## Alle der Reihe nach, auch vor der allerersten Fahrt
 func bind() -> void:
-	draft = Keys.map.duplicate(); _done = {}
+	_single = false; draft = Keys.map.duplicate(); _done = {}
 	if not visible: at_home = false
 	var from := visible; _draw_bind("", 0); _back = settings if from else close
 
 
 func _draw_bind(msg: String, row := binding) -> void:
-	var back := _back; _open("Tasten belegen", "Tastatur oder Gamepad, F1 öffnet diese Seite auch während der Fahrt", back, 312.0); binding = row
+	var back := _back; _open("Tasten belegen", "Taste auf der Tastatur oder Knopf am Gamepad", back, 312.0); binding = row
 	var ask := Look.label("Drücke jetzt:  %s" % Keys.ACTIONS[binding][1], Look.semi, 44, Look.ACCENT); ask.position = Vector2(100, 226); _page.add_child(ask)
 	for i in Keys.ACTIONS.size():
 		var a: Array = Keys.ACTIONS[i]; var r := Control.new(); r.custom_minimum_size = Vector2(640, 42); _list.add_child(r)
 		r.draw.connect(func() -> void:
-			var on := i == row; var c := Look.INK if on else Color.WHITE if _done.has(a[0]) else GREY; Look.slab(r, Rect2(0, 0, 640, 38), Look.ACCENT if on else Color(Look.INK, 0.62)); Look.write(r, Look.semi, a[1], Rect2(30, 0, 320, 38), 26, c); Look.write(r, Look.strong, Keys.label(draft[a[0]]), Rect2(350, 0, 262, 38), 25, c, HORIZONTAL_ALIGNMENT_RIGHT))
-	_hint.text = msg if msg else "Passt der Vorschlag? Enter übernimmt alle Tasten auf einmal."; _hint.add_theme_color_override("font_color", Color(1.0, 0.62, 0.35) if msg else Look.SOFT); _keys.text = "Enter  Alles übernehmen      Esc  Abbrechen"
+			var on := i == row; var c := Look.INK if on else Color.WHITE if _done.has(a[0]) and not _single else GREY; Look.slab(r, Rect2(0, 0, 640, 38), Look.ACCENT if on else Color(Look.INK, 0.62)); Look.write(r, Look.semi, a[1], Rect2(30, 0, 320, 38), 26, c); Look.write(r, Look.strong, Keys.label(draft[a[0]]), Rect2(350, 0, 262, 38), 25, c, HORIZONTAL_ALIGNMENT_RIGHT))
+	_hint.text = msg if msg else "Ist die Taste schon vergeben, tauschen die beiden." if _single else "Passt der Vorschlag? Enter übernimmt alle Tasten auf einmal."; _hint.add_theme_color_override("font_color", Color(1.0, 0.62, 0.35) if msg else Look.SOFT); _keys.text = "Esc  Abbrechen" if _single else "Enter  Alles übernehmen      Esc  Abbrechen"
 
 
 ## Belegt die aktuelle Zeile. Gibt den Grund zurück, wenn es nicht geht.
@@ -335,9 +357,9 @@ func assign(c: String) -> String:
 	for a: Array in Keys.ACTIONS:
 		if a[0] != act and draft[a[0]] == c:
 			if _done.has(a[0]): return "%s ist schon mit „%s“ belegt. Bitte eine andere Taste." % [Keys.label(c), a[1]]
-			draft[a[0]] = "" # Vorschlag einer späteren Zeile weicht, sie wird noch gefragt
+			draft[a[0]] = draft[act] if _single else "" # einzeln: tauschen. Sonst: Vorschlag einer späteren Zeile weicht, sie wird noch gefragt
 	draft[act] = c; _done[act] = true; binding += 1; _play("tick")
-	if binding >= Keys.ACTIONS.size(): accept()
+	if _single or binding >= Keys.ACTIONS.size(): accept()
 	return ""
 
 
@@ -362,7 +384,11 @@ func _input(e: InputEvent) -> void:
 		var ax := "a%d" % e.axis
 		if absf(e.axis_value) < 0.3 and _wait_axis == ax: _wait_axis = ""
 		if _wait_axis == ax: return
-	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]: get_viewport().set_input_as_handled(); accept(); return
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		get_viewport().set_input_as_handled()
+		if _single: _draw_bind("Enter ist fest für das Menü vergeben. Bitte eine andere Taste.")
+		else: accept()
+		return
 	if e is InputEventKey and e.pressed and e.physical_keycode == KEY_ESCAPE: get_viewport().set_input_as_handled(); _play("back"); _leave_bind(); return
 	var c := Keys.code(e)
 	if c == "": return

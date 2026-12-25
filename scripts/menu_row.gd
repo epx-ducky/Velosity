@@ -8,6 +8,7 @@ var hint := "" ## Erklärung unten, solange die Zeile gewählt ist
 var values: PackedStringArray = []
 var at := 0
 var tag := ""
+var note := "" ## Text rechts, zum Beispiel die belegte Taste
 var big := false
 var lead := false ## wichtigste Zeile der Seite, auch ungewählt eingefärbt
 var plate := {} ## Fahrerzeile: farbe, akzent, nummer
@@ -54,6 +55,7 @@ func _draw() -> void:
 		Look.write(self, Look.bold, str(int(plate.nummer)), Rect2(p.position, p.size - Vector2(0, 3)), 30, Look.INK if Look.paint(plate.farbe).get_luminance() > 0.5 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER); x += 80.0
 	Look.write(self, Look.bold if big else Look.semi, title.to_upper() if big else title, Rect2(x, 0, size.x - x, full.size.y), 52 if big else 31, c)
 	if off: Look.write(self, Look.strong, tag, Rect2(size.x - 250, 0, 220, full.size.y), 21, c, HORIZONTAL_ALIGNMENT_RIGHT)
+	elif note: Look.write(self, Look.strong, note, Rect2(size.x - 330, 0, 300, full.size.y), 27, c, HORIZONTAL_ALIGNMENT_RIGHT)
 	elif values:
 		var r := Rect2(size.x - 300, 0, 280, full.size.y); Look.write(self, Look.strong, values[at], Rect2(r.position.x + 40, 0, 200, r.size.y), 27, c, HORIZONTAL_ALIGNMENT_CENTER)
 		for s: float in [-1.0, 1.0]:
