@@ -17,12 +17,25 @@ Probeszene: `scripts/story/scenes/k3_umbau.gd`. Start: `scenes/story_scene.tscn 
 - `Auto.new(stufe, licht)` stellt das GT3 aus dem Rennen in die Szene. `zerdruecken(punkt, normale)` fährt es gegen eine Mauer, `lenkrad`, `gurte`, `schloss`, `koerper` sind lösbar, `aus()` nimmt den Strom weg. Im Gebackenen steht nur ein Schattenkörper.
 - `tools/menschen.py -- --daten=<MakeHuman-Daten>` baut die Figuren. `Mensch`: `take`, `look_to`, `mood`, `reach`, `walk`, `say`.
 
+- Orte: `werkstatt`, `wand`, `feuer`, `transporter`, `halle`, `zimmer`, `box`, `kartplatz`. Mit `art="sonne"` wird eine Lampe zur tiefen Sonne, `HIMMEL["bild"]` nennt einen Eintrag aus `data/licht.json` für den Himmel (die Kartbahn am Abend nimmt `augustabend`).
+- `AltesKart.new(farbe, nummer)`: `fahr(punkte, tempo, anhalten, ab)` fährt eine Kurve ab, `fahrer(mensch)` setzt jemanden hinein, `lenkt(mensch)` legt die Hände ans Rad. Die Achse des Lenkrads ist lokal Y.
+- `Mensch.helm(netz, masse)` setzt einen Helm auf und blendet die Haare aus, `null` nimmt ihn ab.
+- `Band` in `k6_box.gd` ist Noras Lenkradband. Das Finale und `e2_kart` laden es von dort.
+
+## Ende 2: nicht da sein
+`Hand.geist` lässt die Hände durch alles hindurch, `Hand.durchsichtig(0.4)` macht sie blass. `Leer` in `e2_box.gd` ist ein Griff ins Leere: Er zählt mit, bewirkt aber nichts. Jede Stelle geht nach einer Frist auch ohne den Spieler weiter.
+
+## Am Bildschirm
+Was am Kopf hängt (die Stoppuhr in `e1_zaun.gd`), lässt sich mit der Maus nicht anzielen. `Krone.griff(null)` meldet deshalb die Blickmitte.
+
 ## Tests
 `scenes/story_scene.tscn --fixed-fps 60 -- --teil=<id> --test=szene` und dazu
 - `--auto`: Selbstlauf, `--bilder=5` legt alle 5 Sekunden ein Bild nach `/tmp/b`
 - `--robot=maus`: bedient die Szene über Mausweg und Taste
 - `--brille --robot=brille`: über Lage und Grifftaste eines simulierten Controllers
 
+- `--kopf=ja` oder `--kopf=nein`: antwortet auf Fragen mit Nicken oder Kopfschütteln
+- `--rendering-method gl_compatibility` vor der Szene und `--quest` dahinter zeigen die Grafik der Quest
 - `--ab=<s>`, `--ordner=<pfad>` und `--duenn` (weniger Wald, keine Kantenglättung) machen Bilderläufe im Freien auf Softwaregrafik erträglich
 
 PASS heißt: Die Szene kommt bis zum Ende. Auf einer echten Brille lief sie noch nicht.
