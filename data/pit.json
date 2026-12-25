@@ -1,5 +1,5 @@
 {
- "hinweis": "Boxenstopp. Meter: gasse und box sind Abstände von der Boxenmauer, zone und boxen zählen von der Startlinie, ein und aus von Anfang und Ende der Mauer. Zeiten in Sekunden. dauer: Anteil des Rennens (mindestens 5 Runden gerechnet), den ein Satz bei normaler Fahrt hält. halt: Faktor. verlust: Halt, der bei ganz abgefahrenem Reifen (Anteil 1) fehlt, wächst im Quadrat.",
+ "hinweis": "Boxenstopp. Meter: gasse und box sind Abstände von der Boxenmauer, zone und boxen zählen von der Startlinie, ein und aus von Anfang und Ende der Mauer. Zeiten in Sekunden. dauer: Anteil des Rennens (mindestens 5 Runden gerechnet), den ein Satz bei normaler Fahrt hält. halt: Faktor. nass: Anteil des Halts bei trockener Strecke, bei Wasser 0,45 und bei Wasser 1, dazwischen gerade. profil: Rillen im Bild. verlust: Halt, der bei ganz abgefahrenem Reifen (Anteil 1) fehlt, wächst im Quadrat.",
  "tempo": 22.2,
  "gasse": 3.4,
  "box": 9.4,
@@ -15,8 +15,10 @@
  "verlust": 0.30,
  "halt_mindestens": 0.5,
  "sorten": {
-  "weich": {"name": "Weich", "halt": 1.02, "dauer": 0.42, "farbe": [0.75, 0.03, 0.02]},
-  "mittel": {"name": "Mittel", "halt": 1.0, "dauer": 0.60, "farbe": [0.75, 0.42, 0.01]},
-  "hart": {"name": "Hart", "halt": 0.985, "dauer": 0.80, "farbe": [0.70, 0.70, 0.70]}
+  "weich": {"name": "Weich", "halt": 1.02, "dauer": 0.42, "nass": [1.0, 0.66, 0.42], "farbe": [0.75, 0.03, 0.02]},
+  "mittel": {"name": "Mittel", "halt": 1.0, "dauer": 0.60, "nass": [1.0, 0.65, 0.41], "farbe": [0.75, 0.42, 0.01]},
+  "hart": {"name": "Hart", "halt": 0.985, "dauer": 0.80, "nass": [1.0, 0.64, 0.40], "farbe": [0.70, 0.70, 0.70]},
+  "inter": {"name": "Intermediate", "halt": 0.95, "dauer": 1.2, "nass": [0.91, 0.91, 0.72], "profil": 1, "farbe": [0.02, 0.42, 0.06]},
+  "regen": {"name": "Regenreifen", "halt": 0.90, "dauer": 1.4, "nass": [0.86, 0.93, 0.87], "profil": 2, "farbe": [0.01, 0.13, 0.75]}
  }
 }

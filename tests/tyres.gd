@@ -11,5 +11,5 @@ func _ready() -> void:
 		if warm == 0.0 and c.tyres.grip() > 0.995: warm = t
 		if laps.size() > 0: lo = minf(lo, c.tyres.heat.min()); hi = maxf(hi, c.tyres.heat.max())
 		if fmod(t, 20.0) < 1.0 / 120.0: print("%3d s  %s  Halt %.2f" % [t, c.tyres.heat.map(func(h: float) -> int: return roundi(h)), c.tyres.grip()])
-	ok = ok and laps.size() == 3 and laps[0] > laps[1] + 1.0 and warm > 25.0 and warm < 100.0 and lo > 85.0 and hi < 118.0 and c.hits == 0
+	ok = ok and laps.size() == 3 and laps[0] > laps[1] + 1.0 and (warm > 25.0 or Tyres.water > 0.0) and warm < 100.0 and lo > 85.0 and hi < 118.0 and c.hits == 0
 	print("Runden %s, warm nach %.0f s, ab Runde 2 %.0f bis %.0f Grad, Kontakte %d" % [laps.map(Car.clock), warm, lo, hi, c.hits]); print("REIFEN ", "OK" if ok else "FEHLER"); get_tree().quit(int(not ok))

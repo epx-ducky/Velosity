@@ -1,0 +1,10 @@
+{
+ "hinweis": "Wetterlagen. wasser: Wasser auf der Strecke 0 bis 1, bestimmt Spiegelung, Gischt und Halt. regen: fallende Tropfen 0 bis 1. nebel: zusätzliche Nebeldichte. grau: wie weit Himmel und Sonne zur geschlossenen Wolkendecke werden. dunkel: Helligkeit des Himmels. reifen: passender Reifen, damit fahren die Gegner. blitz: Sekunden zwischen zwei Blitzen, kürzestens und längstens.",
+ "lagen": {
+  "trocken": {"name": "Trocken", "text": "Beste Haftung, freie Sicht", "wasser": 0.0, "regen": 0.0, "nebel": 0.0, "grau": 0.0, "dunkel": 1.0, "reifen": ""},
+  "leicht": {"name": "Leichter Regen", "text": "Nasse Strecke mit Spiegelungen, Intermediates passen am besten", "wasser": 0.45, "regen": 0.35, "nebel": 0.0009, "grau": 0.8, "dunkel": 0.95, "reifen": "inter"},
+  "stark": {"name": "Starker Regen", "text": "Stehendes Wasser und Gischt, du brauchst Regenreifen", "wasser": 1.0, "regen": 1.0, "nebel": 0.0024, "grau": 1.0, "dunkel": 0.75, "reifen": "regen"},
+  "gewitter": {"name": "Gewitter", "text": "Starker Regen unter dunklen Wolken, dazu Blitz und Donner", "wasser": 1.0, "regen": 1.0, "nebel": 0.0020, "grau": 1.0, "dunkel": 0.42, "reifen": "regen", "blitz": [7.0, 18.0]},
+  "nebel": {"name": "Nebel", "text": "Trockene Ideallinie, aber kaum Sicht", "wasser": 0.0, "regen": 0.0, "nebel": 0.0085, "grau": 0.9, "dunkel": 0.95, "reifen": ""}
+ }
+}

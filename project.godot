@@ -41,6 +41,25 @@ lights_and_shadows/positional_shadow/soft_shadow_filter_quality=3
 environment/volumetric_fog/use_filter=1
 environment/screen_space_reflection/half_size=true
 
+[shader_globals]
+
+wet_level={
+"type": "float",
+"value": 0.0
+}
+rain_level={
+"type": "float",
+"value": 0.0
+}
+wet_time={
+"type": "float",
+"value": 0.0
+}
+wet_sky={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+
 [xr]
 
 openxr/enabled=true

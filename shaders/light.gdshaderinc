@@ -4,6 +4,11 @@
 #define BAKED
 #endif
 #endif
+// Wetter, für alle Materialien gleich, setzt scripts/weather.gd: Wasser auf der Strecke, fallender Regen, Uhr in Sekunden
+global uniform float wet_level;
+global uniform float rain_level;
+global uniform float wet_time;
+global uniform vec3 wet_sky; // Himmelsfarbe, die der Wasserfilm zurückwirft
 uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);
 uniform vec3 sun_col = vec3(1.0);
 uniform vec3 sky_col = vec3(0.4);
@@ -33,3 +38,11 @@ vec4 flood_at(vec2 p) {
 }
 vec3 flood_lit(vec3 n, vec4 f) { return LAMP_COL * f.w * (max(dot(n, f.xyz), 0.0) + 0.07); }
 #endif
+
+float wet_hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+
+// Tropfen auf glatten Flächen: xy = Neigung am Rand der Perle, z = Deckung. q in Tropfenbreiten
+vec3 beads(vec2 q) {
+	vec2 id = floor(q); float h = wet_hash(id); float t = wet_time * 0.35 + h * 9.0; float h2 = wet_hash(id + floor(t) * 7.3); float r = (0.14 + 0.26 * h2) * smoothstep(0.0, 0.12, fract(t)) * step(h2, 0.35 + 0.5 * rain_level);
+	vec2 d = fract(q) - 0.5 - (vec2(h2, fract(h2 * 17.0)) - 0.5) * 0.35; float l = length(d); float on = smoothstep(r, r * 0.72, l); return vec3(d / max(r, 0.01) * on, on) * step(0.01, r);
+}

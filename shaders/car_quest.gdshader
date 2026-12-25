@@ -25,6 +25,7 @@ uniform vec3 sky_top = vec3(0.35, 0.48, 0.7);
 uniform vec3 sky_hor = vec3(1.0, 0.8, 0.6);
 uniform float plain = 0.0;
 uniform vec3 band = vec3(0.75, 0.42, 0.01);
+uniform float tread = 0.0; // Rillen: 0 Slick, 1 Intermediate, 2 Regenreifen
 uniform float blur = 0.0;
 uniform float brake = 0.0;
 uniform float number = 0.0;
@@ -77,6 +78,11 @@ vec2 pattern(vec3 p, float w) {
 
 vec3 bump(vec3 n, vec3 g) { return normalize(n - (g - n * dot(g, n))); }
 
+float grooves(float x, float an, float kind_, float smear) { // Profil: Längsrillen und schräge Rillen, in Fahrt verwischt
+	float ax = abs(x); float rib = kind_ > 1.5 ? smoothstep(0.007, 0.004, abs(ax - 0.045)) + smoothstep(0.007, 0.004, abs(ax - 0.110)) : smoothstep(0.005, 0.003, abs(ax - 0.07)); float q = fract(an * (kind_ > 1.5 ? 34.0 : 46.0) + ax * 5.0) - 0.5; float cut = smoothstep(0.17, 0.12, abs(q)) * smoothstep(0.012, 0.03, ax) * smoothstep(0.186, 0.17, ax) * (kind_ > 1.5 ? 1.0 : 0.8);
+	return clamp(rib + mix(cut, 0.28, smear), 0.0, 1.0);
+}
+
 void fragment() {
 	vec3 n = normalize(ln); vec3 c = COLOR.rgb; float ao = COLOR.a; float rough = 0.5; float metal = 0.0; float coat = 0.0; float px = length(fwidth(lp)); vec3 emi = vec3(0.0); vec3 a = abs(n); vec2 uv = a.y > max(a.x, a.z) ? lp.xz : (a.x > a.z ? lp.zy : lp.xy);
 	if (kind == 0) { // Lack
@@ -98,7 +104,7 @@ void fragment() {
 		float r = length(lp.yz); float an = atan(lp.z, lp.y) / TAU; float sg = sign(lp.x);
 		if (a.x > 0.55) {
 			vec2 q = vec2(an * -sg * 2.0, 1.0 - (r - 0.245) / 0.082); vec3 k = textureLod(tyre_tex, q, clamp(log2(px * 1400.0), blur * 4.5, 8.0)).rgb * step(0.245, r) * step(r, 0.327); c = mix(mix(vec3(0.020), vec3(0.62), k.r), band, k.g); rough = 0.62;
-		} else { float gr = mix(texture(detail, vec2(lp.x * 9.0, an * 20.0)).a * 0.5, texture(detail, vec2(lp.x * 9.0, an * 3.0)).a * 0.5, blur) + 0.45; float ed = smoothstep(0.55, 1.0, abs(lp.x) / 0.19); c = vec3(0.030) * (0.55 + 0.7 * gr) * mix(1.0, 1.5, ed); rough = mix(0.55, 0.85, ed); }
+		} else { float gr = mix(texture(detail, vec2(lp.x * 9.0, an * 20.0)).a * 0.5, texture(detail, vec2(lp.x * 9.0, an * 3.0)).a * 0.5, blur) + 0.45; float ed = smoothstep(0.55, 1.0, abs(lp.x) / 0.19); c = vec3(0.030) * (0.55 + 0.7 * gr) * mix(1.0, 1.5, ed); rough = mix(0.55, 0.85, ed); if (tread > 0.5) c *= 1.0 - 0.85 * grooves(lp.x, an, tread, blur); }
 	} else if (kind == 6) { // Helm
 		vec3 q = (lp - vec3(0.0, 0.795, 0.15)) / vec3(0.122, 0.142, 0.15); float u = atan(abs(q.x), -q.z) / PI; float v = q.y; float w1 = v - 0.55 + 1.15 * u - 0.55 * u * u; c = vec3(0.70, 0.71, 0.73); c = mix(c, accent, step(0.10, w1) * step(w1, 0.62)); c = mix(c, base * 1.3, max(step(0.30, -v + 0.28 * sin(u * 5.0)), step(abs(q.x), 0.10) * step(0.1, v))); if (COLOR.r > 0.8 && COLOR.g < 0.2) c = accent; rough = 0.30; coat = 1.0;
 	} else if (kind == 7) { c = vec3(0.012); rough = 0.05; coat = 1.0; // Visier, Glas
@@ -110,11 +116,16 @@ void fragment() {
 	} else if (kind == 11) { // Startnummer: UV2 über die Fläche, zwei Stellen
 		c = accent; rough = 0.35; coat = 0.6; vec2 q = UV2; float two = step(9.5, number); vec2 p = vec2((q.x - 0.5) * 2.0, (q.y - 0.5) * 1.12 + 0.5); float x = two > 0.5 ? p.x * 1.25 + 1.0 : p.x * 1.25 + 0.5; float n_ = floor(x); float dg = two > 0.5 ? (n_ < 0.5 ? floor(number / 10.0) : mod(number, 10.0)) : number;
 		float on = x > 0.0 && x < 1.0 + two && p.y > 0.0 && p.y < 1.0 ? textureLod(digits, vec2((dg + clamp(fract(x), 0.03, 0.97)) / 10.0, p.y), clamp(log2(px * 420.0), 0.0, 5.0)).r : 0.0; c = mix(c, dot(accent, vec3(0.3, 0.6, 0.1)) > 0.3 ? vec3(0.004) : vec3(0.85), on);
-	} else if (kind == 12) { c = vec3(0.05, 0.0, 0.0); emi = vec3(1.0, 0.035, 0.02) * mix(0.55, 3.0, brake); // Rücklicht
+	} else if (kind == 12) { c = vec3(0.05, 0.0, 0.0); emi = vec3(1.0, 0.035, 0.02) * mix(0.12, 3.4, brake); // Rücklicht
 	} else if (kind == 14) { c = vec3(0.004, 0.005, 0.008); rough = 0.15; coat = 0.4; // Bildschirmrand
 	} else if (kind == 2) { rough = 0.75; // Gummi
 	} else { rough = 0.34; coat = 0.5; c = max(c, vec3(0.014)); if (kind == 13 && tinted > 0.5) { c = tint; coat = 1.0; } emi = c * 0.05 * smoothstep(0.25, 0.5, max(c.r, max(c.g, c.b))); } // Knöpfe, Halo
-	vec3 nw = normalize(mat3(MODEL_MATRIX) * n); vec3 v = normalize(CAMERA_POSITION_WORLD - wpos); vec3 sn = normalize(mix(nw, normalize(wn), kind == 0 || kind == 6 ? 0.93 : 0.4));
+	float pearl = 0.0;
+	if (wet_level > 0.01 && hall < 0.5) { // Regen auf dem Auto
+		if (kind == 0 || kind == 1 || kind == 6 || kind == 7 || kind == 13) { float f = clamp(1.0 - px * 170.0, 0.0, 1.0); if (f > 0.0) { vec3 b = beads(uv * 95.0) * f; pearl = b.z; n = normalize(n + (a.y > max(a.x, a.z) ? vec3(b.x, 0.0, b.y) : (a.x > a.z ? vec3(0.0, b.y, b.x) : vec3(b.xy, 0.0))) * 0.9); } coat = max(coat, 0.55 * wet_level); c *= 1.0 - 0.18 * wet_level; }
+		else if (kind == 5) { rough = mix(rough, 0.32, wet_level); c *= 0.8; }
+	}
+	vec3 nw = normalize(mat3(MODEL_MATRIX) * n); vec3 v = normalize(CAMERA_POSITION_WORLD - wpos); vec3 sn = normalize(mix(nw, normalize(wn), (kind == 0 || kind == 6 ? 0.93 : 0.4) * (1.0 - pearl)));
 	float occ = clamp(ao * 1.6, 0.0, 1.0); float nv = clamp(dot(sn, v), 0.0, 1.0); float fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
 	vec3 am = hall > 0.5 ? vec3(0.16, 0.17, 0.19) : mix(vec3(0.035, 0.034, 0.033), sky_top * max(dusk, sunlit) * 0.9 + vec3(0.03, 0.032, 0.040), nw.y * 0.5 + 0.5) + LAMP_COL * fl.w * 0.07 * (1.0 - nw.y * 0.5); // Boden wirft Licht zurück
 	vec3 key = LAMP_COL * fl.w * max(dot(nw, fl.xyz), 0.0) + sun_col * sun_vis * max(dot(nw, sun_dir), 0.0);

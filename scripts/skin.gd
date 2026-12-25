@@ -87,10 +87,10 @@ static func join(parts: Array) -> Array:
 	return o
 
 
-## Bremslicht
-func brake(on: bool) -> void:
-	tail.emission_energy_multiplier = 26.0 if on else 7.0
-	if quest: named.paint.set_shader_parameter("brake", float(on))
+## Rücklicht, 0 aus bis 1
+func lamp(on: float) -> void:
+	tail.emission_energy_multiplier = lerpf(0.4, 3.5 if quest else 14.0, on) # heller würde es weiß statt rot
+	if quest: named.paint.set_shader_parameter("brake", on)
 
 
 ## Lage auf der Strecke, damit sich die Lampenreihen im Lack mitbewegen.
@@ -101,7 +101,7 @@ func update(t: Track, s: float, x: float, speed: float) -> void:
 	tyre.set_shader_parameter("blur", clampf(speed / 40.0, 0.0, 1.0))
 
 
-func compound(kind: String) -> void: var c: Array = Pit.D.sorten[kind].farbe; tyre.set_shader_parameter("band", Vector3(c[0], c[1], c[2]))
+func compound(kind: String) -> void: var c: Array = Pit.D.sorten[kind].farbe; tyre.set_shader_parameter("tread", float(Pit.D.sorten[kind].get("profil", 0))); tyre.set_shader_parameter("band", Vector3(c[0], c[1], c[2]))
 
 
 ## Fehlende Flügel und Räder zeigen

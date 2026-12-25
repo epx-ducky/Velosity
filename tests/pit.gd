@@ -2,6 +2,7 @@ extends Node
 ## Boxenstopp: -- --novr --test=pit [--runden=5] [--seed=1]. Eigener Stopp, Strafe, dann lohnt sich ein Stopp?, dann ein Rennen, in dem alle Gegner stoppen.
 var main: Node3D
 var _bad := 0
+var _wet := Tyres.suited() ## bei Regen fahren alle mit dem passenden Regenreifen
 var said := ""
 
 func _check(n: String, ok: bool) -> void: print("%s %s" % ["OK    " if ok else "FEHLER", n]); _bad += int(not ok)
@@ -13,7 +14,7 @@ func _ready() -> void:
 	if "--bilder" in OS.get_cmdline_user_args(): await _photos(c, f, pit, t); get_tree().quit(); return
 	# eigener Stopp mit kaputtem Flügel
 	var free := _through(c, f, pit, false, true); var stop := _through(c, f, pit, true, true)
-	_check("Stopp mit Flügeltausch: neue Reifen %s, Flügel heil, %.1f s Standzeit" % [c.tyres.kind, stop[1]], c.tyres.kind == "hart" and c.wing == [0.0, 0.0, 0.0] and c.tyres.wear.max() < 0.1 and stop[1] > 6.3 and stop[1] < 7.0 and c.penalty == 0.0 and "Los" in said)
+	_check("Stopp mit Flügeltausch: neue Reifen %s, Flügel heil, %.1f s Standzeit" % [c.tyres.kind, stop[1]], c.tyres.kind == (_wet if _wet else "hart") and c.wing == [0.0, 0.0, 0.0] and c.tyres.wear.max() < 0.1 and stop[1] > 6.3 and stop[1] < 7.0 and c.penalty == 0.0 and "Los" in said)
 	_through(c, f, pit, true, false); _check("ohne Begrenzer: %s" % said, c.penalty == 5.0); var plain: Array = _through(c, f, pit, true, true, false); _check("einfacher Stopp %.1f s" % plain[1], plain[1] > 2.4 and plain[1] < 2.8)
 	var cost: float = plain[0] - free[0]; print("Ein Stopp kostet %.1f s gegen Durchfahren auf der Strecke" % cost)
 	# Rundenzeit nach Verschleiß, daraus die beste Strategie
@@ -27,13 +28,14 @@ func _ready() -> void:
 			for b: String in Pit.D.sorten:
 				for k in range(1, n): var sum := _stint(times, n, k, a) + _stint(times, n, n - k, b) + cost; if sum < one: one = sum; how = "%s, nach Runde %d %s" % [a, k, b]
 		print("%2d Runden: ohne Stopp %.1f s, mit Stopp %.1f s (%s), Gewinn %.1f s" % [n, none, one, how, none - one])
-		if n > 3: _check("Stopp lohnt sich bei %d Runden" % n, one < none - 2.0)
+		if n > 3 and not _wet: _check("Stopp lohnt sich bei %d Runden" % n, one < none - 2.0)
 	await _race(c, f, pit, t); print("BOXEN ", "FEHLER" if _bad else "OK"); get_tree().quit(_bad)
 
 
 ## Von 700 m vor bis 700 m nach der Startlinie, mit oder ohne Stopp: [Zeit, Standzeit]
 func _through(c: Car, f: Field, pit: Pit, stop: bool, limit: bool, broken := true) -> Array:
-	var t: Track = main.track; c.mend(); pit.begin([c] as Array[Vehicle], c, 5); c.next_tyre = "hart"; if broken: c.wing[0] = 0.7
+	var t: Track = main.track; c.mend(); pit.begin([c] as Array[Vehicle], c, 5); c.next_tyre = _wet if _wet else "hart"; if _wet: c.tyres.fit(_wet, INF)
+	if broken: c.wing[0] = 0.7
 	if not stop: c.mend()
 	c.place(t.start - 700.0, t.lane(t.start - 700.0, 0.0), minf(60.0, t.speed[int(fposmod(t.start - 700.0, t.length) / t.length * t.n)])); c.gone = -700.0; c.hits = 0; var hits := 0; var sec := 0.0; var still := 0.0; var p: Dictionary = pit.plans[c]; p.from = c.x
 	while c.gone < 700.0 and sec < 120.0:
@@ -52,8 +54,8 @@ func _through(c: Car, f: Field, pit: Pit, stop: bool, limit: bool, broken := tru
 
 
 func _lap(c: Car, w: float) -> float:
-	c.mend(); c.tyres.fit("mittel", INF); c.tyres.wear.fill(w); c.place(main.track.start - 300.0, main.track.lane(main.track.start - 300.0, 0.0), 70.0); c.lap_on = false; c.last_lap = 0.0; var sec := 0.0
-	if w < 0.0: c.tyres.fit("mittel", main.track.length / float(Pit.D.sorten.mittel.dauer))
+	var usual := _wet if _wet else "mittel"; c.mend(); c.tyres.fit(usual, INF); c.tyres.wear.fill(w); c.place(main.track.start - 300.0, main.track.lane(main.track.start - 300.0, 0.0), 70.0); c.lap_on = false; c.last_lap = 0.0; var sec := 0.0
+	if w < 0.0: c.tyres.fit(usual, main.track.length / Tyres.last(usual))
 	while c.last_lap == 0.0 and sec < 200.0: c._drive(); c.step(1.0 / 120.0); sec += 1.0 / 120.0
 	if w < 0.0: print("Verschleiß je Rad auf 1,06 Runden: %s" % [c.tyres.wear])
 	return c.last_lap
@@ -63,7 +65,7 @@ func _lap(c: Car, w: float) -> float:
 func _stint(times: Array, n: int, k: int, kind: String) -> float:
 	var sum := 0.0; var q: Dictionary = Pit.D.sorten[kind]; var at := [0.0, 0.5, 1.0, 1.4]
 	for i in k:
-		var w: float = (i + 0.5) / (maxi(n, 5) * float(q.dauer)); var j := 0 if w < 0.5 else 1 if w < 1.0 else 2; sum += remap(w, at[j], at[j + 1], times[j], times[j + 1]) - (float(q.halt) - 1.0) * (times[2] - times[0]) / float(Pit.D.verlust)
+		var w: float = (i + 0.5) / (maxi(n, 5) * Tyres.last(kind)); var j := 0 if w < 0.5 else 1 if w < 1.0 else 2; sum += remap(w, at[j], at[j + 1], times[j], times[j + 1]) - (float(q.halt) * Tyres.wet(kind) - 1.0) * (times[2] - times[0]) / float(Pit.D.verlust)
 	return sum
 
 
@@ -83,7 +85,7 @@ func _race(c: Car, f: Field, pit: Pit, t: Track) -> void:
 		while where.size() < f.contacts: var q: Array = f.log_[where.size()]; where.append("%d m, x %.0f, %.1f m/s" % [pit._rel(q[0].s), q[0].x, q[2]])
 	for r: Rival in main.rivals: fines += r.penalty
 	print("  " + "\n  ".join(stops.values())); print("  Ausfälle: %s, Reifen im Ziel %s" % [dead, main.rivals.map(func(r: Rival) -> String: return "%s %d" % [r.tyres.kind, r.tyres.wear.max() * 100.0])]); print("  Kontakte: %s" % [where])
-	_check("%d Runden: %d von 7 im Ziel, %d Stopps, Strafen %.0f s, abgefahrenster Reifen im Ziel %d %%, Rechenschritt bis Runde %.0f s" % [laps, ends.size(), stops.size(), fines, roundi(worst * 100.0), sec], ends.size() >= 6 and (stops.size() >= ends.size() if laps >= 5 else true) and fines == 0.0)
+	_check("%d Runden: %d von 7 im Ziel, %d Stopps, Strafen %.0f s, abgefahrenster Reifen im Ziel %d %%, Rechenschritt bis Runde %.0f s" % [laps, ends.size(), stops.size(), fines, roundi(worst * 100.0), sec], ends.size() >= 6 and (stops.size() >= ends.size() if laps >= 5 and not _wet else true) and fines == 0.0)
 
 
 func _shot(n: String) -> void: await get_tree().process_frame; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("res://build/menu/%s.png" % n)

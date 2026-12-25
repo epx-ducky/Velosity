@@ -39,6 +39,7 @@ Im Terminal geht es mit Optionen:
 | `--autopilot` | Auto fährt selbst |
 | `--solo` | ohne Gegner |
 | `--strecke=porto_lumen` | Strecke direkt wählen |
+| `--wetter=stark` | Wetter direkt wählen: `trocken`, `leicht`, `stark`, `gewitter`, `nebel` |
 | `--day` | Abendstimmung statt Nacht (älterer, einfacherer Look) |
 
 Quest-Profil am Mac ansehen:
@@ -73,6 +74,8 @@ Geschaltet wird von Hand, 8 Gänge. Die 15 Punkte am Lenkrad leuchten mit der Dr
 **Rennablauf:** Aufwärmrunde hinter dem Feld (im Menü abschaltbar), das Auto parkt selbst auf dem Startplatz ein, fünf rote Lichter, los, wenn sie ausgehen. Auch die Gegner fahren mit denselben Reifen.
 
 **Reifentemperatur:** Vier Felder auf dem Lenkrad, eines je Rad. Blau ist zu kalt (60 Grad: 82 % Halt), Grün richtig (90 bis 110 Grad), Rot zu heiß. Schlangenlinien, Bremsen und Kurven wärmen. Zahlen: `data/tyres.json`.
+
+**Wetter:** Im Menü unter Rennen wählst du Trocken, Leichter Regen, Starker Regen, Gewitter oder Nebel, auf jeder Strecke. Im Nassen spiegelt der Asphalt, hinter jedem Auto steht eine Gischtfahne, und dicht dahinter siehst du fast nichts. Das rote Rücklicht blinkt auf Regenreifen und bei Nebel dauernd (vier Mal je Sekunde, wie in der Formel 1) und beim Bremsen in jeder Wetterlage schnell. Slicks rutschen im Nassen: Intermediates passen bei leichtem, Regenreifen bei starkem Regen, auf trockener Strecke verschleißen beide sehr schnell. Der Autopilot braucht im Starkregen etwa 15 % länger für eine Runde. Zahlen: `data/wetter.json` und `nass` in `data/pit.json`.
 
 **Boxenstopp:** Die Boxengasse liegt rechts neben Start und Ziel (blau auf der Karte). Vor der roten Linie den Begrenzer drücken (L, am Gamepad A), sonst gibt es 5 Sekunden Strafe. Das Auto parkt selbst in deiner Box ein, nach 2,5 Sekunden sind neue Reifen drauf, neue Flügel dauern 4 Sekunden länger. Mit T wählst du vorher die Sorte: weich, mittel oder hart. Bei 5 und 10 Runden lohnt sich ein Stopp. Zahlen: `data/pit.json`.
 
@@ -147,7 +150,7 @@ Mit `--nobake` geht es in Sekunden, dann bleiben die alten Bodenschatten. `tools
 sh tools/run.sh --headless --xr-mode off -- --novr --autopilot --test=lap
 ```
 
-Tastet die ganze Strecke auf Löcher, Stufen und Hindernisse ab, fährt zwei Runden und testet 60 Aufpralle. Weitere Tests: `--solo --test=damage` prüft die Schadensstufen, `--solo --test=tyres` die Reifentemperatur, `--test=pit` Boxenstopp und Verschleiß, `--fixed-fps 60` mit `--test=formation` Aufwärmrunde und Start, `--test=dodge` prüft, ob Gegner deinem Auto ausweichen, `--test=crash` prüft Zusammenstöße und Dreher (Zahlen in `data/physics.json`), `--test=race` fährt ein Rennen im Zeitraffer und zählt Überholungen und Berührungen (Fahrer in `data/drivers.json`), `--test=menu` spielt das Menü durch (mit `--bilder` und ohne `--headless` jeden Schirm als Bild nach `build/menu`), `--test=finish` fährt mit `--fixed-fps 60` und `--autopilot` ein ganzes Rennen bis zum Ergebnis, `--test=input` prüft die Tastatur, `--test=gears` Getriebe, Schaltleuchten und Belegung (mit `--json` schreibt er `drivetrain.json`). Ohne `--headless`: `--test=cockpit` speichert Cockpit- und Menübilder, `--test=fps` misst die Bildrate, `--test=spot --at=480,540 --cam=helm,nah,cockpit` speichert Bilder nach `build/spot`. `--solo --test=rush` misst Sichtfeld, Zittern, Wind und Vibration bei 60, 180 und 320 km/h (für die Brille mit `--quest --brille`).
+Tastet die ganze Strecke auf Löcher, Stufen und Hindernisse ab, fährt zwei Runden und testet 60 Aufpralle. Weitere Tests: `--solo --test=damage` prüft die Schadensstufen, `--solo --test=tyres` die Reifentemperatur, `--test=weather` alle Wetterlagen, `--test=pit` Boxenstopp und Verschleiß, `--fixed-fps 60` mit `--test=formation` Aufwärmrunde und Start, `--test=dodge` prüft, ob Gegner deinem Auto ausweichen, `--test=crash` prüft Zusammenstöße und Dreher (Zahlen in `data/physics.json`), `--test=race` fährt ein Rennen im Zeitraffer und zählt Überholungen und Berührungen (Fahrer in `data/drivers.json`), `--test=menu` spielt das Menü durch (mit `--bilder` und ohne `--headless` jeden Schirm als Bild nach `build/menu`), `--test=finish` fährt mit `--fixed-fps 60` und `--autopilot` ein ganzes Rennen bis zum Ergebnis, `--test=input` prüft die Tastatur, `--test=gears` Getriebe, Schaltleuchten und Belegung (mit `--json` schreibt er `drivetrain.json`). Ohne `--headless`: `--test=cockpit` speichert Cockpit- und Menübilder, `--test=fps` misst die Bildrate, `--test=spot --at=480,540 --cam=helm,nah,cockpit` speichert Bilder nach `build/spot`. `--solo --test=rush` misst Sichtfeld, Zittern, Wind und Vibration bei 60, 180 und 320 km/h (für die Brille mit `--quest --brille`).
 
 Quellen und Lizenzen: [CREDITS.md](CREDITS.md)
 

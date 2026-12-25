@@ -32,6 +32,7 @@ var rescues := 0 ## Notlösungen, sollten 0 bleiben
 var _dir := 1.0 ## beim Wenden vorwärts oder rückwärts
 var _turn := -9.0 ## Restzeit des Zuges, unter -0.5: es wird nicht gewendet
 var _stuck := 0.0
+var beat := 0.0 ## Uhr für das Rücklicht
 var _wheels: Array[Node3D] = []
 
 
@@ -179,7 +180,7 @@ func _brake_for(q: Array, me: float, v: float, room: float) -> void:
 	var rate := clampf(v * 0.12, 0.8, 5.0); var tc := gap / maxf(v - cv, 0.1); var clear := (need - apart) / (rate * 0.8) + 0.25 if goal >= need else INF
 	if clear < tc: return
 	var left: float = gap - 2.0 - v * 0.08 + who.aggressiv # unter dem Mindestabstand langsamer werden als der Vordermann
-	_limit = minf(_limit, sqrt(cv * cv + 2.0 * (10.0 + 3.0 * who.bremsen) * left) if left > 0.0 else maxf(cv + left * 1.2, 0.0))
+	_limit = minf(_limit, sqrt(cv * cv + 2.0 * (10.0 + 3.0 * who.bremsen) * Tyres.base() * left) if left > 0.0 else maxf(cv + left * 1.2, 0.0))
 
 
 ## Abstand zu dir: so schnell, dass es auch reicht, wenn du sofort voll bremst. Vorbei geht es nur mit freier Spur und begrenztem Tempoüberschuss.
@@ -201,7 +202,7 @@ func _keep(q: Array, me: float, v: float) -> void:
 
 ## Höchstens so schnell, dass es hinter einem Auto reicht, das sofort voll bremst
 func _hold(gap: float, cv: float, v: float) -> void:
-	var mine: float = (17.5 + 0.0038 * v * v) * minf(tyres.grip(), 1.0); var yours := 18.0 + 0.004 * cv * cv; var room: float = gap - 5.9 - A.reserve + cv * cv / (2.0 * yours); var t: float = A.reaktion
+	var mine: float = (17.5 + 0.0038 * v * v) * minf(tyres.grip(), 1.0); var yours := (18.0 + 0.004 * cv * cv) * Tyres.base(); var room: float = gap - 5.9 - A.reserve + cv * cv / (2.0 * yours); var t: float = A.reaktion
 	_limit = minf(_limit, mine * (sqrt(t * t + 2.0 * room / mine) - t) if room > 0.0 else 0.0)
 
 
@@ -255,4 +256,4 @@ func drive(dt: float, vl: float, mu: float) -> float:
 func show_pose(delta: float) -> void:
 	var a := track.point(s + 1.8, x) - track.point(s - 1.8, x); var b := track.point(s, x + 1.0) - track.point(s, x - 1.0); level(delta, b.cross(a).normalized())
 	for i in 4: _wheels[i].basis = Basis(Vector3.UP, -steer * 0.2 if i < 2 else 0.0) * Basis(Vector3.RIGHT, -_spin)
-	skin.brake(brake > 0.05); skin.update(track, s, x, vel.length())
+	skin.lamp(Weather.lamp(self, beat)); skin.update(track, s, x, vel.length())

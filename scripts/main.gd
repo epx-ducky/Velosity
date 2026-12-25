@@ -37,6 +37,7 @@ var _clock := 0.0 ## Rennzeit seit dem Losfahren
 var _finish := {} ## Auto -> Zeit im Ziel
 var _orbit := 0.0
 var wreck := Wreck.new()
+var weather := Weather.new()
 var form := Formation.new()
 var pit := Pit.new()
 var _night := ColorRect.new() ## alles schwarz nach dem tödlichen Aufprall
@@ -59,6 +60,7 @@ func _ready() -> void:
 	var teams: Array[Color] = []; for w: Dictionary in Prefs.data("drivers").fahrer: teams.append(Color(w.farbe[0], w.farbe[1], w.farbe[2]))
 	teams.append(car.skin.tint[1]); add_child(pit); pit.setup(track, teams); pit.field = field; pit.told.connect(func(t: String, good: bool) -> void: _tell(t, good, 3.5))
 	add_child(form); form.setup(track, night); form.panel.visible = false; form.started.connect(func() -> void: car.lap_on = false; car._half_way = false; _tell("Los!", true, 1.2))
+	world.add_child(weather); weather.setup(world); weather.cars.append(car); weather.cars.append_array(rivals); set_weather(Weather.chosen(), false)
 	car.autopilot = "--autopilot" in _args
 	car.lap_done.connect(func(t: float, best: bool) -> void: print("RUNDE %s%s" % [Car.clock(t), " (Bestzeit)" if best else ""]); _keep_best(t))
 	car.bump.connect(func(v: float) -> void: if vr: goggles.knock(v))
@@ -85,7 +87,7 @@ func _ready() -> void:
 	if vr: goggles.adopt(_hud, _note, form.panel)
 	else: add_child(menu)
 	menu.begin.connect(begin); menu.leave.connect(_to_menu); menu.other_track.connect(func() -> void: back = true; get_tree().reload_current_scene()); menu.look_changed.connect(func() -> void: world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels())
-	menu.restart.connect(restart); menu.level_changed.connect(_strength); menu.keys_changed.connect(_show_help); Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	menu.restart.connect(restart); menu.level_changed.connect(_strength); menu.weather_changed.connect(set_weather); menu.keys_changed.connect(_show_help); Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	if (vr or not quest) and not "--autopilot" in _args and not "--test" in " ".join(_args): _to_menu(); (menu.race if back else menu.home).call(); back = false
 	for a in _args:
 		if a.begins_with("--test="): var t: Node = load("res://tests/%s.gd" % a.get_slice("=", 1)).new(); t.set("main", self); add_child(t)
@@ -109,8 +111,12 @@ func _start_vr() -> void:
 ## Echtes Rückspiegelbild: eine Kamera hinter dem Auto, beide Spiegel zeigen je eine Hälfte.
 func _mirrors() -> void:
 	var vp := SubViewport.new(); vp.size = Vector2i(768, 160); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp); _rear.fov = 13.0; _rear.near = 0.1; _rear.far = 1500.0
-	var env: Environment = world.env.duplicate(); env.ssr_enabled = false; env.ssao_enabled = false; env.volumetric_fog_enabled = false; env.glow_enabled = false; _rear.environment = env; vp.add_child(_rear)
+	_mirror_air(); vp.add_child(_rear)
 	for m in car.skin.mats: m.set_shader_parameter("rear", vp.get_texture()); m.set_shader_parameter("has_rear", 1.0)
+
+
+func _mirror_air() -> void:
+	var env: Environment = world.env.duplicate(); env.ssr_enabled = false; env.ssao_enabled = false; env.volumetric_fog_enabled = false; env.glow_enabled = false; _rear.environment = env
 
 
 ## In der Brille ist die Karte eine kleine Tafel im Cockpit, keine Einblendung vor den Augen
@@ -160,7 +166,7 @@ func _formation() -> void:
 	if mode == "frei": pit.begin([car] as Array[Vehicle], car, 0); car.tyres.fill(Tyres.D.kalt); return
 	if not _timed: return
 	var row: Array[Vehicle] = []; if field.cars.size() > 1: row.assign(rivals)
-	row.append(car); var lap: bool = Prefs.get_("aufwaermrunde"); pit.begin(row, car, laps); car.next_tyre = "mittel"; form.begin(row, car, lap); form.panel.visible = not lap
+	row.append(car); var lap: bool = Prefs.get_("aufwaermrunde"); pit.begin(row, car, laps); car.next_tyre = Tyres.suited() if Tyres.suited() else "mittel"; form.begin(row, car, lap); form.panel.visible = not lap
 	if lap: _tell("Aufwärmrunde: Schlangenlinien fahren und bremsen, bis die Reifen grün sind", true, 7.0)
 
 
@@ -191,7 +197,7 @@ func _showcase(delta: float) -> void:
 	for i in to.size(): _shot[i] = lerpf(_shot[i], to[i], 1.0 - exp(-delta * 3.2))
 	var a: float = _shot[0] + sin(_orbit * 0.13) * _shot[3]; var p := Vector3(_shot[6], _shot[7], _shot[8]); var b := car.global_basis; var side: Vector3 = b * Vector3(sin(a), 0, -cos(a)) * _shot[2]
 	cam.global_position = p + side + Vector3(0, _shot[1] + sin(_orbit * 0.17) * 0.12, 0); var right: Vector3 = -side.cross(Vector3.UP).normalized(); cam.look_at(p + Vector3(0, 0.5, 0) + right * _shot[4]); cam.fov = _shot[5]
-	world.follow(p); world.post(cam, car, rivals, maxf(delta, 0.05)); aim_mirrors()
+	world.follow(p); world.post(cam, car, rivals, maxf(delta, 0.05)); aim_mirrors(); weather.advance(delta, cam.global_transform, false)
 
 
 ## Rennzeit, Zieldurchfahrt und Ergebnis
@@ -270,18 +276,33 @@ func _process(delta: float) -> void:
 	if form.phase in ["", "los"]: pit.advance(delta)
 	if form.phase == "ampel" and before == "runde": form.panel.visible = true; _tell("Startaufstellung", true, 2.0)
 	elif car.pilot.is_valid() and not parked: _tell("Startaufstellung: dein Auto parkt selbst ein", true, 4.0)
+	car.beat = weather.clock
 	for r in rivals:
+		r.beat = weather.clock
 		if car.vel.length() > 1.0 and form.phase == "": r.go = true
 		r.show_pose(delta)
 	world.shade_car(car.position, delta); world.follow(car.position); car.show_helmet(view != 0)
 	if vr: aim_mirrors()
-	else: _camera(delta); world.post(cam, car, rivals if mode == "rennen" else ([] as Array[Rival]), delta, car.rush if view < 3 else 0.0)
-	map.visible = Prefs.get_("minikarte")
+	else: _camera(delta); world.post(cam, car, rivals if mode == "rennen" else ([] as Array[Rival]), delta, car.rush if view < 3 else 0.0, _visor())
+	weather.advance(delta, goggles.head.global_transform if vr else cam.global_transform, true); map.visible = Prefs.get_("minikarte")
 	if laps: _race(delta)
 	_losses()
 	_dash.visible = view != 0; _note.text = car.note; _note.modulate = Color(Dash.GREEN if car.note_good else Dash.YELLOW, clampf(car.note_t * 3.0, 0.0, 1.0))
 	_hud.text = ("Platz %d / %d   " % [field.rank(car), rivals.size() + 1] if rivals and mode == "rennen" else "") + ("Aufwärmrunde, höchstens %d km/h   " % roundi(Formation.W.hinten * 3.6) if form.phase == "runde" else "Runde %d von %d   " % [clampi(int(car.gone / track.length) + 1, 1, laps), laps] if laps else "") + ("" if form.phase in ["runde", "ampel"] else "Zeit %s   Letzte %s   Beste %s" % [Car.clock(car.lap_time) if car.lap_on else "ab Startlinie", _t(car.last_lap), _t(car.best_lap)])
 	if form.phase in ["", "los"] and not pit.plans.is_empty(): _hud.text += "   Reifen %s%s" % [Pit.D.sorten[car.tyres.kind].name, ", noch %d %%" % maxi(0, roundi(100.0 - 100.0 * car.tyres.wear.max())) if laps else ""]
+
+
+## Tropfen auf dem Visier, nur auf dem Bildschirm und nur aus der Sicht des Fahrers
+func _visor() -> float: return clampf(weather.W.regen * 0.8 + weather.veil * 0.6, 0.0, 1.0) * (1.0 - weather._cover) if view < 2 else 0.0
+
+
+## Wetterlage für die ganze Strecke: Licht, Regen, Halt und der Tempoplan der Gegner
+func set_weather(k: String, reifen := true) -> void:
+	weather.change(k); var all: Array[CarSkin] = [car.skin]; for r in rivals: all.append(r.skin)
+	for s in all: for m in s.mats: for q: String in World.car_light: m.set_shader_parameter(q, World.car_light[q])
+	for c: Vehicle in weather.cars: var t := Tyres.suited() if Tyres.suited() else "mittel"; c.tyres.fit(t, INF); c.get("skin").compound(t)
+	if _rear.environment: _mirror_air()
+	if reifen: _strength(); world.quality(Prefs.get_("grafik"), get_viewport()); pit.stop()
 
 
 func _t(v: float) -> String: return Car.clock(v) if v > 0.0 else "–"

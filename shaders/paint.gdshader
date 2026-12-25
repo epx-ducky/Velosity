@@ -1,4 +1,5 @@
 shader_type spatial;
+#define PAVED
 #define NSCALE 0.4
 #define DECAL
 #include "ground_head.gdshaderinc"
