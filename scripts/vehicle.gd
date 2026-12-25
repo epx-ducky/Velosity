@@ -40,6 +40,10 @@ var held := false ## steht fest auf dem Startplatz
 var penalty := 0.0 ## Strafsekunden
 var cap := INF ## Tempogrenze in m/s
 var pilot := Callable() ## steuert statt Fahrer: Aufwärmrunde, Einparken
+var drs: Drs ## Regeln für den Heckflügel, gemeinsam für alle Autos
+var flap := 0.0 ## Klappe im Heckflügel, 0 zu, 1 offen
+var flap_open := false ## gewünschte Stellung
+var flap_ok := false ## war an der letzten Messlinie nah genug dran
 var _kick := 0.0 ## Sekunden seit einem Treffer, solange kann er zum Dreher werden
 var _shake := 0.0
 var _spin := 0.0
@@ -47,16 +51,16 @@ var _up := Vector3.UP
 
 
 func place(at_s: float, at_x := 0.0, v := 0.0) -> void:
-	s = fposmod(at_s, track.length); x = at_x; yaw_rate = 0.0; yaw = track.heading(s); vel = Vector2.from_angle(yaw) * v; _up = Vector3.UP; loose = false; _kick = 0.0; throttle = 0.0; brake = 0.0; steer = 0.0
+	s = fposmod(at_s, track.length); x = at_x; yaw_rate = 0.0; yaw = track.heading(s); vel = Vector2.from_angle(yaw) * v; _up = Vector3.UP; loose = false; _kick = 0.0; throttle = 0.0; brake = 0.0; steer = 0.0; flap = 0.0; flap_open = false; flap_ok = false
 	position = track.point(s, x)
 
 
-## Querbeschleunigung, die das Auto in seinem Zustand hält
-func hold(v: float) -> float: return minf(hold_flat + hold_wing * v * v * lerpf(1.0, H.abtrieb_vorn, (wing[0] + wing[1]) * 0.5) * lerpf(1.0, H.abtrieb_hinten, wing[2]), 47.0) * grip_k * tyres.grip() * lerpf(1.0, H.aufhaengung_halt, bent)
+## Querbeschleunigung, die das Auto in seinem Zustand hält. open: wie weit die Klappe offen steht
+func hold(v: float, open := flap) -> float: return minf(hold_flat + hold_wing * v * v * (1.0 - Drs.D.weniger_abtrieb * open) * lerpf(1.0, H.abtrieb_vorn, (wing[0] + wing[1]) * 0.5) * lerpf(1.0, H.abtrieb_hinten, wing[2]), 47.0) * grip_k * tyres.grip() * lerpf(1.0, H.aufhaengung_halt, bent)
 
 
 ## Anteil des normalen Kurventempos, der mit Schaden noch geht
-func pace(v: float) -> float: return sqrt(hold(v) / (Track.grip(v) * Tyres.base())) # der Tempoplan rechnet die Nässe schon ein
+func pace(v: float) -> float: return sqrt(hold(v, 0.0) / (Track.grip(v) * Tyres.base())) # der Tempoplan rechnet die Nässe schon ein
 
 
 func mend() -> void: wing = [0.0, 0.0, 0.0]; bent = 0.0; pull = 0.0; out = false; burnt = false; dead = false; lost = -1; worn = 0.0; out_t = 0.0; tyres.fill(Tyres.D.warm)
@@ -102,13 +106,14 @@ func step(dt: float) -> void:
 		yaw_rate = move_toward(yaw_rate, 0.0, P.dreher_bremse * (1.0 + 12.0 / maxf(total, 3.0)) * dt) + steer * (P.gegenlenken if absf(vs) < 0.5 * absf(vl) else P.gegenlenken_quer) * dt; yaw += yaw_rate * dt
 		if total < 2.5 or side < 0.2 and absf(yaw_rate) < 0.6: loose = false
 	else:
-		a -= air * drag_k * vl * v + signf(vl) * minf(roll, v / dt); vl += a * dt
+		a -= air * drag_k * (1.0 - Drs.D.weniger_luft * flap) * vl * v + signf(vl) * minf(roll, v / dt); vl += a * dt
 		var lat := hold(v) * mu * (1.0 - 0.25 * brake * float(vl > 5.0)) # Vollbremsung kostet etwas Seitenführung
 		yaw_rate = move_toward(yaw_rate, want, P.reifen_giermoment * dt) if _kick > 0.0 else lerpf(yaw_rate, want, 1.0 - exp(-dt * 11.0)); # nach einem Stoß halten die Reifen nur begrenzt dagegen
 		yaw += yaw_rate * dt
 		vel = f * vl + r * move_toward(vs, 0.0, lat * 1.25 * dt)
 	var p := Vector2(position.x, position.z) + vel * dt; var old_x := x; var old_s := s; var q := track.locate(p, int(s / track.length * track.n)); s = q.x; x = q.y; gone += wrapf(s - old_s, -track.length * 0.5, track.length * 0.5); position = Vector3(p.x, position.y, p.y)
 	walls(old_x); position.y = track.height(s, x); _spin += vel.dot(Vector2.from_angle(yaw)) * dt / 0.36
+	if drs: drs.step(self, old_s, dt)
 
 
 ## halbe Ausdehnung quer zur Strecke, ein quer stehendes Auto braucht mehr Platz

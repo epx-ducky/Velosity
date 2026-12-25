@@ -40,10 +40,17 @@ varying vec4 fl;
 varying float sun_vis;
 varying flat int kind;
 
+uniform float flap = 0.0; // Klappe im Heckflügel, 1 = offen
+
 void vertex() {
+	lp = VERTEX; ln = NORMAL;
+	if (flap > 0.0 && int(UV.x + 0.5) == 0 && COLOR.r > 0.4 && VERTEX.z > 2.4 && VERTEX.y > 0.85) { // Klappe dreht um ihre Hinterkante, der Spalt wird 85 mm groß
+		float w = 0.44 * flap; mat2 m = mat2(vec2(cos(w), sin(w)), vec2(-sin(w), cos(w))); // (y, z)
+		VERTEX.yz = vec2(0.984, 2.588) + m * (VERTEX.yz - vec2(0.984, 2.588)); NORMAL.yz = m * NORMAL.yz;
+	}
 	if (VERTEX.z < -2.4 && VERTEX.y < 0.34 && abs(VERTEX.x) > 0.19 && (VERTEX.x < 0.0 ? broken.x : broken.y) >= 0.6) VERTEX = vec3(sign(VERTEX.x) * 0.18, 0.2, -2.45);
 	if (VERTEX.z > 2.12 && VERTEX.y > 0.5 && broken.z >= 0.6) VERTEX = vec3(0.0, 0.55, 2.2);
-	lp = VERTEX; ln = NORMAL; wn = mat3(MODEL_MATRIX) * NORMAL; wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; kind = int(UV.x + 0.5);
+	wn = mat3(MODEL_MATRIX) * NORMAL; wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; kind = int(UV.x + 0.5);
 	fl = hall > 0.5 ? vec4(0.15, 0.80, -0.25, 1.5) : flood_at(wpos.xz); sun_vis = sunlit > 0.5 ? textureLod(light_map, (wpos.xz - flood_rect.xy) / flood_rect.zw, 0.0).r : 0.0;
 }
 

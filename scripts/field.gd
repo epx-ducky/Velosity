@@ -6,6 +6,7 @@ var cars: Array[Vehicle] = []
 var contacts := 0 ## neue Berührungen
 var worst := 0.0 ## größte Restüberschneidung in Metern
 var log_: Array = [] ## [Auto, Auto, Tempoänderung] der Berührungen, liest das Rennen aus
+var drs: Drs
 var _touching := {}
 var _left := 0.0
 
@@ -28,6 +29,7 @@ func _parts(dt: float) -> int:
 
 func tick(dt: float) -> void:
 	_tow()
+	if drs: drs.clock += dt
 	for c in cars: c.step(dt)
 	solve(dt)
 

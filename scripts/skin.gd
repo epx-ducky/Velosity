@@ -11,6 +11,7 @@ var tyre: ShaderMaterial
 var leds := ShaderMaterial.new()
 var tail := StandardMaterial3D.new()
 var named := {} ## Material je Oberfläche
+var _flap := 0.0
 var tint: Array[Color] = [] ## Grundfarbe und Akzent, für abgerissene Teile
 
 
@@ -99,6 +100,12 @@ func update(t: Track, s: float, x: float, speed: float) -> void:
 	var fr := Basis(r, Vector3.UP, f).transposed(); var gap: float = maxf(t.d.lamp_gap, 1.0); var high: float = t.info.masten.hoehe - 0.5 if t.info.masten else 21.5
 	for m in mats: m.set_shader_parameter("frame", fr); m.set_shader_parameter("along", Vector4(fposmod(s, gap), x, gap, high))
 	tyre.set_shader_parameter("blur", clampf(speed / 40.0, 0.0, 1.0))
+
+
+## Klappe im Heckflügel stellen, 0 zu, 1 offen
+func flap(open: float) -> void:
+	if open == _flap: return
+	_flap = open; named.paint.set_shader_parameter("flap", open)
 
 
 func compound(kind: String) -> void: var c: Array = Pit.D.sorten[kind].farbe; tyre.set_shader_parameter("tread", float(Pit.D.sorten[kind].get("profil", 0))); tyre.set_shader_parameter("band", Vector3(c[0], c[1], c[2]))

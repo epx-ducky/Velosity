@@ -35,10 +35,18 @@ varying vec3 wpos;
 
 uniform vec3 broken = vec3(0.0); // Frontflügel links, rechts, Heckflügel: ab 0.6 abgerissen
 
+uniform float flap = 0.0; // Klappe im Heckflügel, 1 = offen
+varying float turned; // Drehung der Klappe für die Normale
+
 void vertex() {
+	lp = VERTEX; ln = NORMAL; turned = 0.0; // Lackbild bleibt an der Klappe haften
+	if (flap > 0.0 && kind == PAINT && COLOR.r > 0.4 && VERTEX.z > 2.4 && VERTEX.y > 0.85) { // Klappe dreht um ihre Hinterkante, der Spalt wird 85 mm groß
+		float w = 0.44 * flap; mat2 m = mat2(vec2(cos(w), sin(w)), vec2(-sin(w), cos(w))); // (y, z)
+		VERTEX.yz = vec2(0.984, 2.588) + m * (VERTEX.yz - vec2(0.984, 2.588)); NORMAL.yz = m * NORMAL.yz; turned = w;
+	}
 	if (VERTEX.z < -2.4 && VERTEX.y < 0.34 && abs(VERTEX.x) > 0.19 && (VERTEX.x < 0.0 ? broken.x : broken.y) >= 0.6) VERTEX = vec3(sign(VERTEX.x) * 0.18, 0.2, -2.45); // Stumpf an der Nase
 	if (VERTEX.z > 2.12 && VERTEX.y > 0.5 && broken.z >= 0.6) VERTEX = vec3(0.0, 0.55, 2.2);
-	lp = VERTEX; ln = NORMAL; wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+	wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float h31(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
@@ -147,6 +155,7 @@ void fragment() {
 		coat = max(coat, 0.55 * wet_level); rough = mix(rough, 0.16, pearl.z); c *= 1.0 - 0.18 * wet_level;
 	}
 	if (kind == TYRE && wet_level > 0.01) { rough = mix(rough, 0.30, wet_level); c *= 0.8; spec = 0.5; }
+	if (turned > 0.0) n.yz = mat2(vec2(cos(turned), sin(turned)), vec2(-sin(turned), cos(turned))) * n.yz;
 	vec3 nw = normalize(mat3(MODEL_MATRIX) * n); vec3 v = normalize(CAMERA_POSITION_WORLD - wpos); 
 	vec3 smooth_n = normalize(mix(nw, normalize(wn), (kind == PAINT || kind == HELMET ? 0.93 : 0.4) * (1.0 - pearl.z))); if (!FRONT_FACING) { nw = -nw; smooth_n = -smooth_n; }
 	float occ = clamp(ao * 1.6, 0.0, 1.0); float nv = clamp(dot(smooth_n, v), 0.0, 1.0); float fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
