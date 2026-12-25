@@ -82,7 +82,7 @@ func _cloud(mat: Material, n: int, life: float, size: Vector2, speed: Vector2, c
 
 ## Aufprall mit Tempo: Feuerball, schwarzer Rauchpilz, Trümmer, danach brennt das Wrack
 func _fireball(p: Vector3, v: Vector3, c: Vehicle, tint: Array[Color]) -> void:
-	const HOT: Array[Color] = [Color(1.0, 0.55, 0.16, 0.35), Color(1.0, 0.33, 0.045, 0.95), Color(0.42, 0.07, 0.01, 0.8), Color(0.03, 0.02, 0.018, 0.0)]
+	const HOT: Array[Color] = [Color(1.0, 0.27, 0.035, 0.95), Color(1.0, 0.33, 0.045, 0.95), Color(0.42, 0.07, 0.01, 0.8), Color(0.03, 0.02, 0.018, 0.0)]
 	const SOOT: Array[Color] = [Color(0.05, 0.04, 0.035, 0.0), Color(0.05, 0.045, 0.04, 0.95), Color(0.09, 0.085, 0.08, 0.6), Color(0.14, 0.14, 0.14, 0.0)]
 	var few := 0.4 if CarSkin.quest else 1.0
 	for a: Array in [[_soot, 40, 4.4, Vector2(4.0, 14.0), Vector2(2.0, 9.0), SOOT, 0], [_flame, 70, 1.5, Vector2(2.2, 5.6), Vector2(2.0, 12.0), HOT, 1]]:
@@ -93,7 +93,7 @@ func _fireball(p: Vector3, v: Vector3, c: Vehicle, tint: Array[Color]) -> void:
 	if _fire.has(c): return
 	var both := Node3D.new(); c.add_child(both); _fire[c] = both
 	for z: float in [0.9, -1.9]: # Motor und Nase, die Flammen vorn sieht der Fahrer
-		var f := _cloud(_flame, int(34 * few), 0.8, Vector2(1.2, 0.7), Vector2(0.8, 2.4), HOT); f.spread = 20.0; f.gravity = Vector3(0.3, 3.5, 0); both.add_child(f); f.position = Vector3(0, 0.4, z)
+		var f := _cloud(_flame, int(34 * few), 0.8, Vector2(1.2, 0.7), Vector2(0.8, 2.4), HOT); f.spread = 20.0; f.gravity = Vector3(0.3, 3.5, 0); f.preprocess = 0.8; both.add_child(f); f.position = Vector3(0, 0.4, z)
 
 
 ## Schein des Feuerballs auf Strecke und Autos
