@@ -57,7 +57,9 @@ var _slow: Array[SubViewport] = []
 var _times: PackedFloat32Array = [] ## Bildzeiten der letzten 30 Sekunden Fahrt
 var _last := 0
 var _minute := Vector3.ZERO ## Bilder, Sekunden und längstes Bild seit der letzten Logzeile
-static var level := 0 ## Stufe in EASE, gilt bis zum Beenden
+const START := 2 ## hier fängt es an: flüssig geht vor scharf. Läuft es ruhig, wird das Bild von selbst größer
+static var level := START ## Stufe in EASE, gilt bis zum Beenden
+static var _top := 0 ## beste Stufe, die noch versucht wird. Hat ein größeres Bild einmal geruckelt, bleibt es dabei
 var _calm := 0 ## Prüfungen in Folge mit voller Bildrate
 var _wait := 5 ## so viele braucht es bis zur nächstbesseren Stufe
 var _slack := Vector2(0, -2.0) ## Bilder und Sekunden seit der letzten Prüfung
@@ -346,9 +348,10 @@ func _ease(sec: float) -> void:
 	if _minute.y >= 60.0: print("BILDRATE %.1f im Schnitt der letzten Minute, längstes Bild %.0f ms, Stufe %d" % [_minute.x / _minute.y, _minute.z * 1000.0, level]); _minute = Vector3.ZERO
 	if _slack.y < 4.0: return
 	if _slack.x / _slack.y < 66.0 and level < EASE.size() - 1 and not fake:
+		if level < START: _top = level + 1
 		_step(1); return
 	_calm = _calm + 1 if _slack.x / _slack.y > 71.0 else 0; _slack = Vector2.ZERO
-	if level > 0 and _calm >= _wait: _step(-1); _wait = mini(_wait * 2, 60)
+	if level > _top and _calm >= _wait: _step(-1); _wait = mini(_wait * 2, 60)
 
 
 func _step(by: int) -> void:
@@ -360,7 +363,7 @@ func speed() -> String:
 	if _times.size() < 200: return ""
 	var t := _times.slice(60); var sum := 0.0
 	for v in t: sum += v
-	t.sort(); return "Bildrate: %d im Schnitt, %d in den schlechtesten Momenten (Ziel 72)%s" % [roundi(1000.0 * t.size() / sum), roundi(1000.0 / t[int(t.size() * 0.98)]), ", Bild um %d Stufen vereinfacht" % level if level else ""]
+	t.sort(); return "Bildrate: %d im Schnitt, %d in den schlechtesten Momenten (Ziel 72)%s" % [roundi(1000.0 * t.size() / sum), roundi(1000.0 / t[int(t.size() * 0.98)]), ", Bild um %d Stufen vereinfacht" % (level - START) if level > START else ""]
 
 
 ## Wo der Kopf ist: im Cockpit, neben dem Auto oder in der Garage

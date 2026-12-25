@@ -55,10 +55,12 @@ func _ready() -> void:
 	main.form.stop(); Vehicle.mild = -INF; main.car.struck(22.0, true, Vector2.from_angle(main.car.yaw)); await _wait(3.6); _check("Totalschaden: Ausfallseite", _page() == "Ausgeschieden"); _row("Neu starten").pressed.emit(); await _wait(1.0); _check("heiles Auto", not main.car.out and not m.visible)
 	main.form.stop(); main._clock = 251.3; for i in 7: main.rivals[i].gone = main.track.length * 3.0 - 20.0 - 31.0 * i
 	main.car.gone = main.track.length * 3.0; main.car.best_lap = 81.234; await _wait(0.5); _check("Ergebnis: %s, %d Runden, Uhr %.1f, Strafe %.0f, %s, %d m" % [_page(), main.laps, main._clock, main.car.penalty, main.form.phase, main.car.gone], _page() == "Platz 1" and get_tree().paused); await _shot("A_ergebnis")
-	Vr.level = 2; v._calm = 0; v._wait = 5; v._slack = Vector2.ZERO
+	_check("Bild beginnt mit der sicheren Größe, Stufe %d" % Vr.level, Vr.level == Vr.START); Vr.level = 2; v._calm = 0; v._wait = 5; v._slack = Vector2.ZERO
 	for i in 72 * 21: v._ease(1.0 / 72.0)
 	_check("nach 20 s mit voller Bildrate eine Stufe besser", Vr.level == 1)
 	for i in 72 * 21: v._ease(1.0 / 72.0)
 	_check("die nächste Rückkehr wartet doppelt so lang", Vr.level == 1)
+	Vr._top = 1; v._wait = 1; for i in 72 * 20: v._ease(1.0 / 72.0)
+	_check("ein Bild, das schon geruckelt hat, wird nicht noch einmal versucht", Vr.level == 1); Vr._top = 0
 	Vr.level = 0; v._sharpness(); main.world.ease_(0)
 	print("BRILLE ", "FEHLER" if _bad else "OK"); get_tree().quit(_bad)
