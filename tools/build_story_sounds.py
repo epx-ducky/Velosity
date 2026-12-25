@@ -22,4 +22,18 @@ n = round(R * .7); raus("pedal", band(n, 90, 900) * np.minimum(1, t(.7) / .08) *
 n = round(R * 12); x = band(n, 40, 160) * .5; z = np.arange(n) / R; x += .16 * sum(np.sin(2 * np.pi * f * z) * a for f, a in [(50, .5), (100, 1), (150, .25), (200, .5), (300, .22), (400, .12)]); reg = band(n, 900, 7000) * .13 * (1 + .3 * np.sin(2 * np.pi * z / 12 * 3)); x += reg # Neonröhren und Regen auf dem Dach
 for _ in range(700): i = rs.randint(0, n - 900); x[i:i + 700] += band(700, 500, 3500) * np.exp(-t(700 / R) * 260) * rs.rand() ** 3 * .34
 k = round(R * .5); w = np.linspace(0, 1, k); x[:k] = x[:k] * w + x[-k:] * (1 - w); raus("werkstatt", x[:-k], .5, .0005)
+# Unfallstelle: Dampf, abkühlendes Metall, Kraftstoffpumpe, Funkknacken, Gurtschloss, Schritte im Kies, Wald im Nebel
+def schleife(x, s=.5): k = round(R * s); w = np.linspace(0, 1, k); x[:k] = x[:k] * w + x[-k:] * (1 - w); return x[:-k]
+n = round(R * 6); z = np.arange(n) / R; raus("dampf", schleife(band(n, 2200, 9000) * (1 + .35 * np.sin(2 * np.pi * z / 6 * 5) + .2 * np.sin(2 * np.pi * z / 6 * 13)) + .5 * band(n, 300, 1400) * (np.sin(2 * np.pi * z * 7) > .3)), .5, .0005)
+x = klang(.10, [(3900, 1, 110), (6350, .5, 160), (2150, .5, 90)]); raus("ticken", raum(x, .15, .10), .5)
+z = t(4.5); raus("pumpe", schleife(sum(a * np.sin(2 * np.pi * f * z) for f, a in [(174, 1), (348, .5), (522, .35), (870, .2)]) * (1 + .12 * np.sin(2 * np.pi * 12 * z)) + .1 * band(len(z), 500, 3000)), .4, .0005)
+x = np.zeros(round(R * .20)); x[:round(R * .16)] = band(round(R * .16), 900, 3200) * .5; x[:90] += band(90, 1000, 9000) * 1.5; x[round(R * .15):round(R * .15) + 90] += band(90, 1000, 9000); raus("funk", x, .5)
+x = klang(.18, [(1650, 1, 60), (2790, .7, 70), (640, .6, 45)]); x[:250] += band(250, 800, 9000); y = np.zeros(round(R * .5)); setz(y, x, 0); setz(y, .5 * band(round(R * .25), 500, 3500) * np.sin(np.pi * t(.25) / .25), .12); raus("gurt", y, .6)
+n = round(R * .34); x = np.zeros(n)
+for _ in range(120): i = int(abs(rs.randn()) * .07 * R); x[i:i + 400] += (band(400, 900, 7000) * np.exp(-t(400 / R) * 500) * rs.rand() ** 2)[:max(0, min(400, n - i))] if i < n - 400 else 0
+raus("kies", x + .3 * band(n, 80, 500) * np.exp(-t(.34) * 30), .55, .03)
+n = round(R * 16); z = np.arange(n) / R; x = band(n, 120, 900) * .16 * (1 + .5 * np.sin(2 * np.pi * z / 16 * 2)) + band(n, 1500, 5000) * .035 * (1 + .6 * np.sin(2 * np.pi * z / 16 * 3 + 1))
+for at, f, folge, laut in [(1.2, 3100, 6, .10), (4.9, 4200, 9, .05), (7.4, 3100, 5, .09), (10.8, 2500, 3, .07), (13.1, 4200, 8, .05)]: # Vögel, weit weg
+    for i in range(folge): d = .07 + .03 * rs.rand(); y = t(d); setz(x, laut * np.sin(2 * np.pi * (f * y + (rs.rand() * 9000 - 3000) * y * y)) * np.sin(np.pi * y / d) ** 2, at + i * .13)
+raus("wald", schleife(raum(x, .6, .5)[:n], 1.), .5, .0005)
 print("FERTIG")

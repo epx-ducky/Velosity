@@ -13,6 +13,7 @@ Probeszene: `scripts/story/scenes/k3_umbau.gd`. Start: `scenes/story_scene.tscn 
 
 ## Orte und Menschen
 - `tools/orte.py -- --ort=werkstatt --proben=64 --groesse=2048` baut Netz und gebackenes Licht (Blender als Python-Modul). `--ort=dinge` baut die beweglichen Teile, `Ort.teil("ratsche")` holt eins. Am Rechner leuchtet das Hauptlicht echt, auf der Quest kommt es aus `_haupt.webp`.
+- Orte im Freien (`wand`): `HIMMEL` gibt Tageslicht und Nebel, Teile mit `eigen="fern"` bleiben ohne gebackenes Licht, `EXTRA["baeume"]`, `["gras"]` und `["zaun"]` setzt `Ort` in Godot dazu.
 - `tools/menschen.py -- --daten=<MakeHuman-Daten>` baut die Figuren. `Mensch`: `take`, `look_to`, `mood`, `reach`, `walk`, `say`.
 
 ## Tests
@@ -20,6 +21,8 @@ Probeszene: `scripts/story/scenes/k3_umbau.gd`. Start: `scenes/story_scene.tscn 
 - `--auto`: Selbstlauf, `--bilder=5` legt alle 5 Sekunden ein Bild nach `/tmp/b`
 - `--robot=maus`: bedient die Szene über Mausweg und Taste
 - `--brille --robot=brille`: über Lage und Grifftaste eines simulierten Controllers
+
+- `--ab=<s>`, `--ordner=<pfad>` und `--duenn` (weniger Wald, keine Kantenglättung) machen Bilderläufe im Freien auf Softwaregrafik erträglich
 
 PASS heißt: Die Szene kommt bis zum Ende. Auf einer echten Brille lief sie noch nicht.
 

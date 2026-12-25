@@ -144,7 +144,7 @@ func _lenkrad_teil() -> void:
 func _schluss_teil() -> void:
 	await dunkel(0.7); sp.stell(Vector3(-1.18, 0, 0.12), -PI * 0.5, 1.66); elias.global_position = Vector3(1.05, 0, 0.16); elias.rotation.y = PI * 0.5; elias.snap("stand"); elias.look_to = sp.kopf; elias.mood = {}; _schau = dach.global_position; await hell(0.8)
 	await sag("um_39", elias); await beim([dach], [["um_40", elias]], [["um_41", elias]], "Klopf zweimal aufs Dach"); await warte(0.5); await _elias_klopft(); await sag("um_42", elias); elias.look_to = null; elias.walk(Vector3(1.3, 0, -3.3), 0.0)
-	await beim([schnur], [["um_43", elias]], [["um_12", elias]], "Zieh an der Schnur"); Tat.ton(schnur, "knopf", 2.0); ort.licht(0.11, 0.0); sp.gesichtslicht.visible = false; talk.music("lied"); await warte(5.0); talk.music(""); await dunkel(2.0)
+	await beim([schnur], [["um_43", elias]], [["um_12", elias]], "Zieh an der Schnur"); Tat.ton(schnur, "knopf", 2.0); ort.licht(0.11, 0.0); sp.gesichtslicht.visible = false; sp.nahlicht.visible = false; talk.music("lied"); await warte(5.0); talk.music(""); await dunkel(2.0)
 
 
 func _elias_klopft() -> void:

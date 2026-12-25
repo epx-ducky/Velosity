@@ -1,6 +1,6 @@
 extends Node
 ## Spielt eine Szene neben der Strecke ohne Mensch durch: story_scene.tscn --fixed-fps 24 -- --teil=<id> --test=szene --auto [--bilder=<Sekunden>] [--schnell]
-## PASS, wenn sie endet und keine Tat stecken blieb. Bilder nach /tmp/b/<id>_<nn>.png
+## PASS, wenn sie endet und keine Tat stecken blieb. Bilder nach <--ordner>/<id>_<nn>.jpg, sonst /tmp/b
 var main: Node
 var t := 0.0
 var alle := 0.0
@@ -8,6 +8,7 @@ var naechstes := 0.6
 var n := 0
 var von := 0.0
 var grenze := 600.0
+var ordner := "/tmp/b" ## für die Bilder
 var fertig := false
 var robot := "" ## maus oder brille: bedient die Szene über die echten Eingaben
 var sp: Spieler
@@ -25,9 +26,12 @@ func _ready() -> void:
 		if a.begins_with("--ab="): von = float(a.get_slice("=", 1)); naechstes = von + 0.6
 		if a.begins_with("--robot="): robot = a.get_slice("=", 1)
 		if a == "--schnell": main.talk.fast = true
+		if a.begins_with("--ordner="): ordner = a.get_slice("=", 1)
 		if a.begins_with("--grenze="): grenze = float(a.get_slice("=", 1))
 	if alle > 0.0 and von > 0.0: RenderingServer.render_loop_enabled = false
-	DirAccess.make_dir_recursive_absolute("/tmp/b")
+	if alle > 0.0 and "--duenn" in OS.get_cmdline_user_args(): # Softwaregrafik: nur ein Teil des Waldes, ohne Kantenglättung
+		get_viewport().msaa_3d = Viewport.MSAA_DISABLED; for m: MultiMeshInstance3D in main.scene.find_children("*", "MultiMeshInstance3D", true, false): m.multimesh.visible_instance_count = mini(30, m.multimesh.instance_count)
+	DirAccess.make_dir_recursive_absolute(ordner)
 	for c in main.scene.finished.get_connections(): main.scene.finished.disconnect(c.callable)
 	main.scene.finished.connect(func(r: Dictionary) -> void: fertig = true; print("PASS %s nach %.0f s, %d Sätze, Ergebnis %s" % [StoryBook.now.id, t, main.talk.said.size(), r]); print("Sätze: ", " ".join(main.talk.said)); get_tree().quit())
 
@@ -40,15 +44,15 @@ func _process(delta: float) -> void:
 
 ## Dazwischen wird nicht gezeichnet, das spart auf Softwaregrafik fast die ganze Zeit
 func _knips() -> void:
-	var i := n; n += 1; RenderingServer.render_loop_enabled = true; for k in (12 if i == 0 else 3): await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_jpg("/tmp/b/%s_%02d.jpg" % [StoryBook.now.id, i], 0.9); print("%5.1f s Bild %d  %s" % [t, i, main.talk.said.slice(-1)]); RenderingServer.render_loop_enabled = false
+	var i := n; n += 1; RenderingServer.render_loop_enabled = true; for k in (6 if i == 0 else 2): await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg("%s/%s_%02d.jpg" % [ordner, StoryBook.now.id, i], 0.9); print("%5.1f s Bild %d  %s" % [t, i, main.talk.said.slice(-1)]); RenderingServer.render_loop_enabled = false
 
 
 # ------------------------------------------------------------ Robot mit echten Eingaben
 func _dran() -> Tat:
 	var alle_: Array = get_tree().get_nodes_in_group("tat"); for x: Tat in alle_.filter(func(q: Tat) -> bool: return not q.wahl) + alle_.filter(func(q: Tat) -> bool: return q.wahl):
 		if not x.aktiv or x.getan or x is Taten.Platz or x is Taten.Wisch and (x as Taten.Wisch).mit != "": continue
-		if x is Taten.Ding and (x as Taten.Ding).wischt() == null and not get_tree().get_nodes_in_group("platz").any(func(p: Taten.Platz) -> bool: return p.nimmt(x)): continue
+		if x is Taten.Ding and not (x as Taten.Ding).nur_nehmen and (x as Taten.Ding).wischt() == null and not get_tree().get_nodes_in_group("platz").any(func(p: Taten.Platz) -> bool: return p.nimmt(x)): continue
 		return x
 	return null
 
@@ -97,6 +101,7 @@ func _brille(h: Hand, delta: float) -> void:
 			if p is Taten.Platz: wo.basis = (soll * (h.haelt as Taten.Ding).in_hand.affine_inverse()).basis; zu = 0.0 if h.haelt.global_position.distance_to(soll.origin) < 0.05 else 1.0
 	elif h.haelt: zu = 0.0 if z.getan and not z == main.scene.get("auf") else 1.0; wo = Transform3D(z.griff(h).basis, z.probe(zeit) if not z.getan else h.ort())
 	elif z is Taten.Klopf: wo = Transform3D(z.griff(h).basis, z.global_position + Vector3(0, 0.05 + 0.2 * absf(sin(zeit * 5.0)), 0))
+	elif z is Taten.Knopf: wo.origin = h.ort() + z.global_position + z.global_basis.y.normalized() * 0.07 * maxf(0.0, sin(zeit * 6.0)) - h.spitze()
 	elif z: wo = z.griff(h); zu = 1.0 if h.ort().distance_to(wo.origin) < 0.03 else 0.0; if zu > 0.0 and not griff: griff = true; zeit = 0.0
 	if h.haelt == null and griff and zeit > 0.6: griff = false; zu = 0.0
 	if "--laut" in OS.get_cmdline_user_args(): print("DBG %.2f %s %s zu %.0f Hand %s Ort %s soll %s" % [t, z.name if z else "-", griff, zu, h.haelt, h.ort(), wo.origin])

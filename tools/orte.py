@@ -8,6 +8,7 @@ ARG = {a.split("=")[0][2:]: a.split("=", 1)[-1] for a in sys.argv if a.startswit
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); OUT = os.path.join(ROOT, "assets/generated/orte/"); TEX = os.path.join(ROOT, "assets/textures/"); os.makedirs(OUT, exist_ok=True)
 B = lambda p: Vector((p[0], -p[2], p[1])) # Godot -> Blender
 STOFF, TEILE, ANKER, LICHT = {}, [], {}, []
+HIMMEL, EXTRA = {}, {} # Tageslicht im Freien, zusätzliche Angaben für ort.gd
 
 
 # ------------------------------------------------------------ Stoffe
@@ -241,9 +242,9 @@ def werkstatt():
     anker("spieler", (.75, 0, -2.55), 0); anker("elias", (-1.32, 0, -2.05), 0); anker("bank", (-3.7, .93, -.6)); anker("schalter", (1.55, 1.2, -4.1))
 
 
-def auto():
+def auto(y0=.42, kaputt=False):
+    """Rohrrahmen der Gurke. y0 = Höhe der Bodenrohre, kaputt = auf Rädern, verkleidet und gegen die Wand gefahren"""
     r = .021; g = "blau"; T = lambda *p, d=r, st=g: rohr(list(p), d, st, n=9, weich=False)
-    y0 = .42 # aufgebockt
     for s in (-1, 1):
         x = s * .62; T((x, y0, -1.95), (x, y0, 1.7)); T((x * .82, y0 + .34, -1.85), (x, y0 + .40, -.75)); T((x, y0 + .40, -.75), (x * .98, y0 + .42, .55)); T((x, y0, -.75), (x, y0 + .40, -.75)); T((x, y0 + .40, -.75), (x * .80, y0 + 1.0, -.18)); T((x * .80, y0 + 1.0, -.18), (x * .80, y0 + 1.02, .55)); T((x * .80, y0 + 1.02, .55), (x, y0, .62)); T((x * .80, y0 + 1.02, .55), (x * .85, y0 + .32, 1.65)); T((x, y0, 1.7), (x * .85, y0 + .32, 1.65)); T((x, y0, -.75), (x, y0 + .42, .55), d=.016); T((x, y0 + .40, -.75), (x, y0, .62), d=.016)
         T((x * .82, y0 + .34, -1.85), (x, y0, -1.95)); T((x, y0, -.75), (x * .82, y0 + .34, -1.85), d=.016)
@@ -252,7 +253,7 @@ def auto():
             kasten((.05, .30, .10), (s * .82, y0 + .09, z), "alu", fase=.012); zyl(.165, .026, (s * .885, y0 + .09, z), "stahl", achse="x", n=36); zyl(.075, .06, (s * .895, y0 + .09, z), "stahl_dunkel", achse="x", n=20); kasten((.075, .11, .15), (s * .885, y0 + .20, z + .10), "rot", rx=.5, fase=.014)
             [zyl(.0085, .05, (s * .94, y0 + .09 + .045 * math.sin(a), z + .045 * math.cos(a)), "chrom", achse="x", n=6) for a in np.linspace(0, 2 * math.pi, 5, endpoint=False)]
             zyl(.022, .36, (s * .66, y0 + .24, z), "chrom", n=12, rz=-s * .35); [drehform([(.042, k * .033), (.049, k * .033 + .006), (.042, k * .033 + .012), (.036, k * .033 + .006), (.042, k * .033)], (s * (.61 + k * .011), y0 + .12, z), "gelb", n=20, rz=-s * .35) for k in range(8)]
-        for z in (-.62, .72): kasten((.14, .03, .14), (s * .60, .015, z), "stahl_dunkel"); [T((s * .60 + a * .06, .03, z + b * .06), (s * .60, .33, z), d=.008, st="rot") for a in (-1, 1) for b in (-1, 1)]; zyl(.018, .16, (s * .60, .34, z), "chrom", n=10) # Böcke
+        for z in () if kaputt else (-.62, .72): kasten((.14, .03, .14), (s * .60, .015, z), "stahl_dunkel"); [T((s * .60 + a * .06, .03, z + b * .06), (s * .60, .33, z), d=.008, st="rot") for a in (-1, 1) for b in (-1, 1)]; zyl(.018, .16, (s * .60, .34, z), "chrom", n=10) # Böcke
     for z, y in ((-1.95, y0), (-1.85, y0 + .34), (-.75, y0 + .40), (-.75, y0), (.62, y0), (1.7, y0), (1.65, y0 + .32), (-.18, y0 + 1.0), (.55, y0 + 1.02)): f = {(-1.85, y0 + .34): .82, (1.65, y0 + .32): .85, (-.18, y0 + 1.0): .8, (.55, y0 + 1.02): .8}.get((z, y), 1.); T((-.62 * f, y, z), (.62 * f, y, z))
     T((-.496, y0 + 1.02, .55), (.62, y0, .62), d=.016); T((.496, y0 + 1.02, .55), (-.62, y0, .62), d=.016)
     kasten((1.18, .012, 2.35), (0, y0 - .02, .50), "alu", fase=0); kasten((1.16, .52, .012), (0, y0 + .20, -.70), "alu", fase=0) # Boden, Spritzwand
@@ -268,13 +269,141 @@ def auto():
     rohr([(.16, y0 + .32, -1.36), (.24, y0 + .36, -1.50), (.27, y0 + .33, -1.62)], .021, "gummi", n=12); rohr([(-.10, y0 + .02, -1.38), (-.22, y0 + .02, -1.50), (-.27, y0 + .06, -1.62)], .021, "gummi", n=12) # Kühlerschläuche warten
     zyl(.10, .20, (.42, y0 + .28, -.90), "weisslack", n=18); zyl(.035, .03, (.42, y0 + .39, -.90), "schwarz", n=14); kasten((.17, .17, .22), (-.42, y0 + .27, -.92), "schwarz"); rohr([(-.40, y0 + .37, -.88), (-.25, y0 + .46, -.95), (0, y0 + .50, -.80), (.2, y0 + .44, -.72)], .008, "rot", n=6)
     [kasten((.03, .30, .03), (s * .36, y0 + .17, -1.72), "stahl_dunkel") for s in (-1, 1)]; [kasten((.07, .012, .05), (s * .36, y0 + y, -1.75), "stahl_dunkel") for s in (-1, 1) for y in (.04, .30)] # Kühlerhalter
+    if kaputt: karosse(y0)
     # Dach und hinterer Kotflügel hängen noch dran
     flaeche([[(x * (.50 + .02 * i), y0 + 1.035 + .015 * math.cos(x * 1.4) + .02 * math.sin(i * .9), -.18 + i * .185) for x in np.linspace(-1, 1, 9)] for i in range(5)], "lack_weiss", .003)
     for s in (-1, 1): flaeche([[(s * (.70 + .22 * math.sin(math.pi * min(1, k / 6)) ** .6), y0 + .10 + .50 * math.sin(math.pi * i / 12) ** .7, 1.35 - .52 * math.cos(math.pi * i / 12) + 0 * k) if k else (s * .62, y0 + .12 + .52 * math.sin(math.pi * i / 12) ** .7, 1.35 - .50 * math.cos(math.pi * i / 12)) for k in range(0, 6)] for i in range(13)], "lack_weiss" if s < 0 else "lack_rot", .003)
     kasten((1.5, .02, .28), (0, y0 + .98, 1.78), "schwarz", rx=.12, fase=.006); [T((s * .3, y0 + .32, 1.66), (s * .3, y0 + .97, 1.78), d=.012, st="stahl_dunkel") for s in (-1, 1)]; [kasten((.012, .16, .32), (s * .755, y0 + .96, 1.78), "schwarz") for s in (-1, 1)]
-    for i, (x, z, w) in enumerate([(-2.35, 1.95, 0), (-2.62, 2.35, .5)]): rad((x, .15 + .0 * i, z), achse="y", ry=w)
-    rad((2.35, .345, -3.55), ry=.35, b=.29); rad((-2.35, .445, 1.95), achse="y")
+    for i, (x, z, w) in [] if kaputt else enumerate([(-2.35, 1.95, 0), (-2.62, 2.35, .5)]): rad((x, .15 + .0 * i, z), achse="y", ry=w)
+    if not kaputt: rad((2.35, .345, -3.55), ry=.35, b=.29); rad((-2.35, .445, 1.95), achse="y")
     anker("kuehler", (0, y0 + .17, -1.79)); [anker(f"schraube{i}", (s * .36, y0 + y, -1.80)) for i, (s, y) in enumerate([(-1, .30), (1, .30), (1, .04), (-1, .04)])]; anker("motor", (0, y0 + .3, -1.35)); anker("sattel", (-.885, y0 + .2, -1.25)); anker("lenkrad", (-.27, y0 + .43, -.22)); anker("armatur", (.12, y0 + .50, -.53)); anker("pedal", (.0, y0 + .20, -.72))
+
+
+def karosse(y0):
+    """Blech der Gurke nach dem Einschlag: rechts vorn zerdrückt, Haube gefaltet"""
+    rs = np.random.RandomState(21); ph = rs.rand(8) * 6
+    zer = lambda x, z: .5 * math.sin(9 * x + ph[0] + 5 * z) + .3 * math.sin(17 * z + ph[1] + 6 * x) + .2 * math.sin(31 * x + ph[2] - 13 * z)
+    for s in (-1, 1): # Türen und Schweller
+        x = lambda k, z: s * (.655 + .105 * max(0, math.sin(math.pi * (k + .6) / 7.2)) ** .7 - (.035 * max(0, zer(k * .1, z)) if s > 0 else 0))
+        for k0, k1, st in ((0, 4, "lack_weiss"), (4, 6, "lack_rot")): flaeche([[(x(k, z), y0 - .07 + .085 * k, z) for k in range(k0, k1 + 1)] for z in np.linspace(-.76, .66, 12)], st, .003)
+        kasten((.05, .07, 1.44), (s * .66, y0 - .08, -.05), "schwarz", fase=.015)
+        # Seitenteil bis zum hinteren Radlauf, vorderer Kotflügel
+        flaeche([[(s * (.735 - .05 * k / 3), y0 + .30 + .10 * k, z) for k in range(4)] for z in np.linspace(.66, 1.95, 8)], "lack_weiss", .003)
+        q = 1. if s > 0 else .10; flaeche([[(s * ((.70 if k else .62) + .20 * math.sin(math.pi * min(1, k / 6)) ** .6 - q * .10 * (1 + zer(k * .2, i * .3))), y0 + .10 + (.50 if k else .52) * math.sin(math.pi * i / 14) ** .7 + q * .09 * zer(i * .3, k * .2), -1.35 - .52 * math.cos(math.pi * i / 14) * (1 - .30 * q) + q * .16) for k in range(0, 6)] for i in range(15)], "lack_weiss" if s > 0 else "lack_rot", .003)
+    def haube(x, z):
+        v = (-.74 - z) / 1.15; stau = 1 + .5 * max(0, x); return (x, y0 + .475 - .17 * v ** 2 + .27 * stau * math.exp(-((z + 1.16 - .16 * x) / .17) ** 2) - .07 * math.exp(-((z + .92) / .10) ** 2) + .045 * v * zer(x, z), z + .10 * v * stau)
+    for a, b, st in ((-.66, -.22, "lack_weiss"), (-.22, .22, "lack_rot"), (.22, .66, "lack_weiss")): flaeche([[haube(x, z) for x in np.linspace(a, b, 8)] for z in np.linspace(-.74, -1.89, 30)], st, .003)
+    kasten((.92, .16, .05), (-.24, y0 + .02, -1.86), "schwarz", ry=-.22, rz=.16, fase=.02); schild("ADLER", (-.772, y0 + .13, -.05), .62, (.90, .17, .06), ry=-math.pi / 2, grund=(.72, .72, .69)); schild("SPATZ", (-.545, y0 + .985, .20), .20, (.05, .06, .09), ry=-math.pi / 2, grund=(.80, .80, .77), font="BarlowCondensed-SemiBold")
+    flaeche([[(x, y0 + .60 + .03 * math.cos(x * 2), z) for x in np.linspace(-.66, .66, 7)] for z in np.linspace(.98, 1.92, 5)], "lack_weiss", .003); kasten((1.36, .30, .04), (0, y0 + .40, 1.95), "lack_rot", fase=.015); [kasten((.22, .07, .02), (s * .48, y0 + .46, 1.975), "griff_rot") for s in (-1, 1)]
+    for s in (-1, 1): rad((s * .80, y0 + .09, 1.35), b=.25)
+    rad((-.80, y0 + .09, -1.35), ry=.10, b=.25); rad((.74, y0 + .075, -1.20), ry=.62, b=.25)
+    kasten((.16, .09, .012), (.02, y0 + .47, -.526), "stahl_dunkel", rx=-.3); schild("STROM", (.02, y0 + .500, -.508), .06, (.95, .30, .10), rx=-.3, grund=(.05, .05, .06), font="BarlowCondensed-SemiBold")
+
+
+# ------------------------------------------------------------ Streckenrand im Nordwald, Nebel am Vormittag. Das Auto steckt in der Mauer
+WINKEL = .30
+def W(s, t, y=0.): return (.4 + s * math.cos(WINKEL) - t * math.sin(WINKEL), y, -1.93 + s * math.sin(WINKEL) + t * math.cos(WINKEL)) # s an der Mauer entlang, t zur Strecke hin
+
+
+def wand():
+    rs = np.random.RandomState(5); f = "fern"; stoff("kies", (.80, .76, .70), "gravel_floor_02", .9, .95, nor=1.6); stoff("gras", (.62, .66, .58), "leafy_grass", 2.6, .95); stoff("asphalt", (.42, .43, .45), "asphalt_track", 3., .55); stoff("waldboden", (.34, .30, .24), "leafy_grass", 3., .98); stoff("mauer", (.80, .80, .79), "concrete_floor_02", 1.9, .8); stoff("mauer_rot", (.52, .10, .07), "concrete_floor_02", 1.9, .7); stoff("ruß", (.035, .034, .033), "t_schmutz", .5, .9)
+    HIMMEL.update(farbe=[.80, .86, .92], staerke=.86, nebel=[.62, .67, .72], dichte=.017, sonne=[.35, .86, .30], kraft=.55)
+    wellen = [(rs.rand(2) * 5 - 2.5, rs.rand() * 6) for _ in range(9)]
+    def hoch(s, t): # Kies mit Wellen und den zwei Furchen, die das Auto gezogen hat
+        rand = min(1, (8.4 - abs(s)) / 1., t / .4, (10.4 - t) / 1., abs(t - 6.2) / .4); x, _, z = W(s, t); h = .014 * sum(math.sin(k[0] * 1.7 * x + k[1] * 1.7 * z + p) for k, p in wellen) / 3
+        if z > 1.2 and t < 6.4:
+            v = (z - 1.35); mitte = -.028 * v * v
+            for r in (-.80, .80): d = abs(x - r - mitte); h += -.10 * math.exp(-(d / .14) ** 2) + .055 * math.exp(-((d - .24) / .09) ** 2)
+        elif abs(x) < 1.1 and z < 1.6: h += .05 * math.exp(-((z + 1.62) / .16) ** 2) - .02 # vor den Rädern aufgeschoben
+        return h * max(0, rand)
+    for t0, t1, st, n in ((0, 6.2, "kies", 52), (6.2, 8.4, "gras", 10), (8.4, 10.4, "asphalt", 4)):
+        flaeche([[W(s, t, hoch(s, t) if st != "asphalt" else 0) for s in np.linspace(-8.4, 8.4, 140 if st == "kies" else 30)] for t in np.linspace(t1, t0, n)], st)
+        for a, b in ((-90, -8.4), (8.4, 90)): flaeche([[W(s, t) for s in np.linspace(a, b, 8)] for t in (t1, t0)], st, eigen=f)
+    flaeche([[W(s, t) for s in np.linspace(-90, 90, 12)] for t in (22, 10.4)], "asphalt", eigen=f); flaeche([[W(s, t, .012) for s in np.linspace(-90, 90, 12)] for t in (8.72, 8.58)], "weisslack", eigen=f); flaeche([[W(s, t, .4 * max(0, (t - 26) / 14)) for s in np.linspace(-90, 90, 24)] for t in (80, 40, 26, 22)], "gras", eigen=f); flaeche([[W(s, t, .03 * max(0, -t - 2) + .02) for s in np.linspace(-90, 90, 24)] for t in (0, -2, -10, -40)], "waldboden", eigen=f)
+    # Betonmauer aus Fertigteilen, Fangzaun dahinter
+    for i in range(-22, 23):
+        s = i * 4. + .9; e = None if abs(s) < 9 else f; y = .02 * rs.randn(); g = dict(ry=-WINKEL, eigen=e); kasten((3.96, .80, .28), W(s, -.16, .62), "mauer", fase=.02, **g); kasten((3.96, .26, .52), W(s, -.16, .11), "mauer", fase=.03, **g); kasten((3.97, .22, .285), W(s, -.16, .92), "mauer_rot" if i % 2 else "weisslack", fase=.02, **g)
+        zyl(.045, 3.9, W(s + 2, -.50, 1.95), "stahl_dunkel", eigen=e, n=10); rohr([W(s + 2, -.50, 3.88), W(s + 2, -.38, 4.15), W(s + 2, -.02, 4.42)], .04, "stahl_dunkel", eigen=e, n=8)
+    for y in (1.3, 2.1, 3.0, 3.85): zyl(.009, 180, W(0, -.46, y), "stahl", achse="x", eigen=f, n=5, ry=-WINKEL, deckel=False)
+    # Reifenstapel, die ersten hat es umgeworfen
+    P = [(.21, -.10), (.27, -.125), (.32, -.10), (.335, 0), (.32, .10), (.27, .125), (.21, .10), (.20, 0), (.21, -.10)]; reifen = lambda at, st="gummi", e=None, **k: drehform(P[1:6] if e else P, at, st, n=10 if e else 20, eigen=e, **k)
+    for seite, von in ((1, 2.7), (-1, 3.5)):
+        for i in range(32):
+            s = seite * (von + i * .69); e = None if abs(s) < 8.6 else f
+            for k in range(4): reifen(W(s + .02 * rs.randn(), .40 + .02 * rs.randn(), .13 + .25 * k), "gummi" if (i // 3) % 2 else "reifen_weiss", e, ry=rs.rand())
+    for s, t, y, rx, rz in ((2.05, .75, .16, .25, .1), (1.75, 1.45, .13, 0, .06), (2.75, 1.25, .33, 1.45, .2), (-2.75, .55, .13, .03, 0), (-3.0, 1.35, .30, 1.35, -.3)): reifen(W(s, t, y), "gummi", rx=rx, rz=rz, ry=rs.rand() * 3)
+    auto(.255, True)
+    for i in range(26): # Splitter
+        x, _, z = W(rs.rand() * 3.6 - 2.2, .25 + rs.rand() ** 1.6 * 2.6); q = .02 + .06 * rs.rand(); a = rs.rand() * 6; flaeche([[(x, .03, z), (x + q * math.cos(a), .035 + .02 * rs.rand(), z + q * math.sin(a))], [(x + q * math.cos(a + 1.1), .03, z + q * math.sin(a + 1.1)), (x + q * .8 * math.cos(a + .6), .05 * rs.rand() + .02, z + q * .8 * math.sin(a + .6))]], ["lack_weiss", "lack_rot", "schwarz"][i % 3], .003)
+    k = (-2.58, 0, -.55); [kasten(g, (k[0] + dx, y, k[2] + dz), "holz_hell") for g, dx, y, dz in [((.66, .02, .44), 0, .03, 0), ((.66, .24, .02), 0, .15, -.22), ((.66, .24, .02), 0, .15, .22), ((.02, .24, .44), -.33, .15, 0), ((.02, .24, .44), .33, .15, 0)]]
+    baeume = []
+    for i in range(300):
+        hinten = i % 4 != 0; s = rs.rand() * 100 - 50; t = -2.6 - rs.rand() ** 1.5 * 24 if hinten else 27 + rs.rand() ** 1.4 * 30; x, _, z = W(s, t)
+        if all((x - b[0]) ** 2 + (z - b[1]) ** 2 > 2.2 ** 2 for b in baeume): baeume.append([round(x, 2), round(z, 2), round(rs.rand() * 6.28, 2), round(.85 + rs.rand() * .7, 2), int(rs.rand() < .16), round(rs.rand(), 2)])
+    EXTRA["baeume"] = baeume; EXTRA["zaun"] = [list(W(-90, -.47, 1.0)), list(W(90, -.47, 1.0)), 2.9]
+    gr = []
+    for i in range(1500):
+        s = rs.rand() * 22 - 11; t = 6.0 + 2.5 * rs.rand() if i % 3 else -.8 - rs.rand() * 2.5; x, _, z = W(s, t); gr.append([round(x, 2), round(z, 2), round(.10 + .16 * rs.rand(), 2)])
+    EXTRA["gras"] = gr
+    y0 = .255; anker("spieler", (-.27, y0 + .83, .26)); anker("lenkrad", (-.27, y0 + .43, -.22)); anker("schalter", (.02, y0 + .462, -.512)); anker("schloss", (-.27, y0 + .27, .02)); anker("dach", (-.40, y0 + 1.05, .10)); anker("kiste", (k[0], .06, k[2]))
+
+
+# ------------------------------------------------------------ Lagerfeuer hinter den Boxen, nachts
+def stein(at, r, st, rs, eigen=None):
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r); q = rs.rand(3) * .5 + .75; ph = rs.rand(3) * 6
+    for v in bm.verts: n = 1 + .16 * math.sin(v.co.x / r * 2.3 + ph[0]) + .13 * math.sin(v.co.y / r * 3.1 + ph[1]); v.co = Vector((v.co.x * q[0] * n, v.co.y * q[1] * n, v.co.z * q[2] * .8 * n))
+    bm.transform(Matrix.Translation(B(at))); return objekt(bm, st, eigen=eigen, glatt=True)
+
+
+def stamm(a, b, r, rs, eigen=None, rinde="rinde", n=18):
+    """Liegender oder stehender Stamm mit Rinde und hellen Schnittflächen"""
+    a, b = np.array(a, float), np.array(b, float); d = (b - a) / np.linalg.norm(b - a); u = np.cross(d, (0, 1, 0) if abs(d[1]) < .8 else (1, 0, 0)); u /= np.linalg.norm(u); w = np.cross(d, u); ph = rs.rand(4) * 6
+    rr = lambda t, k: r * (1 + .05 * math.sin(3 * t + ph[0] + k * .5) + .035 * math.sin(7 * t + ph[1] - k) + .03 * math.sin(13 * t + ph[2] + 2 * k)); T_ = np.linspace(2 * math.pi, 0, n + 1)
+    flaeche([[a + (b - a) * k / 7 + (u * math.cos(t) + w * math.sin(t)) * rr(t, k) for t in T_] for k in range(8)], rinde, eigen=eigen)
+    for p, k, s in ((a, 0, -1), (b, 7, 1)): flaeche([[p + d * s * .001 + (u * math.cos(t) + w * math.sin(t)) * rr(t, k) * q for t in (T_ if s > 0 else T_[::-1])] for q in (1, .55, .02)], "schnitt", eigen=eigen)
+
+
+def feuer():
+    rs = np.random.RandomState(31); f = "fern"; stoff("erde", (.40, .33, .26), "gravel_floor_02", 1.3, .95, nor=1.4); stoff("gras", (.45, .50, .40), "leafy_grass", 2.4, .95); stoff("rinde", (.30, .21, .14), "t_schmutz", .16, .95, nor=3.); stoff("schnitt", (.62, .45, .27), "t_holz", .5, .8); stoff("kohle", (.022, .020, .019), "t_schmutz", .12, .95, nor=3.); stoff("glut", (1., .22, .03), "t_schmutz", .10, .9, glueh=7.); stoff("stein", (.36, .35, .34), "concrete_floor_02", .6, .9); stoff("fenster", (1., .70, .36), None, 1, .4, glueh=3.); stoff("plane_weiss", (.66, .66, .64), "t_schmutz", 2.2, .5); stoff("latte_rot", (.50, .08, .05), "t_holz", .5, .75); stoff("latte_weiss", (.70, .69, .65), "t_holz", .5, .75); stoff("ferne", (1., .66, .34), None, 1, .5, glueh=9.)
+    HIMMEL.update(farbe=[.16, .22, .42], staerke=.055, nebel=[.010, .014, .026], dichte=.012, sonne=[-.5, .75, -.45], kraft=.06)
+    h = lambda x, z: (.012 * math.sin(3.1 * x + 1) * math.sin(2.7 * z) + .008 * math.sin(7 * x + 5 * z)) * min(1, max(0, (6 - max(abs(x), abs(z))) / 1.5)) - .05 * max(0, 1 - math.hypot(x, z) / .45)
+    flaeche([[(x, h(x, z), z) for x in np.linspace(-6.5, 6.5, 66)] for z in np.linspace(6.5, -6.5, 66)], "erde")
+    for a, b, c, d in ((-70, 70, 70, 6.5), (-70, 70, -6.5, -70), (-70, -6.5, 6.5, -6.5), (6.5, 70, 6.5, -6.5)): flaeche([[(x, 0, z) for x in np.linspace(a, b, 10)] for z in np.linspace(c, d, 5)], "gras", eigen=f)
+    # Feuerstelle
+    for i in range(13): a = i / 13 * 2 * math.pi; stein((.47 * math.cos(a), .035, .47 * math.sin(a)), .095 + .025 * rs.rand(), "stein", rs)
+    for i in range(34): a, q = rs.rand() * 6.28, .33 * math.sqrt(rs.rand()); stein((q * math.cos(a), -.02 + .03 * rs.rand(), q * math.sin(a)), .028 + .022 * rs.rand(), "glut" if i % 3 else "kohle", rs)
+    for i in range(6): a = i / 6 * 6.28 + .3 * rs.rand(); stamm((.36 * math.cos(a), .02, .36 * math.sin(a)), (-.05 * math.cos(a), .26 + .05 * rs.rand(), -.05 * math.sin(a)), .034 + .012 * rs.rand(), rs, rinde="kohle", n=10)
+    for z in (.40, .72): # Astgabeln für den Stock
+        rohr([(.0, -.05, z), (.005, .33, z)], .013, "rinde", n=8); [rohr([(.005, .32, z), (s * .035, .375, z), (s * .05, .45, z)], .009, "rinde", n=7) for s in (-1, 1)]
+    # Sitze: Stamm des Spielers, Stamm von Elias, Klotz für Nora, Klopfklotz
+    stamm((-.95, .20, 1.42), (.95, .21, 1.40), .21, rs); stamm((-1.45, .22, -.85), (-1.42, .22, .60), .22, rs); stamm((1.18, .0, -.55), (1.18, .34, -.55), .21, rs); stamm((-.66, 0, .92), (-.66, .40, .92), .15, rs)
+    for i in range(9): stamm((1.75 + .02 * rs.randn(), .07 + .125 * (i // 4), .55 + .14 * (i % 4) + .07 * (i // 4)), (2.25 + .02 * rs.randn(), .07 + .125 * (i // 4), .50 + .14 * (i % 4) + .07 * (i // 4)), .058 + .008 * rs.rand(), rs, n=12)
+    # Auflieger des Teams
+    kasten((9.4, 2.75, 2.5), (-.4, 2.25, -5.3), "plane_weiss", fase=.03); kasten((9.42, .30, 2.52), (-.4, 1.22, -5.3), "lack_rot", fase=.01); kasten((9.4, .10, .10), (-.4, .82, -4.12), "stahl_dunkel"); schild("ADLER MOTORSPORT", (-.4, 2.55, -4.035), 5.2, (.90, .17, .06), grund=(.80, .79, .76))
+    for i in range(3): rad((2.3 + i * 1.12, .50, -4.42), ry=math.pi / 2, r=.50, b=.30); 
+    for x in (-3.6, -3.2): kasten((.10, .82, .10), (x, .41, -4.35), "stahl_dunkel"); kasten((.24, .03, .24), (x, .015, -4.35), "stahl_dunkel")
+    # Bürocontainer mit hellem Fenster und Lampe über der Tür
+    kasten((2.5, 2.6, 5.2), (-6.4, 1.35, .6), "blau", fase=.02); [kasten((.05, 2.4, .05), (-5.13, 1.35, -1.9 + i * .28), "blau") for i in range(19) if not 4 <= i <= 9 and not 11 <= i <= 14]; kasten((.03, .95, 1.40), (-5.135, 1.60, .0), "fenster", fase=0); [kasten((.05, .04, 1.5), (-5.12, y, .0), "weisslack") for y in (1.10, 2.10)]; [kasten((.05, 1.0, .04), (-5.12, 1.6, z), "weisslack") for z in (-.72, 0, .72)]; kasten((.05, 2.0, .92), (-5.13, 1.05, 1.62), "weisslack"); kasten((.10, .07, .20), (-5.08, 2.28, 1.62), "birne")
+    # Zaun rechts, zwei Latten fehlen
+    for i in range(34):
+        z = 5.4 - i * .32
+        if i in (13, 14): continue
+        kasten((.025, 1.25 + .02 * rs.randn(), .20), (4.9, .70, z), "latte_rot" if i % 2 else "latte_weiss", rx=.02 * rs.randn(), fase=.003)
+    for y in (.35, 1.05): kasten((.05, .08, 11.2), (4.94, y, -.05), "holz")
+    # Lichterkette vom Auflieger zum Mast
+    zyl(.03, 3.3, (3.9, 1.65, 2.4), "stahl_dunkel", n=10); k = [np.array((-3.8, 3.4, -4.02)) * (1 - t) + np.array((3.9, 3.25, 2.4)) * t - np.array((0, 1.5 * t * (1 - t), 0)) for t in np.linspace(0, 1, 17)]; rohr(k, .006, "schwarz", n=5)
+    for p in k[1:-1]: zyl(.012, .05, (p[0], p[1] - .03, p[2]), "schwarz", n=8); stein((p[0], p[1] - .085, p[2]), .034, "birne", rs)
+    # Kleinkram
+    kasten((.42, .24, .30), (-.05, .13, 2.15), "rot", ry=.3, fase=.01); kiste((2.0, .15, -1.55), (.44, .28, .32), "holz_hell", rs, .4); [zyl(.030, .22, (1.88 + .12 * i, .33, -1.5 - .05 * i), "gruen", n=14) for i in range(3)]; [rad((3.1 + .02 * i, .15 + .30 * i, -2.6), achse="y", ry=i) for i in range(3)]
+    for x, z, ry in ((-2.9, -2.4, .7), (-2.1, -2.9, .2)): kasten((.50, .03, .44), (x, .44, z), "blau", ry=ry); kasten((.50, .42, .03), (x - .21 * math.sin(ry), .70, z - .21 * math.cos(ry)), "blau", ry=ry, rx=.12); [rohr([(x + math.cos(ry) * s * .24, .0, z - math.sin(ry) * s * .24), (x + math.cos(ry) * s * .24 + .02, .45, z - math.sin(ry) * s * .24)], .011, "stahl", n=6, weich=False) for s in (-1, 1)]
+    for i in range(46): x = -60 + rs.rand() * 120; stein((x, 1.5 + rs.rand() ** 2 * 9, -58 - rs.rand() * 6), .10 + .10 * rs.rand(), "ferne", rs, eigen=f) # Lichter der Stadt
+    baeume = []
+    for i in range(170):
+        a, q = rs.rand() * 6.28, 13 + 34 * rs.rand(); x, z = q * math.cos(a), q * math.sin(a)
+        if (z > -9 or abs(x) > 16) and all((x - b[0]) ** 2 + (z - b[1]) ** 2 > 2.4 ** 2 for b in baeume): baeume.append([round(x, 2), round(z, 2), round(rs.rand() * 6.28, 2), round(.8 + rs.rand() * .6, 2), int(rs.rand() < .3), round(rs.rand(), 2)])
+    EXTRA["baeume"] = baeume
+    lampe((0, .42, 0), 150, (1., .46, .15), radius=.16, haupt=True); lampe((-4.6, 2.2, 1.62), 16, (1., .80, .55), radius=.1); lampe((-4.7, 1.6, 0), 16, (1., .72, .40), radius=.5); [lampe(tuple(k[i] - np.array((0, .16, 0))), 7, (1., .76, .44), radius=.05) for i in (3, 8, 13)]
+    anker("feuer", (0, .12, 0)); anker("gabel", (0, .395, 0)); anker("klotz", (-.66, .40, .92)); anker("latte", (.62, .03, .98)); anker("elias", (-1.42, 0, -.18)); anker("nora", (1.18, 0, -.55))
 
 
 # ------------------------------------------------------------ Bewegliche Dinge (kein gebackenes Licht)
@@ -302,6 +431,23 @@ def dinge():
     e = "kissen"; bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=18, y_segments=18, size=.19); oben = bm.verts[:]
     for v in oben: q = max(0, (1 - (v.co.x / .19) ** 4) * (1 - (v.co.y / .19) ** 4)); v.co.z = .046 * q ** .5 + .004 * math.sin(v.co.x * 60) * q * math.cos(v.co.y * 41); v.co.x *= 1 - .07 * (1 - abs(v.co.y / .19) ** 2); v.co.y *= 1 - .07 * (1 - abs(v.co.x / .19) ** 2)
     kopie = bmesh.ops.duplicate(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:]); [setattr(v.co, "z", -v.co.z) for v in kopie["geom"] if isinstance(v, bmesh.types.BMVert)]; bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0004); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); objekt(bm, "karo", eigen=e, glatt=True)
+    e = "hauptschalter" # Achse y, zeigt aus der Tafel heraus
+    zyl(.024, .012, (0, .006, 0), "stahl_dunkel", eigen=e, n=24); zyl(.011, .022, (0, .020, 0), "rot", eigen=e, n=16); kasten((.052, .016, .013), (.012, .030, 0), "rot", eigen=e, fase=.004)
+    e = "schloss" # Gurtschloss, Vorderseite +y
+    zyl(.036, .020, (0, 0, 0), "stahl_dunkel", eigen=e, n=28); zyl(.027, .008, (0, .013, 0), "alu", eigen=e, n=24); kasten((.058, .008, .015), (0, .020, 0), "rot", eigen=e, fase=.003)
+    e = "gurte" # um das Schloss herum, Sitz des Fahrers bei +z
+    for s in (-1, 1): flaeche([[(s * (.015 + .075 * v) + q, .46 * v, .02 + .085 * math.sin(v * 2.0) + .06 * v) for q in (-.022, .022)] for v in np.linspace(.04, 1, 12)], "gurt", .003, eigen=e); flaeche([[(s * (.03 + .19 * v), -.015 - .07 * v + q, .02 + .15 * v * v) for q in (-.022, .022)] for v in np.linspace(0, 1, 8)], "gurt", .003, eigen=e); kasten((.050, .030, .008), (s * .045, .20, .055), "chrom", eigen=e, fase=.002)
+    flaeche([[(q, -.02 - .10 * v, .02 + .05 * v) for q in (-.020, .020)] for v in np.linspace(0, 1, 4)], "gurt", .003, eigen=e)
+    e = "spiegel"; kasten((.17, .09, .05), (0, 0, 0), "lack_rot", eigen=e, fase=.018); kasten((.15, .072, .004), (0, 0, .026), "chrom", eigen=e, fase=0); rohr([(-.07, -.03, -.01), (-.12, -.06, -.02), (-.15, -.06, -.03)], .008, "schwarz", eigen=e, n=8)
+    e = "scheinwerfer"; drehform([(0, 0), (.05, .01), (.085, .05), (.095, .085), (.090, .087), (.080, .055), (.046, .018), (0, .010)], (0, 0, 0), "chrom", eigen=e, n=28); drehform([(.093, .080), (.070, .098), (.035, .106), (.034, .102), (.068, .094), (.090, .078)], (0, 0, 0), "klar", eigen=e, n=11); rohr([(0, 0, 0), (.02, -.05, 0), (.07, -.07, .02), (.10, -.04, .05)], .005, "gelb", eigen=e, n=6)
+    e = "blech"; rs2 = np.random.RandomState(9); flaeche([[(x + .012 * math.sin(z * 40), .05 * math.cos(x * 5) + .012 * math.sin(x * 23 + z * 17), z + .02 * math.sin(x * 19) * (abs(z) > .12)) for x in np.linspace(-.24, .24, 13)] for z in np.linspace(-.14, .14, 8)], "lack_weiss", .003, eigen=e); schild("ADL", (.02, .064, 0), .24, (.90, .17, .06), rx=-math.pi / 2, grund=(.72, .72, .69), eigen=e)
+    e = "blech_er"; flaeche([[(x + .015 * math.sin(z * 33 + 1), .035 * math.sin(x * 9) + .010 * math.sin(x * 29 - z * 15), z + .025 * math.sin(x * 23 + 2) * (abs(z) > .1)) for x in np.linspace(-.17, .17, 11)] for z in np.linspace(-.12, .12, 8)], "lack_weiss", .003, eigen=e); schild("ER", (0, .048, 0), .15, (.90, .17, .06), rx=-math.pi / 2, grund=(.72, .72, .69), eigen=e)
+    e = "leitblech"; flaeche([[(x, .02 * math.sin(x * 14) + .06 * (z / .1) ** 2 * (x > 0), z * (1 - .5 * abs(x) / .3)) for x in np.linspace(-.28, .28, 12)] for z in np.linspace(-.1, .1, 6)], "schwarz", .004, eigen=e)
+    e = "funkgeraet"; kasten((.055, .115, .030), (0, 0, 0), "schwarz", eigen=e, fase=.006); zyl(.006, .13, (.018, .115, 0), "schwarz", eigen=e, n=10); kasten((.040, .035, .003), (0, .025, .016), "stahl_dunkel", eigen=e, fase=0); kasten((.010, .035, .012), (-.030, .02, 0), "griff_gelb", eigen=e)
+    e = "stock" # z = Achse, Teig bei 0, Griff bei +0.9 mit Seitenast zum Drehen
+    rohr([(0, 0, -.14), (.004, .003, .2), (-.003, -.002, .55), (0, 0, .96)], .0095, "rinde", eigen=e, n=10); rohr([(0, 0, .90), (.045, 0, .905), (.085, 0, .93), (.092, 0, 1.0)], .008, "rinde", eigen=e, n=8)
+    e = "teig"; bm_ = [(.0195 + .009 * math.sin(i * .95) ** 2, -.10 + .20 * i / 30) for i in range(31)]; drehform([(.001, -.112)] + bm_ + [(.001, .112)], (0, 0, 0), "teig", achse="z", n=20, eigen=e)
+    e = "latte"; kasten((.62, .025, .17), (0, 0, 0), "latte_rot", eigen=e, fase=.003); kasten((.16, .026, .171), (-.22, 0, 0), "latte_weiss", eigen=e, fase=.003); [zyl(.004, .03, (.24, .004, s * .05), "stahl", eigen=e, n=8) for s in (-1, 1)]
     e = "handy"; kasten((.072, .009, .150), (0, 0, 0), "schwarz", eigen=e, fase=.003); kasten((.064, .001, .138), (0, .0048, 0), "schirm", eigen=e, fase=0)
 
 
@@ -322,7 +468,7 @@ def entrauscht(px, n):
 
 
 def backe(o, n, proben):
-    sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = proben; sc.cycles.use_denoising = False; sc.cycles.max_bounces = 8; sc.cycles.diffuse_bounces = 6; sc.cycles.sample_clamp_indirect = 4; w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (0, 0, 0, 1)
+    sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = proben; sc.cycles.use_denoising = False; sc.cycles.max_bounces = 8; sc.cycles.diffuse_bounces = 6; sc.cycles.sample_clamp_indirect = 4; w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (*[x * HIMMEL.get("staerke", 0) for x in HIMMEL.get("farbe", (0, 0, 0))], 1)
     img = bpy.data.images.new("licht", n, n, float_buffer=True, is_data=True)
     for m in o.data.materials: nt = m.node_tree; t = nt.nodes.new("ShaderNodeTexImage"); t.image = img; nt.nodes.active = t
     o.data.uv_layers.active = o.data.uv_layers["Licht"]; bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; r = {}
@@ -364,8 +510,8 @@ def schreibe(name, a):
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True); ort = ARG["ort"]
     if not os.path.exists(OUT + "t_ziegel.jpg") or "tex" in ARG: texturen(); spatz()
-    grundstoffe(); stoff("kruemmer", (.30, .22, .17), "t_schmutz", .3, .4, .8); stoff("lack_weiss", (.70, .70, .67), "t_schmutz", 1.2, .30); stoff("lack_rot", (.60, .10, .04), "t_schmutz", 1.2, .32); stoff("wildleder", (.035, .035, .038), "t_schmutz", .06, .95); stoff("band", (.55, .42, .26), "t_schmutz", .3, .45); stoff("karo", (1, 1, 1), "t_karo", .16, .95); stoff("klar", (.75, .78, .72), None, 1, .15); stoff("bremsoel", (.55, .32, .08), None, 1, .2); stoff("lappen", (.45, .10, .07), "t_schmutz", .2, .95)
-    globals()[ort](); info = dict(anker=ANKER, stoffe=STOFF, licht=[{k: v for k, v in l.items() if k != "o"} for l in LICHT]); ex = []
+    grundstoffe(); stoff("kruemmer", (.30, .22, .17), "t_schmutz", .3, .4, .8); stoff("lack_weiss", (.70, .70, .67), "t_schmutz", 1.2, .30); stoff("lack_rot", (.60, .10, .04), "t_schmutz", 1.2, .32); stoff("wildleder", (.035, .035, .038), "t_schmutz", .06, .95); stoff("band", (.55, .42, .26), "t_schmutz", .3, .45); stoff("karo", (1, 1, 1), "t_karo", .16, .95); stoff("klar", (.75, .78, .72), None, 1, .15); stoff("bremsoel", (.55, .32, .08), None, 1, .2); stoff("lappen", (.45, .10, .07), "t_schmutz", .2, .95); stoff("teig", (.74, .58, .36), "t_schmutz", .06, .85); [stoff(n, c, x, k, .85) for n, c, x, k in (("rinde", (.30, .21, .14), "t_schmutz", .16), ("latte_rot", (.50, .08, .05), "t_holz", .5), ("latte_weiss", (.70, .69, .65), "t_holz", .5)) if ort == "dinge"]; stoff("gurt", (.50, .05, .04), "t_schmutz", .05, .8); stoff("reifen_weiss", (.55, .55, .53), "t_schmutz", .5, .8)
+    globals()[ort](); info = dict(anker=ANKER, stoffe=STOFF, licht=[{k: v for k, v in l.items() if k != "o"} for l in LICHT], **EXTRA, **({"himmel": HIMMEL} if HIMMEL else {})); ex = []
     if TEILE:
         o = verbinde(TEILE, "ort"); ex.append(o); print("ORT", ort, len(o.data.polygons), "Flächen", flush=True); n = int(ARG.get("groesse", 2048)); o.data.uv_layers.new(name="Licht"); o.data.uv_layers.active = o.data.uv_layers["Licht"]; bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=.0012, area_weight=0., correct_aspect=False); bpy.ops.object.mode_set(mode="OBJECT")
         if "nobake" not in ARG:

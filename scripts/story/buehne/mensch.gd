@@ -244,7 +244,7 @@ func _face(delta: float) -> void:
 	var loud := 0.0
 	if voice.playing: var db := AudioServer.get_bus_peak_volume_left_db(AudioServer.get_bus_index("Stimmen"), 0); loud = clampf((db + 42.0) / 34.0, 0.0, 1.0) if db > -90.0 else (0.35 + 0.35 * sin(_t * 17.0)) * float(sin(_t * 3.1) > -0.7)
 	elif _silent > 0.0: loud = clampf(0.35 + 0.35 * sin(_t * 17.0) + 0.2 * sin(_t * 7.3), 0.0, 1.0) * float(sin(_t * 2.7) > -0.75)
-	_mouth = lerpf(_mouth, loud, 1.0 - exp(-delta * 22.0)); var wide := 0.5 + 0.5 * sin(_t * 5.1); var want := {"lid": lid, "auf": _mouth * 0.55, "spitz": _mouth * 0.55 * (1.0 - wide), "breit": _mouth * 0.45 * wide}
+	_mouth = lerpf(_mouth, loud, 1.0 - exp(-delta * 22.0)); var wide := 0.5 + 0.5 * sin(_t * 5.1); var want := {"lid": lid, "auf": _mouth * 0.36, "spitz": _mouth * 0.50 * (1.0 - wide), "breit": _mouth * 0.20 * wide}
 	for n: String in ["lachen", "trauer", "zorn", "staunen"]: want[n] = float(mood.get(n, 0.0))
 	for n: String in want:
 		var v: float = want[n]; if n in ["lachen", "trauer", "zorn", "staunen"]: v = lerpf(_shape.get(n, 0.0), v, 1.0 - exp(-delta * 3.0))

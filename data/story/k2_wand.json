@@ -1,0 +1,19 @@
+{
+	"_": "Direkt nach dem Unfall im ersten Training. Mila ist nur am Funk. Elias sagt in der ganzen Szene einen einzigen Satz.",
+	"saetze": {
+		"wa_1": ["Mila", "Spatz? Spatz, sag was."],
+		"wa_2": ["Mila", "Ach so. Du sagst ja nie was. Der gelbe Knopf am Lenkrad. Zweimal, wenn noch alles dran ist."],
+		"wa_3": ["Mila", "Der gelbe, Spatz. Zweimal. Bitte."],
+		"wa_4": ["Mila", "Zweimal. Gut. Zweimal ist gut. Ich setz mich kurz hin."],
+		"wa_5": ["Mila", "Jetzt der Hauptschalter. Der rote in der Mitte, dreh ihn um. Dann ist alles aus. Ich auch."],
+		"wa_6": ["Mila", "Der rote Schalter. Ich hör die Pumpe noch laufen."],
+		"wa_7": ["Mila", "Er ist einfach losgelaufen. Seinen Helm hat er Ruth in den Kaffee gestellt."],
+		"wa_8": ["Mila", "Elias? Elias, lebt er?"],
+		"wa_9": ["Mila", "Zweimal. Na toll. Jetzt macht ihr das beide."],
+		"wa_10": ["Ruth", "Frag ihn, ob das Auto noch zu retten ist."],
+		"wa_11": ["Mila", "Ruth. Nicht jetzt."],
+		"wa_12": ["Mila", "Spatz, das war die Leitung. Hinten links. Die hab ich gestern geprüft. Ich. Nicht du."],
+		"wa_13": ["Mila", "Hört mich noch einer?"],
+		"wa_14": ["Elias", "Morgen fährst du hinter mir."]
+	}
+}
