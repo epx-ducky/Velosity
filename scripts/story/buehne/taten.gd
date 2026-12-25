@@ -15,6 +15,7 @@ class Dreh extends Tat:
 	var griffwinkel := 0.0 ## Lage des Griffs um die Achse, Grad
 	var klick := 30.0 ## Ton und Ruck alle so viel Grad
 	var klang := "ratsche"
+	var gerade := false ## am Bildschirm zählt jede Mausbewegung: kleine Deckel, die man von der Seite sieht
 	var ende := true ## bei fertig loslassen
 	var _letzt := 0.0
 	var _klick := 0.0
@@ -33,7 +34,8 @@ class Dreh extends Tat:
 	func nimm(h: Hand) -> void: _letzt = _winkel(h.ort()); if h.maus: _letzt = griffwinkel
 	func halte(h: Hand, _delta: float) -> void:
 		var d := 0.0
-		if h.maus: # Mausweg entlang der Tangente am Griff
+		if h.maus and gerade: d = rad_to_deg(h.weg.length() * 0.5 / maxf(arm, 0.05)) * (signf(grad) if grad != 0.0 else 1.0)
+		elif h.maus: # Mausweg entlang der Tangente am Griff
 			var a := deg_to_rad(griffwinkel); var t := global_transform.basis.orthonormalized() * Vector3(-sin(a), 0, -cos(a)); d = rad_to_deg(h.weg.dot(t) / maxf(arm, 0.05)); if absf(d) < 0.001 and h.weg.length() > 0.002: d = rad_to_deg(h.weg.length() * 0.3 / maxf(arm, 0.05)) * signf(d)
 		else: var w := _winkel(h.ort()); d = rad_to_deg(angle_difference(deg_to_rad(_letzt), deg_to_rad(w))); _letzt = w
 		d = clampf(d, -40.0, 40.0); griffwinkel += d; var zaehlt := d if not ratsche or signf(d) == signf(grad) or grad == 0.0 else 0.0

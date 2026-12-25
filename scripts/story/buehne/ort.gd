@@ -10,12 +10,12 @@ uniform sampler2D buckel : hint_normal, filter_linear_mipmap_anisotropic, repeat
 uniform sampler2D licht : filter_linear, repeat_disable, hint_default_black;
 uniform sampler2D haupt : filter_linear, repeat_disable, hint_default_black;
 uniform vec4 farbe : source_color = vec4(1.0);
-uniform float kachel = 1.0; uniform float rau = 0.7; uniform float metall = 0.0; uniform float glueh = 0.0; uniform float buckelstaerke = 1.0; uniform float staerke = 1.0; uniform float hauptstaerke = 0.0; uniform float an = 1.0; uniform float an_haupt = 1.0; uniform vec3 fest = vec3(-1.0); uniform bool hat_bild = false; uniform bool hat_buckel = false;
+uniform float kachel = 1.0; uniform float rau = 0.7; uniform float metall = 0.0; uniform float glueh = 0.0; uniform float buckelstaerke = 1.0; uniform float staerke = 1.0; uniform float hauptstaerke = 0.0; uniform float an = 1.0; uniform float an_haupt = 1.0; uniform vec3 fest = vec3(-1.0); uniform vec3 mindest = vec3(0.0); uniform bool hat_bild = false; uniform bool hat_buckel = false;
 void fragment() {
 	vec3 b = hat_bild ? texture(bild, UV).rgb : vec3(1.0); vec3 l = texture(licht, UV2).rgb; vec3 h = texture(haupt, UV2).rgb;
 	ALBEDO = clamp(farbe.rgb * b, 0.0, 1.0); METALLIC = metall; ROUGHNESS = clamp(rau * mix(1.12, 0.86, b.g), 0.04, 1.0); SPECULAR = 0.45;
 	if (hat_buckel) { NORMAL_MAP = texture(buckel, UV).rgb; NORMAL_MAP_DEPTH = buckelstaerke; }
-	vec3 e = l * l * staerke * an + h * h * hauptstaerke * an_haupt; if (fest.r >= 0.0) { e = fest * an; }
+	vec3 e = l * l * staerke * an + h * h * hauptstaerke * an_haupt; if (fest.r >= 0.0) { e = fest * an; } e = max(e, mindest * an);
 	IRRADIANCE = vec4(e, 1.0); EMISSION = farbe.rgb * glueh * an + ALBEDO * metall * e * 0.35;
 }"""
 static var _shader: Shader
@@ -72,6 +72,7 @@ func stoff(n: String, fern := false) -> Material:
 	var d: Dictionary = info.stoffe[n]; var m := ShaderMaterial.new(); m.shader = _shader; _stoffe[key] = m; m.set_shader_parameter("farbe", Color(d.farbe[0], d.farbe[1], d.farbe[2]).linear_to_srgb()); for k: String in ["rau", "metall", "glueh"]: m.set_shader_parameter(k, d[k])
 	if d.glueh: m.set_shader_parameter("glueh", minf(d.glueh, 9.0))
 	var t := _bilder(d); if t[0]: m.set_shader_parameter("bild", t[0]); m.set_shader_parameter("hat_bild", true)
+	if info.has("mindest") and not fern: m.set_shader_parameter("mindest", _v(info.mindest)) # so viel sieht das Auge im Dunkeln noch
 	if t[1] and d.nor > 0.0 and not quest: m.set_shader_parameter("buckel", t[1]); m.set_shader_parameter("hat_buckel", true); m.set_shader_parameter("buckelstaerke", d.nor)
 	if fern: var h := Vector3(info.himmel.farbe[0], info.himmel.farbe[1], info.himmel.farbe[2]) * float(info.himmel.staerke); m.set_shader_parameter("fest", h * 0.92)
 	elif info.has("staerke"): m.set_shader_parameter("licht", load(DIR + name_ + "_licht.webp")); m.set_shader_parameter("staerke", info.staerke)

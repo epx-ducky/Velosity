@@ -508,6 +508,41 @@ def zimmer():
     anker("spieler", (-.86, 1.20, .30)); anker("wand", (-X, 1.16, -.12)); anker("helm", (-.98, .755, -.60)); anker("flasche", (-.72, .755, -.52)); anker("elias", (.40, 0, -.42)); anker("tuer", (T0 + .025, 0, V - .025)); anker("gang", (.68, 0, V - .75)); anker("bild", (-1.303, 1.52, -.80)); anker("lappen", (-.74, .757, -.76))
 
 
+# ------------------------------------------------------------ Box am Monte Velora, Nacht. Zwei Plätze, vorn die Boxengasse und gegenüber die Tribüne
+def box():
+    rs = np.random.RandomState(61); X, V, H, HH = 5.2, -3.7, 3.7, 3.3; f = "fern"
+    HIMMEL.update(farbe=[.30, .40, .75], staerke=.10, nebel=[.012, .016, .032], dichte=.004, sonne=[.2, .7, -.6], kraft=.10)
+    stoff("boden", (.42, .43, .45), "t_schmutz", 2.4, .22); stoff("fuge", (.12, .12, .13), None, 1, .5); stoff("wand", (.60, .61, .62), "t_schmutz", 3.4, .55); stoff("wand_marin", (.018, .042, .13), "t_schmutz", 2., .35); stoff("leiste", (.68, .20, .03), None, 1, .35); stoff("panel", (.96, .98, 1.), None, 1, .5, glueh=9.); stoff("asphalt_alt", (.16, .16, .17), "concrete_floor_02", 1.6, .55); stoff("flut", (.90, .95, 1.), None, 1, .5, glueh=60.); stoff("menge", (1.5, 1.5, 1.5), "t_menge", 9., 1.); stoff("schirm_blau", (.04, .20, .50), None, 1, .3, glueh=1.6); stoff("schirm_gruen", (.08, .45, .20), None, 1, .3, glueh=1.4); stoff("heizdecke", (.020, .030, .060), "t_schmutz", .3, .8); stoff("beton_hell", (.45, .45, .46), "concrete_floor_02", 2.4, .8)
+    kasten((2 * X, .1, H - V), (0, -.05, (H + V) / 2), "boden", fase=0); [kasten((.012, .002, H - V), (x, .0006, (H + V) / 2), "fuge", fase=0) for x in np.arange(-4.5, 5, 1.5)]; [kasten((2 * X, .002, .012), (0, .0006, z), "fuge", fase=0) for z in np.arange(-3, 3.6, 1.5)]
+    for s in (-1, 1): [kasten((.012 if q else .07, .003, 6.1), (s * 2.35 + d, .001, -.3), "leiste", fase=0) for q, d in ((0, -1.25), (0, 1.25))]
+    kasten((2 * X, .1, H - V), (0, HH + .05, (H + V) / 2), "wand_marin", fase=0)
+    for s in (-1, 1): kasten((.1, HH, H - V), (s * (X + .05), HH / 2, (H + V) / 2), "wand", fase=0); kasten((.02, 1.05, H - V), (s * (X - .01), .525, (H + V) / 2), "wand_marin", fase=0); kasten((.026, .05, H - V), (s * (X - .013), 1.075, (H + V) / 2), "leiste", fase=0); schild("ADLER", (s * (X - .012), 2.15, .1), 2.6, (.90, .90, .88), ry=-s * math.pi / 2, grund=(.10, .20, .42))
+    kasten((2 * X, HH, .1), (0, HH / 2, H + .05), "wand_marin", fase=0); kasten((2 * X, .05, .02), (0, 1.075, H - .01), "leiste", fase=0); schild("ADLER MOTORSPORT", (0, 2.55, H - .012), 4.2, (.90, .90, .88), ry=math.pi, grund=(.10, .20, .42))
+    # Lichtgerüst über beiden Plätzen
+    for s in (-1, 1):
+        for dx in (-1.15, 1.15): kasten((.16, .06, 5.0), (s * 2.35 + dx, 2.86, -.4), "alu", fase=.01); kasten((.11, .010, 4.8), (s * 2.35 + dx, 2.825, -.4), "panel", fase=0)
+        for z in (-2.7, 1.9): kasten((2.4, .07, .09), (s * 2.35, 2.90, z), "alu", fase=.008); [zyl(.010, .40, (s * 2.35 + d, 3.1, z), "stahl", n=8) for d in (-1, 1)]
+        schild("VARGA" if s > 0 else "SPATZ", (s * 2.35, 2.62, -2.75), .95, (.90, .90, .88), ry=0, grund=(.10, .20, .42)); rohr([(s * 2.35, 2.86, 1.6), (s * 2.2, 2.2, 1.9), (s * 2.35, 1.1, 2.2), (s * 2.35, .35, 2.45)], .016, "schwarz", n=8)
+    # Rückwand: Schränke, Bildschirme, Reifen in Heizdecken
+    for x in (-3.6, -2.4, 2.4, 3.6): kasten((1.1, .92, .55), (x, .47, H - .30), "wand_marin", fase=.01); kasten((1.14, .04, .60), (x, .95, H - .30), "alu", fase=.006); [(kasten((1.02, .19, .012), (x, .16 + .21 * i, H - .58), "blau", fase=.004), kasten((.40, .016, .02), (x, .22 + .21 * i, H - .592), "chrom")) for i in range(4)]
+    for i, x in enumerate((-.95, 0, .95)): kasten((.86, .52, .05), (x, 1.70, H - .10), "schwarz", fase=.008); kasten((.80, .46, .004), (x, 1.70, H - .128), "schwarz", fase=0); [kasten((.70 * rs.uniform(.3, 1), .018, .003), (x + .02, 1.88 - .045 * k, H - .131), ("schirm_blau", "schirm_gruen", "schirm_blau", "leiste")[int(rs.rand() * 4)], fase=0) for k in range(9)]
+    kasten((3.0, .05, .55), (0, .92, H - .32), "alu", fase=.006); kasten((2.9, .86, .06), (0, .45, H - .10), "wand_marin"); [kasten((.42, .025, .15), (x, .955, H - .38), "schwarz", fase=.005) for x in (-.95, 0, .95)]
+    for s in (-1, 1): [zyl(.36, .40, (s * (X - .55), .21 + .42 * i, 1.6), "heizdecke", n=36, fase=.03) for i in range(3)]; [kasten((.05, .10, .02), (s * (X - .92), .25 + .42 * i, 1.6), "lampe_rot", fase=0) for i in range(3)]; [zyl(.36, .40, (s * (X - .55), .21 + .42 * i, .75), "heizdecke", n=36, fase=.03) for i in range(3)]; zyl(.11, .55, (s * (X - .25), .28, -1.6), "rot", n=20); zyl(.03, .1, (s * (X - .25), .60, -1.6), "schwarz", n=10)
+    for s in (-1, 1): kasten((.5, .10, 1.0), (s * 4.55, .08, -2.6), "stahl_dunkel", fase=.02); rohr([(s * 4.55, .12, -2.2), (s * 4.55, .9, -1.9)], .018, "alu", n=8) # Wagenheber
+    # Wagen in der Mitte mit Lenkrad, Helm und Handschuhen
+    kasten((.86, .04, .50), (0, .92, .55), "alu", fase=.01); kasten((.80, .72, .44), (0, .52, .55), "wand_marin", fase=.012); [(kasten((.74, .15, .012), (0, .26 + .18 * i, .775), "blau", fase=.004), kasten((.30, .014, .018), (0, .31 + .18 * i, .788), "chrom")) for i in range(4)]; [zyl(.055, .04, (x, .06, z), "gummi", achse="x", n=18) for x in (-.36, .36) for z in (.37, .73)]; kasten((.88, .012, .52), (0, .943, .55), "gummi", fase=.004)
+    # Vorn: Sturz, Boxengasse, Kommandostand, Strecke, Tribüne, Flutlicht
+    kasten((2 * X + .4, .75, .25), (0, HH - .30, V - .10), "wand_marin", fase=.01); [kasten((.30, HH, .30), (x, HH / 2, V - .10), "wand", fase=.01) for x in (-X - .05, X + .05)]; schild("MONTE VELORA", (0, HH - .28, V - .235), 2.6, (.90, .90, .88), ry=math.pi, grund=(.03, .03, .04))
+    for a, b, y, st in ((V, -9.2, -.012, "asphalt_alt"), (-9.8, -13, -.012, "beton_hell"), (-13, -27, -.012, "asphalt_alt")): flaeche([[(x, y, z) for x in np.linspace(-60, 60, 16)] for z in np.linspace(a, b, 5)], st, eigen=f)
+    kasten((120, .004, .12), (0, -.008, -5.4), "wand", fase=0, eigen=f); kasten((120, 1.05, .30), (0, .50, -9.5), "beton_hell", fase=.03, eigen=f); kasten((120, .10, .32), (0, 1.06, -9.5), "leiste", fase=0, eigen=f)
+    for x0 in (-9., 0., 9.): kasten((2.8, .10, 1.2), (x0, 2.45, -9.9), "wand_marin", eigen=f); [kasten((.06, 1.5, .06), (x0 + d, 1.75, -10.3), "alu", eigen=f) for d in (-1.3, 1.3)]; [(kasten((.60, .38, .04), (x0 - .95 + .64 * i, 1.75, -9.75), "schwarz", eigen=f), kasten((.54, .32, .01), (x0 - .95 + .64 * i, 1.75, -9.725), ("schirm_blau", "schirm_gruen")[i % 2], eigen=f, fase=0)) for i in range(4)]
+    kasten((120, 1.1, .3), (0, .53, -27.2), "beton_hell", eigen=f); [kasten((120, .55, 1.0), (0, 1.8 + .62 * i, -31 - 1.0 * i), "beton_hell", fase=0, eigen=f) for i in range(14)]; flaeche([[(x, 2.15 + .62 * i + d, -30.55 - 1.0 * i) for x in np.linspace(-58, 58, 30)] for i in range(14) for d in (0, .62)], "menge", eigen=f)
+    kasten((120, .4, 15), (0, 14.5, -38), "stahl_dunkel", eigen=f, rx=.06); [kasten((.35, 14, .35), (x, 7, -45.5), "stahl_dunkel", eigen=f) for x in range(-55, 56, 11)]; [kasten((3.0, .16, .3), (x, 13.6, -30.8), "flut", eigen=f, fase=0) for x in range(-48, 49, 12)]
+    for x in (-38, -14, 16, 40): zyl(.22, 24, (x, 12, -29), "stahl_dunkel", n=10, eigen=f); [kasten((.55, .45, .1), (x - 1.4 + .7 * (i % 5), 23.3 + .7 * (i // 5), -28.8), "flut", eigen=f, rx=.5) for i in range(10)]
+    [lampe((s * 2.35, 2.72, -.4), 210, (.96, .98, 1.), ziel=(s * 2.35, 0, -.4), winkel=165, radius=.45, haupt=True) for s in (-1, 1)]; lampe((0, 2.9, 2.2), 60, (1., .95, .88), radius=.5); lampe((0, 7., -9.), 900, (.80, .88, 1.), radius=.8)
+    anker("spieler", (0, 0, 1.25)); anker("wagen_l", (-2.35, 0, -.35)); anker("wagen_r", (2.35, 0, -.35)); anker("tisch", (0, .950, .55))
+
+
 def stein(at, r, st, rs, eigen=None):
     bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r); q = rs.rand(3) * .5 + .75; ph = rs.rand(3) * 6
     for v in bm.verts: n = 1 + .16 * math.sin(v.co.x / r * 2.3 + ph[0]) + .13 * math.sin(v.co.y / r * 3.1 + ph[1]); v.co = Vector((v.co.x * q[0] * n, v.co.y * q[1] * n, v.co.z * q[2] * .8 * n))
@@ -679,8 +714,21 @@ def spatz():
         strich(k(0, 0, 122, 78), br, 4.6); strich(k(132, -65, 50, 46, .3, 6.8), br, 4.6); strich([(178, -75), (228, -57), (174, -43)], (222, 130, 20), 4.6); strich(k(142, -75, 7, 7), sw, 4.6); strich([(-118, -15), (-204, -65), (-188, -19), (-216, -1), (-116, 21)], br, 4.6); strich([(-50, -15), (0, 47), (52, -15), (0, -1), (-50, -15)], br, 4.6)
         for x in (-20, 30): strich([(x, 77), (x - 4, 131)], (222, 130, 20), 4); strich([(x - 26, 137), (x - 4, 131), (x + 18, 139)], (222, 130, 20), 4)
         return strich
-    vogel(182, 210, .80, 1, (112, 66, 38), (150, 98, 60)); s = vogel(492, 248, .56, -1, (60, 74, 110), (110, 128, 168)); s([(270, -300), (298, -330), (326, -300), (270, -232), (212, -300), (242, -330), (270, -300)], (200, 40, 50), 4.6)
+    leer = i.copy(); vogel(182, 210, .80, 1, (112, 66, 38), (150, 98, 60)); s = vogel(492, 248, .56, -1, (60, 74, 110), (110, 128, 168)); s([(270, -300), (298, -330), (326, -300), (270, -232), (212, -300), (242, -330), (270, -300)], (200, 40, 50), 4.6)
     i.filter(ImageFilter.GaussianBlur(.7)).save(OUT + "t_spatz.jpg", quality=92)
+    i = leer; d = ImageDraw.Draw(i); vogel(178, 225, .64, 1, (112, 66, 38), (150, 98, 60)); vogel(462, 225, .64, -1, (60, 74, 110), (110, 128, 168)); i.filter(ImageFilter.GaussianBlur(.7)).save(OUT + "t_spatz2.jpg", quality=92) # zehn Jahre später: gleich groß
+
+
+def menge():
+    """Zuschauer bei Nacht: Köpfe und Jacken in Reihen, hier und da ein Handylicht. t_menge.jpg"""
+    from PIL import Image, ImageDraw, ImageFilter
+    rs = np.random.RandomState(14); i = Image.new("RGB", (1024, 1024), (14, 15, 19)); d = ImageDraw.Draw(i)
+    for z in range(16):
+        for k in range(46):
+            if rs.rand() < .07: continue
+            x, y = (k + .5 * (z % 2) + .2 * rs.randn()) * 22.3, z * 64 + 14 + 6 * rs.rand(); c = np.array([(150, 40, 30), (30, 50, 120), (170, 170, 165), (60, 60, 66), (190, 110, 30), (40, 90, 60)][rs.randint(6)]) * rs.uniform(.25, .8); h = np.array((190, 140, 110)) * rs.uniform(.3, .85); d.rounded_rectangle((x - 10, y + 15, x + 10, y + 56), 6, tuple(c.astype(int))); d.ellipse((x - 6, y, x + 6, y + 16), tuple(h.astype(int)))
+            if rs.rand() < .05: d.rectangle((x + 4, y + 16, x + 8, y + 22), (235, 240, 255))
+    i.filter(ImageFilter.GaussianBlur(.8)).save(OUT + "t_menge.jpg", quality=88)
 
 
 def blaetter():
@@ -723,7 +771,7 @@ def schreibe(name, a):
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True); ort = ARG["ort"]
-    if not os.path.exists(OUT + "t_ziegel.jpg") or "tex" in ARG: texturen(); spatz(); blaetter()
+    if not os.path.exists(OUT + "t_ziegel.jpg") or "tex" in ARG: texturen(); spatz(); blaetter(); menge()
     grundstoffe(); stoff("kruemmer", (.30, .22, .17), "t_schmutz", .3, .4, .8); stoff("lack_marin", (.006, .034, .14), "t_schmutz", 1.2, .30); stoff("lack_hell", (.70, .70, .67), "t_schmutz", 1.2, .30); stoff("lack_rot", (.60, .10, .04), "t_schmutz", 1.2, .32); stoff("wildleder", (.035, .035, .038), "t_schmutz", .06, .95); stoff("band", (.55, .42, .26), "t_schmutz", .3, .45); stoff("karo", (1, 1, 1), "t_karo", .16, .95); stoff("klar", (.75, .78, .72), None, 1, .15); stoff("bremsoel", (.55, .32, .08), None, 1, .2); stoff("lappen", (.45, .10, .07), "t_schmutz", .2, .95); stoff("teig", (.74, .58, .36), "t_schmutz", .06, .85); [stoff(n, c, None, 1, g) for n, c, g in (("helm_orange", (.72, .20, .03), .22), ("helm_marin", (.012, .035, .12), .22), ("visier", (.012, .014, .018), .07), ("streifen_hell", (.72, .72, .68), .25), ("leiste", (.60, .20, .04), .3), ("schramme", (.52, .52, .50), .9), ("wasser", (.42, .55, .62), .08), ("etikett", (.80, .82, .84), .6), ("spind", (.33, .35, .38), .5)) if ort == "dinge"]; [stoff(n, c, x, k, .85) for n, c, x, k in (("rinde", (.30, .21, .14), "t_schmutz", .16), ("latte_rot", (.50, .08, .05), "t_holz", .5), ("latte_weiss", (.70, .69, .65), "t_holz", .5)) if ort == "dinge"]; stoff("gurt", (.50, .05, .04), "t_schmutz", .05, .8); stoff("reifen_weiss", (.55, .55, .53), "t_schmutz", .5, .8)
     globals()[ort](); info = dict(anker=ANKER, stoffe=STOFF, licht=[{k: v for k, v in l.items() if k != "o"} for l in LICHT], **EXTRA, **({"himmel": HIMMEL} if HIMMEL else {})); ex = []
     if TEILE:
@@ -731,6 +779,7 @@ if __name__ == "__main__":
         if "nobake" not in ARG:
             a, h = backe(o, n, int(ARG.get("proben", 96))); info["staerke"] = schreibe(ort + "_licht.webp", a); info["mittel"] = [float(x) for x in a[..., :3][a[..., :3].max(-1) > 1e-5].mean(0)]
             if h is not None: info["haupt"] = schreibe(ort + "_haupt.webp", h)
+        if ort == "feuer": info["mindest"] = [.12, .085, .060] # so viel sieht das Auge im Dunkeln noch
         elif os.path.exists(OUT + ort + ".json"): info = {**json.load(open(OUT + ort + ".json")), **info}
     for k, v in BEWEGT.items(): ex.append(verbinde(v, k))
     bpy.ops.object.select_all(action="DESELECT"); [o.select_set(True) for o in ex]; [setattr(o.data.uv_layers, "active_index", 0) for o in ex]

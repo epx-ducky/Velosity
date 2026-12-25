@@ -28,7 +28,7 @@ var _bricht := true
 
 
 func baue() -> void:
-	ort = Ort.new("zimmer", ctx.quest); add_child(ort); var a := ort.punkt("spieler"); sp.stell(Vector3(a.x, 0, a.z), -0.25, a.y); sp.grenze = 1.9; sp.gesichtslicht.light_energy = 0.10; sp.nahlicht.visible = false
+	ort = Ort.new("zimmer", ctx.quest); add_child(ort); var a := ort.punkt("spieler"); sp.stell(Vector3(a.x, 0, a.z), -0.25, a.y); sp.grenze = 1.9; sp.gesichtslicht.light_energy = 0.24; sp.nahlicht.visible = false
 	elias = mensch("elias", Vector3(0.68, 0, -2.45), PI, "stand"); elias.visible = false; mila = mensch("mila", Vector3(0.68, 0, -2.5), PI, "stand"); mila.visible = false; _schau = ort.punkt("helm") + Vector3(0, 0.1, 0)
 	lied.stream = StoryTalk.sound("lied"); lied.bus = "Stimmen"; lied.unit_size = 2.0; lied.volume_db = -13.0; lied.attenuation_filter_cutoff_hz = 900.0; lied.attenuation_filter_db = -26.0; add_child(lied); lied.position = ort.punkt("wand") + Vector3(-0.9, 0, 0)
 	wind = AudioStreamPlayer3D.new(); wind.stream = StoryTalk.sound("wald"); if wind.stream: (wind.stream as AudioStreamOggVorbis).loop = true
@@ -56,14 +56,14 @@ func _baue_elias() -> void:
 	add_child(arm); _arm = Transform3D(Basis.looking_at(Vector3(-0.9, -0.05, 0.42), Vector3(0.1, 1, 0)), Vector3(-0.12, 0.93, -0.16)); arm.global_transform = _arm
 	var n := Ort.teil("armband"); n.rotation.x = PI * 0.5; band.teil = Node3D.new(); band.add_child(band.teil); band.teil.add_child(n); band.richtung = Vector3(0, 0, -1); band.weg = 0.16; band.weite = 0.16; band.zurueck = 0.35; band.schwer = 0.35; band.klang = "wischen"; band.name = "armband"; band.hinweis = "Band abziehen"; band.griffpunkt = Transform3D(Basis(Vector3.UP, 0.9) * Basis(Vector3.RIGHT, -0.25), Vector3(-0.03, 0.045, 0.02)); arm.add_child(band); band.visible = false
 	flasche = ding("flasche", Ort.teil("wasser"), Transform3D(Basis.IDENTITY, ort.punkt("flasche")), [Transform3D(Basis.IDENTITY.rotated(Vector3.BACK, -PI * 0.5), Vector3(0.0, 0.12, 0.0))], "Wasser nehmen"); flasche.vor = Vector3(0.12, -0.20, -0.44)
-	var d := Ort.teil("deckel"); deckel.teil = d; deckel.add_child(d); deckel.grad = 540.0; deckel.arm = 0.03; deckel.weite = 0.12; deckel.klang = ""; deckel.name = "deckel"; deckel.hinweis = "Deckel drehen"; flasche.add_child(deckel); deckel.position = Vector3(0, 0.192, 0)
+	var d := Ort.teil("deckel"); deckel.teil = d; deckel.add_child(d); deckel.grad = 540.0; deckel.gerade = true; deckel.arm = 0.03; deckel.weite = 0.12; deckel.klang = ""; deckel.name = "deckel"; deckel.hinweis = "Deckel drehen"; flasche.add_child(deckel); deckel.position = Vector3(0, 0.192, 0)
 	seine = platz("seine", Transform3D(Basis.IDENTITY, Vector3(-0.02, 0.83, -0.28)), ["flasche"], 0.28); seine.hinweis = "geben"; seine.selbst = true; seine.klang = "ablegen"; tisch = platz("tisch", Transform3D(Basis.IDENTITY, ort.punkt("flasche") + Vector3(0.0, 0.0, 0.03)), ["flasche"], 0.22); tisch.selbst = true; tisch.hinweis = "abstellen"
 
 
 func _baue_mila() -> void:
 	brett.add_child(Ort.teil("klemmbrett")); var m := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.21, 0.27); m.mesh = q; var s := StandardMaterial3D.new(); s.albedo_texture = load(Ort.DIR + "t_fahrtauglich.jpg"); s.roughness = 0.8; m.material_override = s; m.layers = 2; brett.add_child(m); m.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 0.0045, 0.012)); add_child(brett); brett.visible = false
 	for z: Array in [[ja, -0.048, "ja", "Ja"], [nein, 0.048, "nein", "Nein"]]:
-		var k: Taten.Knopf = z[0]; k.name = z[2]; k.hinweis = z[3]; k.klang = "knopf"; k.weite = 0.07; brett.add_child(k); k.position = Vector3(z[1], 0.007, 0.088); var x := MeshInstance3D.new(); var g := QuadMesh.new(); g.size = Vector2(0.036, 0.036); x.mesh = g; var t := StandardMaterial3D.new(); t.albedo_texture = load(Ort.DIR + "t_kreuz.png"); t.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; t.roughness = 0.7; x.material_override = t; x.rotation.x = -PI * 0.5; x.name = "Kreuz"; x.visible = false; k.add_child(x); k.gedrueckt.connect(func() -> void: x.visible = true)
+		var k: Taten.Knopf = z[0]; k.name = z[2]; k.hinweis = z[3]; k.klang = "knopf"; k.weite = 0.07; brett.add_child(k); k.position = Vector3(z[1], 0.007, 0.088); var x := MeshInstance3D.new(); var g := QuadMesh.new(); g.size = Vector2(0.036, 0.036); x.mesh = g; var t := StandardMaterial3D.new(); t.albedo_texture = load(Ort.DIR + "t_kreuz.png"); t.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; t.roughness = 0.7; x.material_override = t; x.rotation.x = -PI * 0.5; x.name = "Kreuz"; x.visible = false; k.add_child(x); k.gedrueckt.connect(func() -> void: x.visible = true; ja.aktiv = false; nein.aktiv = false) # das erste Kreuz gilt, auch während sie noch redet
 
 
 func _process(delta: float) -> void:
