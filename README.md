@@ -59,7 +59,6 @@ sh tools/run.sh --xr-mode off --rendering-method gl_compatibility -- --quest
 | Rückwärts | im Stand im 1. Gang runterschalten | Q | LB |
 | Zurück auf die Strecke (Runde ungültig) | B | R | X |
 | Neustart in der Startaufstellung | Pause | Rücktaste | |
-| Tempo 80 in der Boxengasse | A halten | L | A |
 | Reifen für den Stopp | X | T | Steuerkreuz hoch |
 | Sitzposition zentrieren | Pause | | |
 | Autopilot an / aus | Pause | P | |
@@ -82,7 +81,7 @@ Geschaltet wird von Hand, 8 Gänge. Die 15 Punkte am Lenkrad leuchten mit der Dr
 
 **Wetter:** Im Menü unter Rennen wählst du Trocken, Leichter Regen, Starker Regen, Gewitter oder Nebel, auf jeder Strecke. Im Nassen spiegelt der Asphalt, hinter jedem Auto steht eine Gischtfahne, und dicht dahinter siehst du fast nichts. Auf dem Visier sammelt sich Wasser, im Stand und hinter anderen Autos am meisten, und der Fahrtwind drückt es beim Beschleunigen nach außen weg. Das rote Rücklicht blinkt auf Regenreifen und bei Nebel dauernd (vier Mal je Sekunde, wie in der Formel 1) und beim Bremsen in jeder Wetterlage schnell. Slicks rutschen im Nassen: Intermediates passen bei leichtem, Regenreifen bei starkem Regen, auf trockener Strecke verschleißen beide sehr schnell. Der Autopilot braucht im Starkregen etwa 15 % länger für eine Runde. Zahlen: `data/wetter.json` und `nass` in `data/pit.json`.
 
-**Boxenstopp:** Die Boxengasse liegt rechts neben Start und Ziel (blau auf der Karte). Vor der roten Linie den Begrenzer drücken (L, am Gamepad A), sonst gibt es 5 Sekunden Strafe. Das Auto parkt selbst in deiner Box ein, nach 2,5 Sekunden sind neue Reifen drauf, neue Flügel dauern 4 Sekunden länger. Mit T wählst du vorher die Sorte: weich, mittel oder hart. Bei 5 und 10 Runden lohnt sich ein Stopp. Zahlen: `data/pit.json`.
+**Boxenstopp:** Die Boxengasse liegt rechts neben Start und Ziel (blau auf der Karte). Vor der roten Linie bremst dein Auto von selbst auf Tempo 80, eine Taste dafür gibt es nicht. Nur wer viel zu schnell hineinfährt, bekommt noch 5 Sekunden Strafe. Das Auto parkt selbst in deiner Box ein, nach 2,5 Sekunden sind neue Reifen drauf, neue Flügel dauern 4 Sekunden länger. Mit T wählst du vorher die Sorte: weich, mittel oder hart. Bei 5 und 10 Runden lohnt sich ein Stopp. Zahlen: `data/pit.json`.
 
 ![Radwechsel](docs/screenshots/boxenstopp.jpg)
 

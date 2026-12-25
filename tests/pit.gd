@@ -15,7 +15,7 @@ func _ready() -> void:
 	# eigener Stopp mit kaputtem Flügel
 	var free := _through(c, f, pit, false, true); var stop := _through(c, f, pit, true, true)
 	_check("Stopp mit Flügeltausch: neue Reifen %s, Flügel heil, %.1f s Standzeit" % [c.tyres.kind, stop[1]], c.tyres.kind == (_wet if _wet else "hart") and c.wing == [0.0, 0.0, 0.0] and c.tyres.wear.max() < 0.1 and stop[1] > 6.3 and stop[1] < 7.0 and c.penalty == 0.0 and "Los" in said)
-	_through(c, f, pit, true, false); _check("ohne Begrenzer: %s" % said, c.penalty == 5.0); var plain: Array = _through(c, f, pit, true, true, false); _check("einfacher Stopp %.1f s" % plain[1], plain[1] > 2.4 and plain[1] < 2.8)
+	_through(c, f, pit, true, false); _check("zu schnell in die Gasse: Auto bremst selbst, Strafe %.0f s" % c.penalty, c.penalty == 0.0 and not c.limiter); var plain: Array = _through(c, f, pit, true, true, false); _check("einfacher Stopp %.1f s" % plain[1], plain[1] > 2.4 and plain[1] < 2.8)
 	var cost: float = plain[0] - free[0]; print("Ein Stopp kostet %.1f s gegen Durchfahren auf der Strecke" % cost)
 	# Rundenzeit nach Verschleiß, daraus die beste Strategie
 	var times: Array = []; _lap(c, -0.001)
@@ -43,10 +43,10 @@ func _through(c: Car, f: Field, pit: Pit, stop: bool, limit: bool, broken := tru
 		if not c.pilot.is_valid():
 			if not stop or r > pit._out + 230.0: c._drive()
 			elif r > pit._out + 110.0: # allmählich auf die Ideallinie einfädeln
-				var v := c.vel.length(); var to := c.s + 4.0 + v * 0.3; c.gears.auto = true; c.limiter = false; c.steer_to(4.0 + v * 0.3, lerpf(pit.D.aus[2], t.at(t.d.line, to), smoothstep(pit._out + 110.0, pit._out + 230.0, pit._rel(to))), t.speed[int(fposmod(c.s, t.length) / t.length * t.n)])
-			else: # wie ein Spieler: rechts in die Gasse, bremsen, Begrenzer an
+				var v := c.vel.length(); var to := c.s + 4.0 + v * 0.3; c.gears.auto = true; c.steer_to(4.0 + v * 0.3, lerpf(pit.D.aus[2], t.at(t.d.line, to), smoothstep(pit._out + 110.0, pit._out + 230.0, pit._rel(to))), t.speed[int(fposmod(c.s, t.length) / t.length * t.n)])
+			else: # wie ein Spieler: rechts in die Gasse, bremsen
 				var v := c.vel.length(); p.phase = "ein" if r < 0.0 else "raus"; var side := pit._path(r + 4.0 + v * 0.16, p) if r > pit._in - 240.0 else c.x; p.phase = ""; var want := 90.0 if r > pit.D.zone[1] else sqrt(22.0 ** 2 + 30.0 * maxf(pit.D.zone[0] - r, 0.0)) if limit else 34.0
-				c.gears.auto = true; c.steer_to(4.0 + v * 0.16, side, minf(want, t.speed[int(c.s / t.length * t.n)])); c.limiter = limit and r > pit._in and r < pit.D.zone[1]
+				c.gears.auto = true; c.steer_to(4.0 + v * 0.16, side, minf(want, t.speed[int(c.s / t.length * t.n)]))
 		f.advance(1.0 / 60.0); pit.advance(1.0 / 60.0); sec += 1.0 / 60.0; still += float(c.held) / 60.0
 		if c.hits > hits: hits = c.hits; print("  Wand bei %d m, x %.1f, %.0f m/s" % [pit._rel(c.s), c.x, c.vel.length()])
 	if stop: _check("Durchfahrt %.1f s, Wandkontakte %d" % [sec, c.hits], c.hits == 0)
@@ -100,7 +100,7 @@ func _photos(c: Car, f: Field, pit: Pit, t: Track) -> void:
 	for r: Rival in main.rivals: r.show_pose(0.016)
 	await look.call(g * Vector3(-3.0, 1.3, 5.6), g * Vector3(0, 0.6, 1.2), 42.0); await _shot("heck_links"); await look.call(g * Vector3(3.0, 1.3, 5.6), g * Vector3(0, 0.6, 1.2), 42.0); await _shot("heck_rechts")
 	await look.call(g * Vector3(-3.6, 1.0, -4.0), g * Vector3(0, 0.4, -0.6), 42.0); await _shot("raeder_stehen")
-	pit.begin(f.cars, c, 5, 1); c.next_tyre = "weich"; c.wing[0] = 0.7; c.skin.wounds(c, c._wheels); var p: Dictionary = pit.plans[c]; c.place(t.start + pit.box(7) - 90.0, pit.lane, 20.0); c.gone = -20.0; c.limiter = true; var seen := 0
+	pit.begin(f.cars, c, 5, 1); c.next_tyre = "weich"; c.wing[0] = 0.7; c.skin.wounds(c, c._wheels); var p: Dictionary = pit.plans[c]; c.place(t.start + pit.box(7) - 90.0, pit.lane, 20.0); c.gone = -20.0; var seen := 0
 	var at := [-1.0, 0.3, 0.75, 1.1, 1.6, 2.2, 6.45]
 	for i in 60 * 18:
 		if not c.pilot.is_valid(): c.steer_to(8.0, pit.lane, 21.0)

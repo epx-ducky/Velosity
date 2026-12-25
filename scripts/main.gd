@@ -99,7 +99,7 @@ func _ready() -> void:
 ## Tastenhilfe: acht Sekunden zeigen, dann ausblenden.
 func _show_help() -> void:
 	var k := func(a: String) -> String: return Keys.label(Keys.map[a])
-	_help.text = "%s\tGas\n%s\tBremse\n%s / %s\tLenken\n%s / %s\tHoch / runter schalten, am Ende von Gelb hoch\n%s im Stand, 1. Gang\tRückwärtsgang\n%s\tHeckflügel auf und zu (DRS), wenn am Lenkrad DRS grün ist\n%s\tZurück auf die Strecke\n%s\tTempo 80 in der Boxengasse\n%s\tReifen für den Stopp wählen\nRücktaste\tNeustart\nF1\tTasten ändern\nH\tDiese Hilfe\nEsc\tMenü und Beenden" % [k.call("gas"), k.call("brake"), k.call("left"), k.call("right"), k.call("shift_up"), k.call("shift_down"), k.call("shift_down"), k.call("drs"), k.call("reset"), k.call("limiter"), k.call("tyre")]
+	_help.text = "%s\tGas\n%s\tBremse\n%s / %s\tLenken\n%s / %s\tHoch / runter schalten, am Ende von Gelb hoch\n%s im Stand, 1. Gang\tRückwärtsgang\n%s\tHeckflügel auf und zu (DRS), wenn am Lenkrad DRS grün ist\n%s\tZurück auf die Strecke\n%s\tReifen für den Stopp wählen\nRücktaste\tNeustart\nF1\tTasten ändern\nH\tDiese Hilfe\nEsc\tMenü und Beenden" % [k.call("gas"), k.call("brake"), k.call("left"), k.call("right"), k.call("shift_up"), k.call("shift_down"), k.call("shift_down"), k.call("drs"), k.call("reset"), k.call("tyre")]
 	if _fade: _fade.kill()
 	_help.modulate.a = 1.0; _fade = create_tween(); _fade.tween_interval(8.0); _fade.tween_property(_help, "modulate:a", 0.0, 0.8)
 
@@ -272,7 +272,6 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("shift_up"): _shift(true)
 	elif e.is_action_pressed("drs"): _flap()
 	elif e.is_action_pressed("shift_down"): _shift(false)
-	elif e.is_action_pressed("limiter"): car.limiter = not car.limiter
 	elif e.is_action_pressed("tyre"): var k: Array = Pit.D.sorten.keys(); car.next_tyre = k[(k.find(car.next_tyre) + 1) % k.size()]; _tell("Nächster Stopp: %s" % Pit.D.sorten[car.next_tyre].name, true, 1.6)
 	elif e.is_action_pressed("menu"): menu.pause()
 	elif e.is_action_pressed("keys") and not vr: menu.keys()

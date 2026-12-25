@@ -16,7 +16,7 @@ var field: Field ## Rechenschritt gemeinsam mit den anderen Autos
 var _lap_s := 0.0
 var hand := false ## Autopilot lenkt nur, geschaltet wird von außen (Messfahrten)
 var ahead := Callable() ## liest die Eingaben und gibt die Dauer des Bildes zurück
-var limiter := false ## Tempo 80 in der Boxengasse
+var limiter := false ## Boxengasse: das Auto hält Tempo 80 von selbst, siehe pit.gd
 var next_tyre := "mittel" ## Reifen für den nächsten Stopp
 var note := "" ## Rückmeldung zum letzten Schalten
 var note_good := false

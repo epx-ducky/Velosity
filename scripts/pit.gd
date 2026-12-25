@@ -73,7 +73,8 @@ func inside(c: Vehicle) -> bool: var r := _rel(c.s); return c.x > track.d.island
 
 
 func advance(delta: float) -> void:
-	if player and player in plans: player.cap = D.tempo if player.limiter else INF; _sign.visible = inside(player) and _rel(player.s) < box(7) + 5.0
+	if player and player in plans: # in der Gasse bremst das Auto selbst rechtzeitig auf Tempo 80, dafür gibt es keine Taste
+		var here := _rel(player.s); player.limiter = inside(player) and here < D.zone[1]; player.cap = sqrt(D.tempo ** 2 + 2.0 * D.bremsen * maxf(D.zone[0] - here, 0.0)) if player.limiter else INF; _sign.visible = inside(player) and _rel(player.s) < box(7) + 5.0
 	for c: Vehicle in plans:
 		if c not in field.cars and c != player or c.out: continue
 		var p: Dictionary = plans[c]; var r := _rel(c.s); var v := c.vel.length()
@@ -94,7 +95,7 @@ func advance(delta: float) -> void:
 				if k > 0.5 and not p.fitted: p.fitted = true; c.tyres.fit(p.next, _life(c)); c.tyres.fill(D.neu); c.skin.compound(p.next)
 				if p.t >= p.need and _clear(c):
 					c.wing = [0.0, 0.0, 0.0]; c.skin.wounds(c, c._wheels); p.phase = "raus"; c.position.y = p.y; c.held = false; p.ab = p.need
-					if c == player: player.limiter = true; told.emit("%s, %.1f Sekunden. Los!" % [D.sorten[p.next].name, p.t], true)
+					if c == player: told.emit("%s, %.1f Sekunden. Los!" % [D.sorten[p.next].name, p.t], true)
 
 
 ## Will der Gegner am Ende dieser Runde an die Box?

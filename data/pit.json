@@ -1,6 +1,7 @@
 {
- "hinweis": "Boxenstopp. Meter: gasse und box sind Abstände von der Boxenmauer, zone und boxen zählen von der Startlinie, ein und aus von Anfang und Ende der Mauer. Zeiten in Sekunden. dauer: Anteil des Rennens (mindestens 5 Runden gerechnet), den ein Satz bei normaler Fahrt hält. halt: Faktor. nass: Anteil des Halts bei trockener Strecke, bei Wasser 0,45 und bei Wasser 1, dazwischen gerade. profil: Rillen im Bild. verlust: Halt, der bei ganz abgefahrenem Reifen (Anteil 1) fehlt, wächst im Quadrat.",
+ "hinweis": "Boxenstopp. Meter: gasse und box sind Abstände von der Boxenmauer, bremsen: so stark in m/s² bremst das eigene Auto vor der Zone von selbst auf tempo. zone und boxen zählen von der Startlinie, ein und aus von Anfang und Ende der Mauer. Zeiten in Sekunden. dauer: Anteil des Rennens (mindestens 5 Runden gerechnet), den ein Satz bei normaler Fahrt hält. halt: Faktor. nass: Anteil des Halts bei trockener Strecke, bei Wasser 0,45 und bei Wasser 1, dazwischen gerade. profil: Rillen im Bild. verlust: Halt, der bei ganz abgefahrenem Reifen (Anteil 1) fehlt, wächst im Quadrat.",
  "tempo": 22.2,
+ "bremsen": 12.0,
  "gasse": 3.4,
  "box": 9.4,
  "zone": [-165.0, 150.0],

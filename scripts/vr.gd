@@ -8,7 +8,7 @@ const BOARD := Vector2i(1200, 330) ## Rennanzeige über dem Halo
 const SEAT_PANEL := [Vector3(0, 0.03, -1.70), 1.95] ## Mitte vom Auge aus und Breite in Metern, im Cockpit
 const ROOM_PANEL := [Vector3(-0.52, 0.12, -2.05), 2.0] ## links vor dem Betrachter, rechts daneben steht das Auto
 const LAYER := 100 ## Zeichenreihenfolge über Cockpit und Strecke
-const HELP := [["Rechter Trigger", "Gas"], ["Linker Trigger", "Bremse"], ["Stick links oder rechts", "Lenken, andere Arten unter Pause"], ["Rechter Griff (Mittelfinger)", "Hochschalten, am Ende von Gelb"], ["Linker Griff (Mittelfinger)", "Runterschalten, im Stand rückwärts"], ["A", "Halten: Tempo 80 für die Box"], ["B", "Halten: zurück auf die Strecke"], ["X", "Reifen für den Stopp wählen"], ["Y", "Pause"]]
+const HELP := [["Rechter Trigger", "Gas"], ["Linker Trigger", "Bremse"], ["Stick links oder rechts", "Lenken, andere Arten unter Pause"], ["Rechter Griff (Mittelfinger)", "Hochschalten, am Ende von Gelb"], ["Linker Griff (Mittelfinger)", "Runterschalten, im Stand rückwärts"], ["B", "Halten: zurück auf die Strecke"], ["X", "Reifen für den Stopp wählen"], ["Y", "Pause"]]
 const DRS := {"a": ["ax_button", 1, "A kurz"], "b": ["by_button", 1, "B kurz"], "x": ["ax_button", 0, "X"], "rechts": ["primary_click", 1, "Rechter Stick"], "links": ["primary_click", 0, "Linker Stick"]} ## wählbarer Knopf für den Heckflügel
 const BUZZ := {"aus": 0.0, "normal": 1.0, "stark": 1.6} ## Einstellung Vibration
 
@@ -159,9 +159,9 @@ func _grip(h: int, v: float, delta: float) -> void:
 func click(up: bool) -> void: hands[int(up)].trigger_haptic_pulse("haptic", 0.0, minf(0.85 * float(BUZZ[Prefs.get_("vibration")]), 1.0), 0.05, 0.0); _pulse = 0.06
 
 
-## A und B liegen neben dem Stick. Bei Tempo müssen sie gehalten werden, sonst kostet ein Versehen das Rennen
+## B liegt neben dem Stick. Bei Tempo muss er gehalten werden, sonst kostet ein Versehen das Rennen
 func _long(delta: float) -> void:
-	for a: Array in [["ax_button", 0.35, "limiter", "A halten: Tempo 80 für die Box"], ["by_button", 0.6, "reset", "B halten: zurück auf die Strecke"]]:
+	for a: Array in [["by_button", 0.6, "reset", "B halten: zurück auf die Strecke"]]:
 		var b: String = a[0]
 		if down(b, 1):
 			if _press.get(b, -1.0) < 0.0: continue
@@ -199,7 +199,7 @@ func press(b: String, hand: int) -> void:
 		return
 	var car: Car = main.car; var way: String = Prefs.get_("vr_drs")
 	if b == DRS[way][0] and hand == DRS[way][1]:
-		if way in ["a", "b"]: # liegt auch auf Halten: ein gültiger Druck gilt nur dem Heckflügel, sonst käme bei Tempo 300 der Begrenzer dazu
+		if way == "b": # liegt auch auf Halten: ein gültiger Druck gilt nur dem Heckflügel
 			if car.flap_open or main.drs.why(car) == "": _act("drs"); _press[b] = -1.0
 		else: _act("drs")
 		return
