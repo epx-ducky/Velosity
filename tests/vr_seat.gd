@@ -20,6 +20,17 @@ func _ready() -> void:
 	# Meta-Taste: erst das Signal, die neue Messung kommt drei Bilder später
 	_head(Vector3(0.5, 0.3, 0.4), 50.0); v.recenter(); _run(1.0); v.seat.ask(true, 0.3); _run(0.05); _head(Vector3.ZERO, 0.0); _run(1.0); _check("Meta-Taste mit verspäteter Messung: %.1f cm, %.1f Grad" % [_eye().length() * 100.0, _look()], _good())
 	_head(Vector3(-0.8, 1.2, 0.3), -120.0); _run(1.0); _check("Brille misst plötzlich von woanders, ohne Signal: %.1f cm, %.1f Grad" % [_eye().length() * 100.0, _look()], _good())
+	# mehrmals hintereinander drücken, der Kopf bewegt sich dabei ständig
+	var off := 0.0; var out := 0.0; var t := 0.0; _head(Vector3(0.3, 0.2, -0.5), 30.0); _run(1.0)
+	for push in 12:
+		v.recenter()
+		for i in 25 + push * 9:
+			t += 1.0 / 72.0; _head(Vector3(0.3, 0.2, -0.5) + Vector3(sin(t * 2.1) * 0.10, sin(t * 1.3) * 0.06, sin(t * 1.7) * 0.15), 30.0 + sin(t * 1.1) * 20.0, sin(t * 0.9) * 25.0); var was := v.seat.count; _run(0.014)
+			var e := _eye(); out = maxf(out, (e - e.clamp(VrSeat.ROOM.position, VrSeat.ROOM.end)).length())
+			if v.seat.count > was: off = maxf(off, e.length())
+	_check("zwölfmal zentriert mit bewegtem Kopf, %d Mal gesetzt: höchstens %.1f cm daneben, nie in Sitz oder Lenkrad (%.1f mm)" % [v.seat.count, off * 100.0, out * 1000.0], off < 0.004 and out < 0.002)
+	for push in 6: v.recenter(); _run(0.05)
+	_run(1.5); _check("sechsmal schnell hintereinander, dann ruhig: %.1f cm, %.1f Grad" % [_eye().length() * 100.0, _look()], _good())
 	# Losfahren: im Menü schaut man auf die Tafel, das darf die Richtung nicht verdrehen
 	_head(Vector3.ZERO, 0.0); _run(1.0); for i in 60: _head(Vector3(0.2, -0.15, 0.1) * i / 60.0, 14.0 * i / 60.0); _run(0.014)
 	v._spot = "strecke0"
