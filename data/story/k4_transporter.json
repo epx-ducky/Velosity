@@ -1,0 +1,21 @@
+{
+	"_": "Nachts im Transporter, auf dem Weg zum Rennen, bei dem nur einer den Platz bekommt. Der Motor vom Scheibenwischer ist kaputt, Spatz und Elias ziehen ihn mit einer Schnur hin und her. Allein geht es nicht. Der Anrufer meint Elias, das erfährt der Spieler erst später.",
+	"saetze": {
+		"tr_1": ["Elias", "Spatz. Aufwachen. Du bist der Scheibenwischer."],
+		"tr_2": ["Ruth", "Die Schnur, Spatz. Zieh. Ich würde gern sehen, wogegen wir fahren."],
+		"tr_3": ["Elias", "Du ziehst hin, ich zieh zurück. Ruth nennt das Technik."],
+		"tr_4": ["Ruth", "Ein neuer Motor kostet zweihundert Euro. Ihr zwei kostet ein Schnitzel."],
+		"tr_5": ["Elias", "Geteilt. Wir haben es uns geteilt."],
+		"tr_6": ["Ruth", "Erste Startreihe, morgen. Beide Autos. Ich hab die Liste dreimal gelesen."],
+		"tr_7": ["Elias", "Nora hat sie an den Kühlschrank gehängt. Über ihr Zeugnis."],
+		"tr_8": ["Ruth", "Um die Zeit ruft nur die Bank an. Geh du mal ran, Spatz, ich hab den Kaffee."],
+		"tr_9": ["Ruth", "Einfach draufdrücken. Das grüne. Laut, sonst versteh ich nichts."],
+		"tr_10": ["Anrufer", "Frau Adler? Kronwerk Racing, entschuldigen Sie die Uhrzeit. Bei uns wird ein Platz frei. Formel eins."],
+		"tr_11": ["Ruth", "Ein Platz."],
+		"tr_12": ["Anrufer", "Einer. Wir sehen uns morgen das Rennen an. Aber eigentlich wissen wir schon, wen wir wollen."],
+		"tr_13": ["Ruth", "Das weiß ich auch. Gute Nacht."],
+		"tr_14": ["Ruth", "Elias. Die Straße."],
+		"tr_15": ["Elias", "Vielleicht meinen die ja Ruth."],
+		"tr_16": ["Ruth", "Zieht weiter. Alle beide."]
+	}
+}

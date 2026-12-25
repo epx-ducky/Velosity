@@ -19,6 +19,7 @@ var griff_form := 0.75 ## wie weit sich die Finger schließen
 var stumm := false ## kein Leuchtpunkt
 var punkt: MeshInstance3D
 func _enter_tree() -> void: add_to_group("tat")
+var dauer := false ## wird lange festgehalten, bis die Szene weitergeht
 var selbst := false ## beim() lässt aktiv in Ruhe, die Szene schaltet selbst
 var wahl := false ## Nebensache, muss nicht getan werden
 

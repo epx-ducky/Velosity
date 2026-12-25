@@ -352,6 +352,40 @@ def wand():
 
 
 # ------------------------------------------------------------ Lagerfeuer hinter den Boxen, nachts
+SCHEIBE = ((0, .985, -.80), (0, 1.80, -.42)) # Frontscheibe des Transporters: Mitte unten, Mitte oben
+
+
+def transporter():
+    """Fahrerhaus nachts im Regen, drei Sitze. Was draußen vorbeizieht, macht die Szene in Godot"""
+    HIMMEL.update(farbe=[.10, .14, .24], staerke=.05, nebel=[.010, .013, .020], dichte=.020, sonne=[0, .6, -.8], kraft=.10)
+    stoff("plastik", (.050, .052, .056), "t_schmutz", .5, .75); stoff("plastik_hell", (.17, .17, .165), "t_schmutz", .7, .8); stoff("himmelstoff", (.36, .34, .31), "t_schmutz", .5, .95); stoff("sitzstoff", (.060, .070, .10), "t_schmutz", .25, .95); stoff("sitzstreifen", (.34, .09, .035), "t_schmutz", .25, .95); stoff("matte", (.02, .02, .021), "t_riffel", .4, .9); stoff("tacho", (.35, .85, .55), None, 1, .4, glueh=1.1); stoff("dachlampe", (1., .74, .42), None, 1, .4, glueh=3.5); stoff("papier", (.62, .60, .54), "t_schmutz", .5, .95)
+    (_, yu, zu), (_, yo, zo) = SCHEIBE; H = 1.16
+    kasten((2.4, .04, 2.0), (0, -.02, .05), "matte", fase=0); kasten((2.4, .60, .04), (0, .28, -.86), "plastik", fase=0)
+    # Armaturenbrett: oben flach bis zur Scheibe, vorn schräg, Ablage und Mittelkonsole
+    P = [(yu - .02, zu - .02), (yu - .015, -.62), (yu - .03, -.50), (yu - .09, -.445), (.74, -.40), (.62, -.43), (.50, -.52), (.30, -.66)]; flaeche([[(x, y + .018 * math.cos(min(1, abs(x + .72) / .34) * math.pi / 2) * (k in (1, 2, 3)), z) for k, (y, z) in enumerate(P)] for x in np.linspace(-1.16, 1.16, 40)], "plastik")
+    kasten((.34, .10, .14), (-.72, .965, -.505), "plastik", fase=.03, rx=-.25); kasten((.27, .075, .006), (-.72, .952, -.428), "schwarz", rx=-.25, fase=.002); [drehform([(.028, 0), (.030, .003), (.027, .004)], (-.72 + s * .065, .953, -.424), "tacho", achse="z", n=28, rx=-.25) for s in (-1, 1)]; [kasten((.0022, .020, .001), (-.72 + s * .065, .961, -.4215), "lampe_rot", rx=-.25, rz=.5 * s, fase=0) for s in (-1, 1)]; [kasten((.010, .006, .001), (-.745 + i * .025, .928, -.4185), ("lampe_rot", "griff_gelb", "lampe_gruen")[i], rx=-.25, fase=0) for i in range(3)]
+    kasten((.30, .20, .05), (0, .80, -.415), "schwarz", fase=.012, rx=-.10); kasten((.19, .052, .01), (0, .855, -.386), "plastik_hell", rx=-.10, fase=.002); kasten((.10, .022, .003), (0, .862, -.381), "tacho", rx=-.10, fase=0); [zyl(.017, .022, (x, .775, -.378), "plastik_hell", achse="z", n=20) for x in (-.09, 0, .09)]
+    for x in (-1.0, -.42, .42, 1.0): kasten((.15, .075, .012), (x, .845, -.418), "schwarz", rx=-.12, fase=.004); [kasten((.14, .006, .014), (x, .822 + i * .015, -.410), "plastik_hell", rx=.4, fase=0) for i in range(4)]
+    kasten((.46, .20, .01), (.72, .70, -.404), "plastik_hell", rx=.22, fase=.004); kasten((.10, .018, .012), (.72, .755, -.392), "schwarz", rx=.22, fase=.004); schild("KEIN KAFFEE\nAUF DEM SITZ", (.72, .665, -.397), .15, (.10, .10, .12), rx=.22, grund=(.86, .82, .66), font="BarlowCondensed-SemiBold")
+    # Säulen, Dach, Rahmen der Scheibe, Rückwand mit Koje
+    for s in (-1, 1):
+        rohr([(s * 1.13, yu - .06, zu + .02), (s * 1.10, 1.42, -.60), (s * 1.06, yo + .02, zo + .02)], .045, "plastik_hell", n=12); kasten((.05, 1.02, 1.95), (s * 1.19, .50, .06), "plastik", fase=0); kasten((.045, .10, 1.45), (s * 1.165, 1.01, .24), "plastik_hell", fase=.02); kasten((.05, .10, 1.45), (s * 1.12, 1.79, .24), "plastik_hell", fase=.03); kasten((.06, .85, .10), (s * 1.15, 1.42, .72), "plastik_hell", fase=.02); kasten((.05, .85, .45), (s * 1.18, 1.42, 1.0), "plastik_hell", fase=0)
+        kasten((.05, .055, .42), (s * 1.12, .80, .05), "plastik_hell", fase=.02); kasten((.02, .30, .60), (s * 1.155, .45, .05), "plastik_hell", fase=.01); rohr([(s * 1.14, .92, -.22), (s * 1.10, .93, -.20), (s * 1.10, .93, -.10), (s * 1.14, .92, -.08)], .009, "chrom", n=8)
+        kasten((.02, .30, .20), (s * 1.42, 1.42, -.62), "schwarz", fase=.01, ry=s * .3); kasten((.004, .26, .17), (s * 1.408, 1.42, -.606), "glas_nacht", fase=0, ry=s * .3); rohr([(s * 1.20, 1.56, -.62), (s * 1.32, 1.60, -.64), (s * 1.42, 1.56, -.63)], .012, "schwarz", n=8)
+        kasten((.38, .02, .15), (s * .60, yo - .015, zo + .13), "himmelstoff", rx=.12, fase=.008)
+    kasten((2.3, .05, .10), (0, yo + .02, zo + .02), "plastik_hell", fase=.02); flaeche([[(x, yo + .035 + .03 * math.cos(x * 1.3) , z) for x in np.linspace(-1.16, 1.16, 12)] for z in np.linspace(zo, 1.05, 10)], "himmelstoff"); kasten((2.4, 1.95, .04), (0, .96, 1.05), "himmelstoff", fase=0); kasten((.10, .055, .16), (0, yo + .035, .12), "plastik_hell", fase=.012); kasten((.08, .012, .12), (0, yo + .006, .12), "dachlampe", fase=.004)
+    kasten((.24, .065, .022), (.0, 1.70, -.40), "schwarz", fase=.01, rx=.2); kasten((.225, .052, .003), (.0, 1.699, -.387), "glas_nacht", fase=0, rx=.2); rohr([(0, yo, zo + .03), (0, 1.735, -.41)], .008, "schwarz", n=8)
+    # Sitze
+    for x in (-.72, 0, .72):
+        w = .23 if x else .20; kasten((2 * w, .14, .50), (x, .385, .20), "sitzstoff", fase=.045); kasten((2 * w - .16, .012, .44), (x, .455, .20), "sitzstreifen", fase=.004); kasten((2 * w, .66, .13), (x, .80, .52), "sitzstoff", rx=-.16, fase=.045); kasten((2 * w - .16, .56, .012), (x, .80, .452), "sitzstreifen", rx=-.16, fase=.004); kasten((.25, .17, .08), (x, 1.24, .60), "sitzstoff", rx=-.10, fase=.03); kasten((2 * w - .06, .30, .42), (x, .16, .22), "plastik", fase=.01)
+    # Kram: Karte, Becher, Tannenbaum am Spiegel, Zettel
+    flaeche([[(.16 + .30 * u, .985 + .006 * math.sin(u * 20) + .004 * math.cos(v * 9), -.74 + .15 * v) for u in np.linspace(0, 1, 14)] for v in np.linspace(0, 1, 4)], "papier", .001); drehform([(.030, 0), (.036, .085), (.033, .085), (.028, .004)], (-.27, .966, -.60), "papier"); rohr([(.02, 1.665, -.385), (.022, 1.60, -.383)], .0012, "papier", n=5); kasten((.055, .085, .002), (.022, 1.555, -.383), "gruen", fase=0)
+    schild("WISCHER: 200 €", (-.30, .905, -.44), .17, (.70, .10, .05), rx=-.35, grund=(.90, .86, .45), font="BarlowCondensed-SemiBold"); schild("ADLER MOTORSPORT", (0, 1.40, 1.028), .9, (.90, .90, .88), ry=math.pi, grund=(.10, .20, .42))
+    rohr([(-.72, .80, -.42), (-.72, .90, -.36)], .030, "schwarz", weich=False); rohr([(-.46, .28, -.30), (-.42, .55, -.20), (-.40, .72, -.18)], .010, "schwarz", n=8); drehform([(0, -.026), (.022, -.016), (.026, .004), (.016, .022), (0, .028)], (-.40, .74, -.18), "schwarz")
+    lampe((0, yo - .03, .02), 12., (1., .76, .48), radius=.06, haupt=True); lampe((-.72, 1.02, -.36), 1.1, (.45, 1., .65), radius=.08); lampe((0, .87, -.30), .6, (.5, 1., .7), radius=.05); lampe((0, 1.30, -1.25), 9., (.62, .74, 1.), radius=.6)
+    anker("spieler", (.72, H, .24)); anker("elias", (-.72, 0, .20)); anker("ruth", (0, 0, .20)); anker("griff_r", (.90, 1.29, -.38)); anker("griff_l", (-.98, 1.29, -.36)); anker("steuer", (-.72, .93, -.30)); anker("handy", (.05, 1.005, -.53))
+
+
 def stein(at, r, st, rs, eigen=None):
     bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r); q = rs.rand(3) * .5 + .75; ph = rs.rand(3) * 6
     for v in bm.verts: n = 1 + .16 * math.sin(v.co.x / r * 2.3 + ph[0]) + .13 * math.sin(v.co.y / r * 3.1 + ph[1]); v.co = Vector((v.co.x * q[0] * n, v.co.y * q[1] * n, v.co.z * q[2] * .8 * n))
@@ -367,7 +401,7 @@ def stamm(a, b, r, rs, eigen=None, rinde="rinde", n=18):
 
 
 def feuer():
-    rs = np.random.RandomState(31); f = "fern"; stoff("erde", (.40, .33, .26), "gravel_floor_02", 1.3, .95, nor=1.4); stoff("gras", (.45, .50, .40), "leafy_grass", 2.4, .95); stoff("rinde", (.30, .21, .14), "t_schmutz", .16, .95, nor=3.); stoff("schnitt", (.62, .45, .27), "t_holz", .5, .8); stoff("kohle", (.022, .020, .019), "t_schmutz", .12, .95, nor=3.); stoff("glut", (1., .22, .03), "t_schmutz", .10, .9, glueh=7.); stoff("stein", (.36, .35, .34), "concrete_floor_02", .6, .9); stoff("fenster", (1., .70, .36), None, 1, .4, glueh=3.); stoff("plane_weiss", (.66, .66, .64), "t_schmutz", 2.2, .5); stoff("latte_rot", (.50, .08, .05), "t_holz", .5, .75); stoff("latte_weiss", (.70, .69, .65), "t_holz", .5, .75); stoff("ferne", (1., .66, .34), None, 1, .5, glueh=9.)
+    rs = np.random.RandomState(31); f = "fern"; stoff("erde", (.40, .33, .26), "gravel_floor_02", 1.3, .95, nor=1.4); stoff("gras", (.45, .50, .40), "leafy_grass", 2.4, .95); stoff("rinde", (.30, .21, .14), "t_schmutz", .16, .95, nor=3.); stoff("schnitt", (.62, .45, .27), "t_holz", .5, .8); stoff("kohle", (.022, .020, .019), "t_schmutz", .12, .95, nor=3.); stoff("glut", (1., .22, .03), "t_schmutz", .10, .9, glueh=2.4); stoff("stein", (.36, .35, .34), "concrete_floor_02", .6, .9); stoff("fenster", (1., .62, .27), None, 1, .4, glueh=1.3); stoff("plane_weiss", (.66, .66, .64), "t_schmutz", 2.2, .5); stoff("latte_rot", (.50, .08, .05), "t_holz", .5, .75); stoff("latte_weiss", (.70, .69, .65), "t_holz", .5, .75); stoff("ferne", (1., .66, .34), None, 1, .5, glueh=9.)
     HIMMEL.update(farbe=[.16, .22, .42], staerke=.055, nebel=[.010, .014, .026], dichte=.012, sonne=[-.5, .75, -.45], kraft=.06)
     h = lambda x, z: (.012 * math.sin(3.1 * x + 1) * math.sin(2.7 * z) + .008 * math.sin(7 * x + 5 * z)) * min(1, max(0, (6 - max(abs(x), abs(z))) / 1.5)) - .05 * max(0, 1 - math.hypot(x, z) / .45)
     flaeche([[(x, h(x, z), z) for x in np.linspace(-6.5, 6.5, 66)] for z in np.linspace(6.5, -6.5, 66)], "erde")
@@ -382,7 +416,7 @@ def feuer():
     stamm((-.95, .20, 1.42), (.95, .21, 1.40), .21, rs); stamm((-1.45, .22, -.85), (-1.42, .22, .60), .22, rs); stamm((1.18, .0, -.55), (1.18, .34, -.55), .21, rs); stamm((-.66, 0, .92), (-.66, .40, .92), .15, rs)
     for i in range(9): stamm((1.75 + .02 * rs.randn(), .07 + .125 * (i // 4), .55 + .14 * (i % 4) + .07 * (i // 4)), (2.25 + .02 * rs.randn(), .07 + .125 * (i // 4), .50 + .14 * (i % 4) + .07 * (i // 4)), .058 + .008 * rs.rand(), rs, n=12)
     # Auflieger des Teams
-    kasten((9.4, 2.75, 2.5), (-.4, 2.25, -5.3), "plane_weiss", fase=.03); kasten((9.42, .30, 2.52), (-.4, 1.22, -5.3), "lack_rot", fase=.01); kasten((9.4, .10, .10), (-.4, .82, -4.12), "stahl_dunkel"); schild("ADLER MOTORSPORT", (-.4, 2.55, -4.035), 5.2, (.90, .17, .06), grund=(.80, .79, .76))
+    kasten((9.4, 2.75, 2.5), (-.4, 2.25, -5.3), "plane_weiss", fase=.03); kasten((9.42, .10, 2.52), (-.4, 1.26, -5.3), "lack_rot", fase=.01); kasten((9.4, .10, .10), (-.4, .82, -4.12), "stahl_dunkel"); schild("ADLER MOTORSPORT", (-.4, 2.55, -4.035), 5.2, (.90, .90, .88), grund=(.10, .20, .42)); kasten((9.43, .34, 2.53), (-.4, 1.02, -5.3), "lack_marin", fase=.01)
     for i in range(3): rad((2.3 + i * 1.12, .50, -4.42), ry=math.pi / 2, r=.50, b=.30); 
     for x in (-3.6, -3.2): kasten((.10, .82, .10), (x, .41, -4.35), "stahl_dunkel"); kasten((.24, .03, .24), (x, .015, -4.35), "stahl_dunkel")
     # Bürocontainer mit hellem Fenster und Lampe über der Tür
@@ -451,6 +485,9 @@ def dinge():
     rohr([(0, 0, -.14), (.004, .003, .2), (-.003, -.002, .55), (0, 0, .96)], .0095, "rinde", eigen=e, n=10); rohr([(0, 0, .90), (.045, 0, .905), (.085, 0, .93), (.092, 0, 1.0)], .008, "rinde", eigen=e, n=8)
     e = "teig"; bm_ = [(.0195 + .009 * math.sin(i * .95) ** 2, -.10 + .20 * i / 30) for i in range(31)]; drehform([(.001, -.112)] + bm_ + [(.001, .112)], (0, 0, 0), "teig", achse="z", n=20, eigen=e)
     e = "latte"; kasten((.62, .025, .17), (0, 0, 0), "latte_rot", eigen=e, fase=.003); kasten((.16, .026, .171), (-.22, 0, 0), "latte_weiss", eigen=e, fase=.003); [zyl(.004, .03, (.24, .004, s * .05), "stahl", eigen=e, n=8) for s in (-1, 1)]
+    e = "steuer"; K = [(.205 * math.cos(a), .205 * math.sin(a), 0) for a in np.linspace(0, 2 * math.pi, 41)]; rohr(K, .0145, "schwarz", eigen=e, n=12, weich=False); [rohr([(0, 0, -.03), (.12 * math.cos(a), .12 * math.sin(a), -.018), (.20 * math.cos(a), .20 * math.sin(a), 0)], .012, "schwarz", eigen=e, n=8) for a in (0, math.pi, -math.pi / 2)]; drehform([(0, .004), (.058, 0), (.066, -.02), (.050, -.05), (0, -.05)], (0, 0, 0), "schwarz", achse="z", eigen=e)
+    e = "knebel"; zyl(.012, .115, (0, 0, 0), "holz_hell", achse="z", eigen=e, n=16); rohr([(0, 0, -.004), (0, .016, -.010), (0, .018, -.03)], .0045, "band", eigen=e, n=6) # Griff am Ende der Schnur
+    e = "wischerblatt"; rohr([(0, 0, .012), (0, .20, .035), (0, .46, .022)], .008, "schwarz", eigen=e, n=8); kasten((.012, .56, .014), (0, .46, .008), "gummi", eigen=e, fase=.003); zyl(.020, .03, (0, 0, .01), "schwarz", achse="z", eigen=e, n=14) # Drehpunkt unten, +z vom Glas weg
     e = "handy"; kasten((.072, .009, .150), (0, 0, 0), "schwarz", eigen=e, fase=.003); kasten((.064, .001, .138), (0, .0048, 0), "schirm", eigen=e, fase=0)
 
 

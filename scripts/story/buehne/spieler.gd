@@ -210,8 +210,11 @@ func _automat(delta: float) -> void:
 			var wi: Taten.Wisch = (h.haelt as Taten.Ding).wischt(); if wi == null and h.haelt.has_meta("wischte"): fert = true; h.haelt.remove_meta("wischte")
 			elif wi: h.haelt.set_meta("wischte", 1)
 			for p: Taten.Platz in get_tree().get_nodes_in_group("platz"): if p.nimmt(h.haelt) and p.global_position.distance_to(h.haelt.global_position) < 0.10: fert = true
-		if fert or _at > 14.0: if _at > 14.0: _tote[h.haelt] = Time.get_ticks_msec(); print("AUTO kommt nicht voran: ", h.haelt.name, " ", h.haelt.wert)
-		if fert or _at > 14.0: h.lass()
+		var lang := _at > (90.0 if h.haelt.dauer else 14.0)
+		if lang: _tote[h.haelt] = Time.get_ticks_msec(); print("AUTO kommt nicht voran: ", h.haelt.name, " ", h.haelt.wert)
+		if h.haelt.dauer and h.haelt.wahl: # nur nebenbei gehalten: loslassen, wenn anderes ansteht
+			for t: Tat in get_tree().get_nodes_in_group("tat"): fert = fert or (t.aktiv and not t.getan and not t.wahl and not t is Taten.Platz)
+		if fert or lang: h.lass(); _atz = null
 	else:
 		if not is_instance_valid(_atz) or not _atz.aktiv or _atz.getan: _atz = null
 		if _atz == null and not starr:

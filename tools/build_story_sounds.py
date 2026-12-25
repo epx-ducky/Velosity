@@ -47,4 +47,11 @@ raus("feuer", schleife(x, 1.), .6, .0005)
 x = klang(.5, [(190, 1, 18), (410, .7, 26), (830, .35, 40)]); x[:1200] += band(1200, 100, 3500) * np.exp(-t(1200 / R) * 130) * 1.2; y = np.zeros(round(R * 1.6)); setz(y, x, 0); setz(y, x * .5, .16)
 for _ in range(70): setz(y, band(260, 1200, 9000) * np.exp(-t(260 / R) * 900) * rs.rand() ** 2, .15 + rs.rand() ** 1.6 * 1.3)
 raus("scheit", y, .7, .1)
+# Transporter: Diesel im Leerlauf der Autobahn, Regen aufs Blechdach, der Wischer von Hand, das Telefon auf dem Armaturenbrett
+n = round(R * 8); z = np.arange(n) / R; x = sum(a * np.sin(2 * np.pi * f * z + f) for f, a in [(41, 1), (82, .8), (123, .35), (164, .4), (246, .18)]) * .16 * (1 + .25 * np.sin(2 * np.pi * 20.5 * z)) + band(n, 60, 380) * .30 + band(n, 500, 2600) * .035 * (1 + .4 * np.sin(2 * np.pi * z / 8 * 3)); raus("diesel", schleife(x, 1.), .6, .0005)
+n = round(R * 9); x = band(n, 900, 7000) * .05
+for at in rs.rand(2600) * 8.9: d = 500; i = int(at * R); a = rs.rand() ** 3; f = 500 + 1500 * rs.rand(); x[i:i + d] += ((np.sin(2 * np.pi * f * t(d / R)[:d]) * .5 + band(d, 700, 6000)) * np.exp(-t(d / R)[:d] * 420) * a * .5)[:max(0, min(d, n - i))] if i < n - d else 0
+raus("dachregen", schleife(raum(x, .12, .15)[:n], 1.), .55, .0005)
+n = round(R * .55); h = np.sin(np.pi * np.linspace(0, 1, n)) ** .6; x = band(n, 300, 2200) * .30 * h + .10 * np.sin(2 * np.pi * (310 * t(.55)[:n] + 90 * t(.55)[:n] ** 2)) * h * (band(n, 5, 40) > .2); x[-900:] += band(900, 80, 700) * np.exp(-t(900 / R)[:900] * 150) * 1.2; raus("wischer", x, .55, .01)
+x = np.zeros(round(R * 1.0)); y = t(.32); b = (np.sin(2 * np.pi * 168 * y) + .5 * np.sin(2 * np.pi * 336 * y) + .35 * np.sign(np.sin(2 * np.pi * 168 * y)) * band(len(y), 800, 4000)) * np.minimum(1, np.minimum(y, .32 - y) * 60); setz(x, b, .02); setz(x, b, .46); raus("brummen", x, .5, .01)
 print("FERTIG")
