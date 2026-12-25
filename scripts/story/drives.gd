@@ -255,7 +255,7 @@ func talk_time() -> float: return Time.get_ticks_msec() / 1000.0
 # ------------------------------------------------------------ Kapitel 6: Windschatten
 func k6_finale() -> void:
 	var length := track.length; strength = 0.86; main._strength(); elias.drive_as(elias.who, 0.95, 5)
-	var knocks := func() -> void: await say("w1"); await say("w2"); await say("w3"); talk.knock(); await talk.knock_back(8.0)
+	var knocks := func() -> void: await say("w1"); await say("w2"); await say("w12" if StorySave.get_("geheimnis", true) else "w13"); await say("w3"); talk.knock(); await talk.knock_back(8.0)
 	main.mode = "rennen"; _race.call(2, knocks, func(_p: int, way: float) -> void: # die beiden ziehen dem Feld davon, Elias bleibt immer in deiner Nähe
 		var gap := ahead(elias); elias.cap = INF if gap < 10.0 else maxf(car.vel.length() + (30.0 - gap) * 0.4, 25.0); _keep_close(gap)
 		for r: Rival in main.rivals: if r != elias and way > 0.15: r.cap = 62.0
