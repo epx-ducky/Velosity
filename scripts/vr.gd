@@ -8,6 +8,7 @@ const BOARD := Vector2i(1200, 330) ## Rennanzeige über dem Halo
 const SEAT_PANEL := [Vector3(0, 0.03, -1.70), 1.95] ## Mitte vom Auge aus und Breite in Metern, im Cockpit
 const ROOM_PANEL := [Vector3(-0.52, 0.12, -2.05), 2.0] ## links vor dem Betrachter, rechts daneben steht das Auto
 const LAYER := 100 ## Zeichenreihenfolge über Cockpit und Strecke
+var sound := QuestSound.new() ## belebt den Ton nach dem Absetzen der Brille
 const HELP := [["Rechter Trigger", "Gas"], ["Linker Trigger", "Bremse"], ["Stick links oder rechts", "Lenken, andere Arten unter Pause"], ["Rechter Griff (Mittelfinger)", "Hochschalten, am Ende von Gelb"], ["Linker Griff (Mittelfinger)", "Runterschalten, im Stand rückwärts"], ["B", "Halten: zurück auf die Strecke"], ["X", "Reifen für den Stopp wählen"], ["Y", "Pause"]]
 const DRS := {"a": ["ax_button", 1, "A kurz"], "b": ["by_button", 1, "B kurz"], "x": ["ax_button", 0, "X"], "rechts": ["primary_click", 1, "Rechter Stick"], "links": ["primary_click", 0, "Linker Stick"]} ## wählbarer Knopf für den Heckflügel
 const BUZZ := {"aus": 0.0, "normal": 1.0, "stark": 1.6} ## Einstellung Vibration
@@ -63,7 +64,7 @@ static func help() -> Array:
 
 
 func start(m: Node3D, x: OpenXRInterface) -> void:
-	main = m; xr = x; process_mode = PROCESS_MODE_ALWAYS; process_priority = 1; add_child(origin); origin.process_mode = PROCESS_MODE_ALWAYS
+	main = m; xr = x; add_child(sound); process_mode = PROCESS_MODE_ALWAYS; process_priority = 1; add_child(origin); origin.process_mode = PROCESS_MODE_ALWAYS
 	head = Camera3D.new() if fake else XRCamera3D.new(); head.near = 0.05; head.far = 9000.0; origin.add_child(head); head.current = true
 	for h: String in ["left_hand", "right_hand"]:
 		var c := XRController3D.new(); c.tracker = h; origin.add_child(c); hands.append(c); c.button_pressed.connect(press.bind(hands.size() - 1))
@@ -75,6 +76,7 @@ func start(m: Node3D, x: OpenXRInterface) -> void:
 	if xr:
 		xr.session_begun.connect(_begun); xr.pose_recentered.connect(recenter)
 		xr.session_focussed.connect(func() -> void: if not centred: centred = true; recenter())
+		xr.session_focussed.connect(sound.back)
 		xr.session_visible.connect(func() -> void: if centred and not main.menu.visible: main.menu.pause()) # Brille abgesetzt oder Meta-Menü offen
 
 

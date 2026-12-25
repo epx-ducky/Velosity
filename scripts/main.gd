@@ -227,12 +227,16 @@ func _hurt(what: String, _at: Vector3, _dv: float) -> void:
 	if t: _tell(t, false, 3.0)
 	if what == "tod": # im selben Bild schwarz und still, ohne Feuer und Meldung
 		car.note_t = 0.0; _night.visible = not vr; if vr: goggles.blackout(4.0)
-		for b in ["Motor", "Effekte"]: AudioServer.set_bus_mute(AudioServer.get_bus_index(b), true)
+		_hush(true)
 
 
 ## Nach einem Feuerball oder dem Schwarz zurück ins Spiel
-func _wake() -> void:
-	_night.visible = false; for b in ["Motor", "Effekte"]: AudioServer.set_bus_mute(AudioServer.get_bus_index(b), false)
+func _wake() -> void: _night.visible = false; _hush(false)
+
+
+func _hush(on: bool) -> void:
+	for b in ["Motor", "Effekte"]:
+		var i := AudioServer.get_bus_index(b); if AudioServer.is_bus_mute(i) != on: AudioServer.set_bus_mute(i, on); print("TON %s %s" % [b, "stumm" if on else "an"])
 
 
 ## Ausgefallene Gegner nach einer Weile bergen, beim eigenen Auto nach dem Ausrollen die Ausfallseite zeigen
@@ -287,7 +291,7 @@ func _process(delta: float) -> void:
 	if form.phase in ["", "los"]: pit.advance(delta)
 	if form.phase == "ampel" and before == "runde": form.panel.visible = true; _tell("Startaufstellung", true, 2.0)
 	elif car.pilot.is_valid() and not parked: _tell("Startaufstellung: dein Auto parkt selbst ein", true, 4.0)
-	car.beat = weather.clock
+	car.beat = weather.clock; if not car.dead: _hush(false) # still ist es nur, solange du tot bist
 	for r in rivals:
 		r.beat = weather.clock
 		if car.vel.length() > 1.0 and form.phase == "": r.go = true
