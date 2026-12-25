@@ -477,7 +477,21 @@
    "nor": 1.0,
    "klar": 0.0
   },
-  "lack_weiss": {
+  "lack_marin": {
+   "farbe": [
+    0.006,
+    0.034,
+    0.14
+   ],
+   "tex": "t_schmutz",
+   "kachel": 1.2,
+   "rau": 0.3,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "lack_hell": {
    "farbe": [
     0.7,
     0.7,
