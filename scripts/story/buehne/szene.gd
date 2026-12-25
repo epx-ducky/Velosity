@@ -33,7 +33,23 @@ func schau() -> Vector3:
 
 # ------------------------------------------------------------ Leute und Worte
 func mensch(who: String, at: Vector3, yaw := 0.0, haltung := "stand") -> Mensch:
-	var m := Mensch.new(who); add_child(m); m.global_position = at; m.rotation.y = yaw; m.snap(haltung); m.look_to = sp.kopf; leute[who] = m; return m
+	var m := Mensch.new(who); add_child(m); m.global_position = at; m.rotation.y = yaw; m.snap(haltung); m.look_to = sp.kopf; _fleck(m); leute[who] = m; return m
+
+
+## Weicher Schatten unter den Füßen, wo keine Lampe einen wirft
+func _fleck(m: Node3D) -> void:
+	var g := Gradient.new(); g.colors = PackedColorArray([Color(0, 0, 0, 0.62), Color(0, 0, 0, 0.0)]); var t := GradientTexture2D.new(); t.gradient = g; t.fill = GradientTexture2D.FILL_RADIAL; t.fill_from = Vector2(0.5, 0.5); t.fill_to = Vector2(1.0, 0.5); t.width = 64; t.height = 64
+	var o := MeshInstance3D.new(); o.name = "Fleck"; var q := PlaneMesh.new(); q.size = Vector2(0.75, 0.62); o.mesh = q; var s := StandardMaterial3D.new(); s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.albedo_texture = t; o.material_override = s; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.add_child(o); o.position.y = 0.006
+
+
+## Dünner Schlauch oder Kabel durch Punkte
+func schlauch(kurve: Curve3D, r: float, stoff: Material) -> MeshInstance3D:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var n := 28; var k := 8; var l := kurve.get_baked_length()
+	for i in n + 1:
+		var f := kurve.sample_baked_with_rotation(l * i / n)
+		for j in k: var a := TAU * j / k; var d := f.basis * Vector3(cos(a), sin(a), 0); st.set_normal(d); st.add_vertex(f.origin + d * r)
+	for i in n: for j in k: var a := i * k + j; var b := i * k + (j + 1) % k; for x: int in [a, b, a + k, b, b + k, a + k]: st.add_index(x)
+	var m := MeshInstance3D.new(); m.mesh = st.commit(); m.material_override = stoff; add_child(m); return m
 
 
 func sag(id: String, wer: Node3D = null) -> void: await talk.say(id, wer)
@@ -42,7 +58,7 @@ func sag(id: String, wer: Node3D = null) -> void: await talk.say(id, wer)
 ## Gespräch beim Tun. saetze: [["id", figur], ...], verteilt sich über den Fortschritt aller taten und stockt, wenn der Spieler nichts tut.
 ## Ein Eintrag darf auch ein Callable sein (Geste, Mimik). stups: Sätze, die kommen, wenn lange nichts geschieht. Endet, wenn alles getan und gesagt ist.
 func beim(taten: Array, saetze: Array = [], stups: Array = [], ziel := "") -> void:
-	for t: Tat in taten: t.aktiv = true
+	for t: Tat in taten: if not t.selbst: t.aktiv = true
 	if ziel: ui.goal(ziel)
 	var i := 0; var still := 0.0; var rest := stups.duplicate(); var seit := 0.0
 	while is_inside_tree():
@@ -58,14 +74,15 @@ func beim(taten: Array, saetze: Array = [], stups: Array = [], ziel := "") -> vo
 		elif fertig and i >= saetze.size() and talk.quiet(): break
 		elif still > (3.0 if talk.fast else 13.0) and not rest.is_empty() and talk.quiet(): var s: Array = rest.pop_front(); talk.say(s[0], s[1] if s.size() > 1 else null); still = 0.0
 		await get_tree().process_frame
-	for t: Tat in taten: t.aktiv = false
+	for t: Tat in taten: if not t.selbst: t.aktiv = false
 
 
 ## Warten, bis Zeit um ist oder die Bedingung stimmt
 func bis(wenn: Callable, sec := 9999.0) -> bool:
 	var t := 0.0
-	while is_inside_tree() and t < sec: if wenn.call(): return true
-	else: await get_tree().process_frame; t += get_process_delta_time() * (4.0 if talk.fast else 1.0)
+	while is_inside_tree() and t < sec:
+		if wenn.call(): return true
+		await get_tree().process_frame; t += get_process_delta_time() * (4.0 if talk.fast else 1.0)
 	return false
 
 
@@ -86,6 +103,11 @@ func fass_hinweis(t: Tat, traegt: Tat) -> void:
 
 func wisch_mit(d: Taten.Ding, w: Taten.Wisch) -> void: _wisch = [d, w]
 func _process(delta: float) -> void:
+	for h in sp.haende: # Brille: Lappen in der Hand
+		if h.maus or not h.haelt is Taten.Ding: continue
+		var f := (h.haelt as Taten.Ding).wischt(); if f == null: continue
+		var q := f.global_transform.orthonormalized().affine_inverse() * h.haelt.global_position; if absf(q.z) < 0.07 and absf(q.x) < f.flaeche.x * 0.7 and absf(q.y) < f.flaeche.y * 0.7: f.wische(Vector2(q.x, q.y), h, delta)
+		else: f._letzt = Vector2(9, 9)
 	if _wisch.is_empty(): return
 	var d: Taten.Ding = _wisch[0]; var w: Taten.Wisch = _wisch[1]
 	if d.hand == null or not sp._taste or not w.aktiv: _wisch = []; w._letzt = Vector2(9, 9); return
@@ -108,5 +130,6 @@ func stell_auf(t: Tat, name_: String, wo: Transform3D, hinweis := "") -> Tat: t.
 
 
 ## Lage aus Punkt, Achse (y) und Richtung (-z)
-static func lage(p: Vector3, y := Vector3.UP, vorn := Vector3.FORWARD) -> Transform3D: y = y.normalized(); if absf(y.dot(vorn.normalized())) > 0.98: vorn = Vector3(vorn.y, vorn.z, vorn.x)
+static func lage(p: Vector3, y := Vector3.UP, vorn := Vector3.FORWARD) -> Transform3D:
+	y = y.normalized(); if absf(y.dot(vorn.normalized())) > 0.98: vorn = Vector3(vorn.y, vorn.z, vorn.x)
 	var z := -(vorn - y * vorn.dot(y)).normalized(); return Transform3D(Basis(y.cross(z), y, z), p)

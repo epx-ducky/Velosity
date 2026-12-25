@@ -8,6 +8,8 @@ class Dreh extends Tat:
 	var arm := 0.18 ## Abstand der Hand von der Achse
 	var ratsche := false ## zählt nur in eine Richtung, zurück geht leer
 	var teil: Node3D ## dreht sich sichtbar mit
+	var werkzeug: Node3D ## folgt der Hand auch auf dem Leerweg, Stiel zeigt nach +x
+	var quer := false ## Faust um den Stiel statt Finger zur Achse
 	var hub := 0.0 ## so weit wandert das Teil auf der Achse heraus, bis es fertig ist (Schraube)
 	var winkel := 0.0 ## insgesamt, Grad
 	var griffwinkel := 0.0 ## Lage des Griffs um die Achse, Grad
@@ -21,7 +23,12 @@ class Dreh extends Tat:
 
 	func _ready() -> void: if teil: _null = teil.transform; _da = true
 	func griff(_h: Hand) -> Transform3D:
-		var a := deg_to_rad(griffwinkel); var o := Vector3(cos(a), 0, -sin(a)) * arm; return global_transform.orthonormalized() * Transform3D(Basis.looking_at(-o.normalized() if arm > 0.02 else Vector3.FORWARD, Vector3.UP), o)
+		var a := deg_to_rad(griffwinkel); var o := Vector3(cos(a), 0, -sin(a)) * arm
+		if quer: var x := o.normalized() * (-1.0 if _h and _h.seite == 0 else 1.0); return global_transform.orthonormalized() * Transform3D(Basis(x, Vector3.UP, x.cross(Vector3.UP)), o)
+		return global_transform.orthonormalized() * Transform3D(Basis.looking_at(-o.normalized() if arm > 0.02 else Vector3.FORWARD, Vector3.UP), o)
+	## Von vorn, ohne loszulassen: neues Ziel, Griff bleibt, wo er ist
+	func fang_an(ziel: float, bei: float) -> void: neu(); grad = ziel; griffwinkel = bei; winkel = 0.0; if teil: _null = teil.transform; _da = true
+	func _process(_d: float) -> void: if werkzeug: werkzeug.basis = Basis(Vector3.UP, deg_to_rad(griffwinkel))
 	func _winkel(p: Vector3) -> float: var l := global_transform.orthonormalized().affine_inverse() * p; return rad_to_deg(atan2(-l.z, l.x))
 	func nimm(h: Hand) -> void: _letzt = _winkel(h.ort()); if h.maus: _letzt = griffwinkel
 	func halte(h: Hand, _delta: float) -> void:
@@ -107,7 +114,9 @@ class Ding extends Tat:
 		if h: for g in griffe: var w := global_transform.orthonormalized() * g; if w.origin.distance_to(h.ort()) < best.origin.distance_to(h.ort()): best = w
 		return best
 	func sitz(h: Hand) -> Transform3D: return h.zeiger
-	func nimm(h: Hand) -> void: _greif = 0.0; _von = global_transform; fallend = 0.0; if platz: platz.ding = null; platz = null
+	func nimm(h: Hand) -> void:
+		if griffe.size() > 1: in_hand = (global_transform.orthonormalized().affine_inverse() * griff(h)).affine_inverse()
+		_greif = 0.0; _von = global_transform; fallend = 0.0; if platz: platz.ding = null; platz = null
 	func halte(h: Hand, delta: float) -> void: _greif = minf(1.0, _greif + delta * 5.0); global_transform = _von.interpolate_with(h.zeiger * in_hand, smoothstep(0.0, 1.0, _greif)); if h.tempo.length() > 0.3: Szene.fleiss = maxf(Szene.fleiss, 0.5)
 	func lass(_h: Hand) -> void:
 		var best: Platz = null; var nah := 9.0
@@ -121,8 +130,13 @@ class Ding extends Tat:
 		weiter(1.0); gelegt.emit(p); p.weiter(1.0); p.belegt.emit(self)
 	func _process(delta: float) -> void:
 		if hand == null and fallend > 0.0: fallend += delta * 9.8; global_position.y -= fallend * delta; if global_position.y <= boden: global_position.y = boden; fallend = 0.0; heim = global_transform; Tat.ton(self, "ablegen", -6.0)
+	## Fläche, die gerade mit diesem Ding zu wischen ist
+	func wischt() -> Wisch:
+		for w: Tat in get_tree().get_nodes_in_group("tat"): if w is Wisch and w.aktiv and not w.getan and (w as Wisch).mit == name: return w
+		return null
 	## Test: trägt das Ding zum ersten freien Platz
 	func probe(t: float) -> Vector3:
+		var w := wischt(); if w: return w.probe(maxf(0.0, t - 0.6)) - (global_position - hand.zeiger.origin if hand else Vector3.ZERO)
 		for p: Platz in get_tree().get_nodes_in_group("platz"): if p.nimmt(self): return _von.origin.lerp(p.global_position - (global_position - hand.zeiger.origin if hand else Vector3.ZERO), clampf(t * 0.9, 0.0, 1.0))
 		return _von.origin
 

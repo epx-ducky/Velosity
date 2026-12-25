@@ -78,4 +78,5 @@ func zeig(delta: float) -> void:
 func _arm() -> void:
 	var k := "R" if seite else "L"; var kopf := spieler.kopf.global_transform; var fl := Basis(Vector3.UP, kopf.basis.get_euler().y); var ell := kopf.origin + fl * Vector3(0.27 if seite else -0.27, -0.52, 0.02); var inv := global_transform.affine_inverse(); var w: Vector3 = (_rest["wrist." + k] as Transform3D).origin; var e: Vector3 = (_rest["lowerarm01." + k] as Transform3D).origin
 	var alt := (e - w).normalized(); var to := (inv * ell - w).normalized(); var ax := alt.cross(to); var q := Basis.IDENTITY; if ax.length() > 0.001: q = Basis(ax.normalized(), minf(acos(clampf(alt.dot(to), -1.0, 1.0)), 1.35))
-	var r: Transform3D = _rest["lowerarm01." + k]; _sk.set_bone_global_pose(_bones["lowerarm01." + k], Transform3D(q * r.basis, w + q * (r.origin - w))); _sk.set_bone_global_pose(_bones["wrist." + k], _rest["wrist." + k])
+	for n: String in ["clavicle.", "upperarm01.", "lowerarm01."]: var r: Transform3D = _rest[n + k]; _sk.set_bone_global_pose(_bones[n + k], Transform3D(q * r.basis, w + q * (r.origin - w)))
+	_sk.set_bone_global_pose(_bones["wrist." + k], _rest["wrist." + k])

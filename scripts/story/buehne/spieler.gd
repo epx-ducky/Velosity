@@ -91,7 +91,7 @@ func druck(i: int, was: String) -> float:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if vr or auto or szene.ctx.ui.open: return
-	if e is InputEventMouseMotion: _maus += e.relative * float(Prefs.get_("maus") if Prefs.has_method("get_") and Prefs.get_("maus") != null else 1.0)
+	if e is InputEventMouseMotion: _maus += e.relative
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT: _taste = e.pressed; if e.pressed: _klick = true; if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -139,6 +139,7 @@ func _such() -> Tat:
 		if not t.aktiv or t.hand or not t.is_visible_in_tree(): continue
 		if t is Taten.Platz and (trag == null or not (t as Taten.Platz).nimmt(trag)): continue
 		if t is Taten.Ding and trag: continue
+		if t is Taten.Wisch and (t as Taten.Wisch).mit != "" and (trag == null or trag.name != (t as Taten.Wisch).mit): continue
 		var p := t.griff(null).origin; if t is Taten.Wisch: var hit: Variant = Plane(t.global_basis.z.normalized(), t.global_position).intersects_ray(o, v); if hit != null: haende[1].zeiger.origin = haende[1].zeiger.origin; p = _in_flaeche(t, hit)
 		var d := p - o; if d.length() > t.fern: continue
 		var a := v.angle_to(d) + d.length() * 0.015; if a < wert: wert = a; best = t
@@ -163,7 +164,7 @@ func _brille(delta: float) -> void:
 func _fass(h: Hand) -> void:
 	var best: Tat = null; var wert := 9.0
 	for t: Tat in get_tree().get_nodes_in_group("tat"):
-		if not t.aktiv or t.hand or t is Taten.Platz or t is Taten.Knopf or t is Taten.Klopf or not t.is_visible_in_tree(): continue
+		if not t.aktiv or t.hand or t is Taten.Platz or t is Taten.Knopf or t is Taten.Klopf or t is Taten.Wisch and (t as Taten.Wisch).mit != "" or not t.is_visible_in_tree(): continue
 		var d := minf(t.griff(h).origin.distance_to(h.ort()), t.griff(h).origin.distance_to(h.spitze()) + 0.03); if d < t.weite and d < wert: best = t; wert = d
 	if best: h.nimm(best)
 
@@ -187,7 +188,7 @@ func _gehen(v: Vector2, b: Basis, delta: float) -> void:
 func _leuchte(_delta: float) -> void:
 	var t0 := Time.get_ticks_msec() * 0.001; var trag := haende[0].haelt is Taten.Ding or haende[1].haelt is Taten.Ding
 	for t: Tat in get_tree().get_nodes_in_group("tat"):
-		var an := t.aktiv and t.hand == null and not t.stumm and not t.getan and not starr and t.is_visible_in_tree() and szene.ctx.ui.darkness < 0.5 and (not t is Taten.Platz or trag and (t as Taten.Platz).nimmt((haende[1].haelt if haende[1].haelt is Taten.Ding else haende[0].haelt) as Taten.Ding))
+		var an: bool = t.aktiv and t.hand == null and not t.stumm and not t.getan and not starr and t.is_visible_in_tree() and szene.ctx.ui.darkness < 0.5 and (not t is Taten.Platz or trag and (t as Taten.Platz).nimmt((haende[1].haelt if haende[1].haelt is Taten.Ding else haende[0].haelt) as Taten.Ding))
 		if not _punkte.has(t):
 			if not an: continue
 			var m := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE * 0.05; m.mesh = q; m.material_override = _punkt_mat; m.top_level = true; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); _punkte[t] = m
@@ -205,6 +206,8 @@ func _automat(delta: float) -> void:
 		_at += delta; var ziel := h.haelt.probe(_at); h.zeiger.origin = h.zeiger.origin.move_toward(ziel, delta * 4.0); if h.haelt is Taten.Ding: h.zeiger.basis = h.zeiger.basis.orthonormalized().slerp(Basis(kopf.global_basis.orthonormalized()), 0.2)
 		var fert := h.haelt.getan and not h.haelt is Taten.Ding
 		if h.haelt is Taten.Ding:
+			var wi: Taten.Wisch = (h.haelt as Taten.Ding).wischt(); if wi == null and h.haelt.has_meta("wischte"): fert = true; h.haelt.remove_meta("wischte")
+			elif wi: h.haelt.set_meta("wischte", 1)
 			for p: Taten.Platz in get_tree().get_nodes_in_group("platz"): if p.nimmt(h.haelt) and p.global_position.distance_to(h.haelt.global_position) < 0.10: fert = true
 		if fert or _at > 14.0: if _at > 14.0: _tote[h.haelt] = Time.get_ticks_msec(); print("AUTO kommt nicht voran: ", h.haelt.name, " ", h.haelt.wert)
 		if fert or _at > 14.0: h.lass()
@@ -214,7 +217,8 @@ func _automat(delta: float) -> void:
 			for wahl: bool in [false, true]:
 				for t: Tat in get_tree().get_nodes_in_group("tat"):
 					if _atz or not t.aktiv or t.getan or t.wahl != wahl or t is Taten.Platz or not t.is_visible_in_tree() or Time.get_ticks_msec() - int(_tote.get(t, -99999)) < 6000: continue
-					if t is Taten.Ding and not get_tree().get_nodes_in_group("platz").any(func(p: Taten.Platz) -> bool: return p.nimmt(t)): continue
+					if t is Taten.Wisch and (t as Taten.Wisch).mit: continue
+					if t is Taten.Ding and (t as Taten.Ding).wischt() == null and not get_tree().get_nodes_in_group("platz").any(func(p: Taten.Platz) -> bool: return p.nimmt(t)): continue
 					if wahl and _wartet < 4.0: continue
 					_atz = t; _at = 0.0
 		if _atz:
