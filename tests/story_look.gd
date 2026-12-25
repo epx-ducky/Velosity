@@ -6,6 +6,7 @@ var main: Node3D
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/story")); var t := "6"; var n: String = StoryBook.now.id
 	if main is Story: main.autopilot = true
+	elif main.get("drama"): main.car.autopilot = true
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--nach="): t = a.get_slice("=", 1)
 		elif a.begins_with("--name="): n = a.get_slice("=", 1)
