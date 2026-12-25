@@ -24,16 +24,15 @@ func baue() -> void:
 	ort = Ort.new("box", ctx.quest); add_child(ort); ort.licht(0.42, 0.62); ort.umgebung.background_color = Color(0.006, 0.008, 0.016); sp.stell(Vector3(0, 0, -0.36), PI, 1.66); sp.grenze = 1.9; sp.gesichtslicht.light_energy = 0.16; sp.nahlicht.visible = false; for h: Hand in Hand.alle: h.handschuh(true)
 	mila = mensch("mila", Vector3(0.42, 0, 2.62), PI, "stand"); ruth = mensch("ruth", Vector3(-1.05, 0, 2.30), PI + 0.25, "stand"); mech = mensch("mechaniker", Vector3(-3.0, 0, 2.55), PI - 0.2, "stand"); reuss = mensch("reuss", Vector3(3.55, 0, 2.86), 0.25, "boden")
 	for m: Mensch in [mila, ruth, mech]: m.look_to = null; m.look_at_point = Vector3(m.position.x * 0.5, 1.15, 3.6); m.mood = {"trauer": 0.5}
-	reuss.look_to = null; reuss.look_at_point = Vector3(3.25, 0.05, 1.9); reuss.mood = {"trauer": 0.45}; reuss.tremble = 0.5; _verbrannt(reuss)
+	reuss.look_to = null; reuss.look_at_point = Vector3(4.12, 0.05, 2.58); reuss.mood = {"trauer": 0.45}; reuss.tremble = 0.5; _verbrannt()
 	_baue_helm(); _baue_wasser(); _baue_funk(); _atem.stream = StoryTalk.sound("atem"); _atem.bus = "Effekte"; _atem.volume_db = -14.0; add_child(_atem)
 
 
-## Rußige Handschuhe: dunkle Hülle um die Hände
-func _verbrannt(m: Mensch) -> void:
-	var s := StandardMaterial3D.new(); s.albedo_color = RUSS; s.roughness = 1.0
-	for i in 2:
-		var p := m.palm(i).get_node("ort") as Node3D
-		for z: Array in [[Vector3(0, 0.020, 0.010), Vector3(0.054, 0.034, 0.066)], [Vector3(0, 0.0, -0.050), Vector3(0.050, 0.034, 0.046)], [Vector3(0, 0.018, 0.080), Vector3(0.040, 0.036, 0.046)]]: var n := MeshInstance3D.new(); var k := SphereMesh.new(); k.radius = 1.0; k.height = 2.0; k.radial_segments = 14; k.rings = 7; n.mesh = k; n.material_override = s; n.scale = z[1]; n.position = z[0]; p.add_child(n)
+## Seine Handschuhe liegen verbrannt neben ihm auf dem hellen Boden
+func _verbrannt() -> void:
+	var n := Ort.teil("handschuhe"); add_child(n); n.position = Vector3(4.12, 0.004, 2.58); n.rotation.y = 2.5; var s := StandardMaterial3D.new(); s.albedo_color = RUSS; s.roughness = 1.0
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []): m.material_override = s
+	var fleck := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.62, 0.50); fleck.mesh = q; fleck.rotation.x = -PI * 0.5; fleck.position = Vector3(4.12, 0.003, 2.58); var g := GradientTexture2D.new(); g.fill = GradientTexture2D.FILL_RADIAL; g.fill_from = Vector2(0.5, 0.5); g.fill_to = Vector2(1.0, 0.5); var v := Gradient.new(); v.set_color(0, Color(0.01, 0.009, 0.008, 0.75)); v.set_color(1, Color(0.01, 0.009, 0.008, 0.0)); g.gradient = v; var f := StandardMaterial3D.new(); f.albedo_texture = g; f.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; f.roughness = 1.0; fleck.material_override = f; add_child(fleck)
 
 
 ## Der Helm sitzt auf dem Kopf des Spielers, das Visier macht alles dunkel. Wer ihn nimmt, hört plötzlich den Raum
@@ -88,7 +87,7 @@ func _reuss() -> void:
 	await dunkel(0.7); ruth.rotation.y = PI + 0.25; ruth.look_at_point = Vector3(-0.5, 1.15, 3.6); sp.stell(Vector3(2.92, 0, 1.92), PI + 0.45, 1.30); sp.grenze = 1.9; _schau = reuss.eyes(); await warte(0.4); await hell(1.2); await warte(2.4)
 	flasche.gegriffen.connect(func() -> void: reuss.look_to = sp.kopf, CONNECT_ONE_SHOT); seine.aktiv = true; await beim([flasche], [], [], "Bring ihm Wasser"); seine.aktiv = false; flasche.aktiv = false; _schau = reuss.eyes(); reuss.look_to = sp.kopf; await warte(2.6)
 	reuss.look_to = null; var g := reuss.eyes(); var hin := sp.kopf.global_position - g; for i in 5: reuss.look_at_point = g + hin.rotated(Vector3.UP, (0.42 if i % 2 else -0.42) * (1.0 - i * 0.12)); await warte(0.55)
-	reuss.look_at_point = Vector3(3.25, 0.05, 1.9); await warte(1.8); await sag("bx_2", mila); await warte(2.0)
+	reuss.look_at_point = Vector3(4.12, 0.05, 2.58); await warte(1.8); await sag("bx_2", mila); await warte(2.0)
 
 
 ## Sein Kanal rauscht noch

@@ -1,0 +1,14 @@
+{
+	"_": "Ende 1, ein paar Tage später. Das Fahrerzimmer aus Kapitel 5. Der Spieler klopft an die Wand, niemand klopft zurück. Nora bringt das Band von Elias' Lenkrad, auf dem der Spatz des Spielers ist. Ruth legt den neuen Vertrag hin. Punkt sechs: Kündigen muss man ihr ins Gesicht. Der Spieler legt die Handschuhe darauf und sieht sie an.",
+	"saetze": {
+		"he_1": ["Nora", "Mila hat gesagt, ich darf nicht rein."],
+		"he_2": ["Nora", "Das war an seinem Rad. Es ist deiner."],
+		"he_3": ["Nora", "Er hat gesagt, du bist der Bessere von euch. Ich durfte es dir nie verraten."],
+		"he_4": ["Nora", "Er hat gesagt, sonst wirst du eingebildet."],
+		"he_5": ["Ruth", "Ich leg das nur hin. Das ist mein Beruf."],
+		"he_6": ["Ruth", "Ein Auto. Es gibt jetzt sogar Kaffee."],
+		"he_7": ["Ruth", "Punkt sechs. Ins Gesicht, hab ich gesagt."],
+		"he_8": ["Ruth", "Gut."],
+		"he_9": ["Ruth", "Mach das Licht aus, wenn du gehst."]
+	}
+}

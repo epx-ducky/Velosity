@@ -519,6 +519,20 @@
    "nor": 1.0,
    "klar": 0.0
   },
+  "handschuh": {
+   "farbe": [
+    0.13,
+    0.13,
+    0.14
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.2,
+   "rau": 0.9,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
   "wildleder": {
    "farbe": [
     0.035,
