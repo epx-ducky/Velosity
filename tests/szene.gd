@@ -86,7 +86,7 @@ func _maus(h: Hand, delta: float) -> void:
 			return
 		if z is Taten.Wisch and sp._taste: _schau(z.probe(zeit), 30.0 * delta); return
 	elif h.haelt: # ziehen, wie es ein Mensch täte
-		var v := z.probe(zeit) - (z.griff(h).origin if not z is Taten.Zug else h.ort()); var q := k.global_basis.inverse() * v; if z is Taten.Zug and absf((z as Taten.Zug).richtung.normalized().dot(k.global_basis.z)) > 0.6: q.y -= q.z # zu sich ziehen heißt mit der Maus nach unten
+		var v := z.probe(zeit) - (z.griff(h).origin if not z is Taten.Zug else h.ort()); var q := k.global_basis.inverse() * v; var r := (z.global_basis.orthonormalized() * (z as Taten.Zug).richtung.normalized()) if z is Taten.Zug else Vector3.ZERO; if absf(r.dot(k.global_basis.z)) > 0.6 and r.dot(k.global_basis.y) * signf(r.dot(k.global_basis.z)) < 0.3: q.y -= q.z # zu sich ziehen heißt mit der Maus nach unten
 		sp._maus += Vector2(q.x, -q.y).limit_length(0.4 * delta) / 0.00165; sp._taste = not z.getan; return
 	_schau(z.griff(null).origin, 4.0 * delta); if sp.fokus == z and zeit > 0.4: sp._klick = true; sp._taste = not z is Taten.Platz; zeit = 0.0
 

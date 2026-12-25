@@ -1,0 +1,27 @@
+{
+	"_": "Abend nach dem Rennen am Passo Tormenta, bei dem Elias sich überschlagen und danach gewinkt hat. Zwei Fahrerzimmer, dazwischen eine dünne Wand. Elias summt drüben sein Lied und bricht immer an derselben Stelle ab. Er klopft zweimal, Spatz klopft zurück. (Dieselbe Wand kommt im ersten Ende wieder, da klopft keiner mehr zurück.) Milas Frage beantwortet der Spieler mit einem Druck auf Ja oder Nein, Ergebnis: geheimnis = true, wenn er es für sich behält.",
+	"saetze": {
+		"an_1": ["Elias", "Darf ich? Bei mir drüben ist es so laut."],
+		"an_2": ["Elias", "Hast du gesehen, wie ich gewinkt hab? Sehr elegant."],
+		"an_3": ["Elias", "Machst du mir das Band ab? Die haben mich beschriftet wie ein Gepäckstück."],
+		"an_4": ["Elias", "Die Ärztin sagt, alles dran. Sie hat nachgezählt."],
+		"an_5": ["Elias", "Ja. Merkst du, ne?"],
+		"an_6": ["Elias", "Das geht so, seit ich winken musste."],
+		"an_7": ["Elias", "Gib mal das Wasser."],
+		"an_8": ["Elias", "Lustig. Mach du."],
+		"an_9": ["Elias", "Als ich auf dem Kopf lag, war es ganz still. Da hab ich gesungen."],
+		"an_10": ["Elias", "Und mittendrin wusste ich nicht mehr weiter. Ich sing das, seit ich sechs bin."],
+		"an_11": ["Elias", "Ich hab Angst, Spatz."],
+		"an_12": ["Elias", "So. Das weißt jetzt du. Und die Flasche."],
+		"an_13": ["Mila", "Da seid ihr. Ich brauch ein Kreuz, bevor ich ihn fahren lasse. Und ihn frag ich nicht."],
+		"an_14": ["Mila", "Spatz. Kann er fahren?"],
+		"an_15": ["Mila", "Ja oder nein. Du musst nichts dazu sagen. Machst du ja eh nie."],
+		"an_16": ["Mila", "Gut."],
+		"an_17": ["Elias", "Danke."],
+		"an_18": ["Elias", "Er macht Witze, Mila. Das hat er von mir."],
+		"an_19": ["Mila", "Spatz macht keine Witze."],
+		"an_20": ["Elias", "Es ist mein Auto. Und mein Kopf. Schreib, dass ich fahre."],
+		"an_21": ["Elias", "War richtig von dir. Mach das nie wieder."],
+		"an_22": ["Elias", "Wenn was ist: zweimal klopfen. Die Wand ist aus Pappe."]
+	}
+}

@@ -1,0 +1,30 @@
+{
+	"_": "Abend in Rolfs Halle, nach dem Rennen, bei dem nur einer den Platz bekommt. Unter der Plane steht der Wagen von Anton. Danach bringt Elias den Vertrag von Ruth. Kronwerk wollte Elias. Er sagt es nicht, er macht nur einen Witz über die Limo (wer den Platz kriegt, dem zahlt der andere die Limo). pl_4a nur, wenn der Spieler ihn im Rennen vorgelassen hat, sonst pl_4b.",
+	"saetze": {
+		"pl_1": ["Rolf", "Du kommst zu Fuß. Dann ist es ernst."],
+		"pl_2": ["Rolf", "Räum mal die Reifen da runter. Und frag nicht, frag ich ja auch nicht."],
+		"pl_3": ["Rolf", "Ich hab das Rennen gesehen. Im Fernsehen, ohne Ton."],
+		"pl_4a": ["Rolf", "Du bist vom Gas. Das hat keiner gemerkt. Nur ich. Und er."],
+		"pl_4b": ["Rolf", "Ihr zwei habt euch mehr angeschaut als die Strecke."],
+		"pl_5": ["Rolf", "Nimm die Ecke. Ich nehm die hier."],
+		"pl_6": ["Rolf", "Sie ist staubig, sie beißt nicht. Zieh."],
+		"pl_7": ["Rolf", "Langsam. Der hat lange geschlafen."],
+		"pl_8": ["Rolf", "Das ist Anton."],
+		"pl_9": ["Rolf", "Setz dich rein. Er hatte deine Größe."],
+		"pl_10": ["Rolf", "Wisch ruhig. Das ist nur Staub."],
+		"pl_11": ["Rolf", "Wir waren zwei in einem Team, wie ihr. Er war schneller. Ich hab es ihm nie gesagt."],
+		"pl_12": ["Rolf", "An einem Sonntag ist sein Motor nicht angesprungen. Meiner schon."],
+		"pl_13": ["Rolf", "Da hab ich ihm meinen Wagen gegeben."],
+		"pl_14": ["Rolf", "Am Montag lief er wieder. Der hier. Beim ersten Versuch."],
+		"pl_15": ["Rolf", "Das hängt sonst in meiner Küche. Steck es drauf."],
+		"pl_16": ["Rolf", "Vor dem Start hat er immer geklopft. Mach du mal. Ich kann das nicht."],
+		"pl_17": ["Elias", "Ihr habt angefangen."],
+		"pl_18": ["Elias", "Ruth schickt mich. Ein Blatt, zwei Namen. Meiner steht schon."],
+		"pl_19": ["Rolf", "Und der Herr von Kronwerk?"],
+		"pl_20": ["Elias", "Hat sich verwählt."],
+		"pl_21": ["Elias", "Ruth macht jetzt selber Formel eins. Zwei Autos. Sie hat ihr Haus verpfändet, sie sagt, da zieht es sowieso."],
+		"pl_22": ["Elias", "Untere Zeile. Schreib schnell, bevor sie nachrechnet."],
+		"pl_23": ["Elias", "So. Und jetzt zahlst du die Limo."],
+		"pl_24": ["Rolf", "Die Plane bleibt unten."]
+	}
+}

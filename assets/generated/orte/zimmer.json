@@ -1,0 +1,956 @@
+{
+ "anker": {
+  "spieler": [
+   -0.86,
+   1.2,
+   0.3,
+   0
+  ],
+  "wand": [
+   -1.32,
+   1.16,
+   -0.12,
+   0
+  ],
+  "helm": [
+   -0.98,
+   0.755,
+   -0.6,
+   0
+  ],
+  "flasche": [
+   -0.72,
+   0.755,
+   -0.52,
+   0
+  ],
+  "elias": [
+   0.4,
+   0.0,
+   -0.42,
+   0
+  ],
+  "tuer": [
+   0.305,
+   0.0,
+   -1.575,
+   0
+  ],
+  "gang": [
+   0.68,
+   0.0,
+   -2.3,
+   0
+  ],
+  "bild": [
+   -1.303,
+   1.52,
+   -0.8,
+   0
+  ],
+  "lappen": [
+   -0.74,
+   0.757,
+   -0.76,
+   0
+  ]
+ },
+ "stoffe": {
+  "beton": {
+   "farbe": [
+    0.62,
+    0.62,
+    0.63
+   ],
+   "tex": "concrete_floor_02",
+   "kachel": 2.4,
+   "rau": 0.42,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "ziegel": {
+   "farbe": [
+    0.88,
+    0.88,
+    0.86
+   ],
+   "tex": "t_ziegel",
+   "kachel": 1.25,
+   "rau": 0.8,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "ziegel_blau": {
+   "farbe": [
+    0.075,
+    0.1,
+    0.155
+   ],
+   "tex": "t_ziegel",
+   "kachel": 1.25,
+   "rau": 0.55,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "putz": {
+   "farbe": [
+    0.52,
+    0.52,
+    0.51
+   ],
+   "tex": "t_schmutz",
+   "kachel": 2.0,
+   "rau": 0.9,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "holz": {
+   "farbe": [
+    1,
+    1,
+    1
+   ],
+   "tex": "t_holz",
+   "kachel": 0.9,
+   "rau": 0.55,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "holz_hell": {
+   "farbe": [
+    1.7,
+    1.55,
+    1.3
+   ],
+   "tex": "t_holz",
+   "kachel": 0.7,
+   "rau": 0.6,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "riffel": {
+   "farbe": [
+    1,
+    1,
+    1
+   ],
+   "tex": "t_riffel",
+   "kachel": 0.5,
+   "rau": 0.4,
+   "metall": 0.8,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "stahl": {
+   "farbe": [
+    0.42,
+    0.43,
+    0.45
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.7,
+   "rau": 0.38,
+   "metall": 0.9,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "stahl_dunkel": {
+   "farbe": [
+    0.1,
+    0.105,
+    0.115
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.6,
+   "rau": 0.42,
+   "metall": 0.8,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "chrom": {
+   "farbe": [
+    0.72,
+    0.73,
+    0.75
+   ],
+   "tex": null,
+   "kachel": 1,
+   "rau": 0.18,
+   "metall": 1.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "alu": {
+   "farbe": [
+    0.62,
+    0.63,
+    0.65
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.5,
+   "rau": 0.34,
+   "metall": 0.9,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "gummi": {
+   "farbe": [
+    0.022,
+    0.022,
+    0.024
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.5,
+   "rau": 0.82,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "felge": {
+   "farbe": [
+    0.16,
+    0.165,
+    0.18
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.4,
+   "rau": 0.35,
+   "metall": 0.7,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "schwarz": {
+   "farbe": [
+    0.028,
+    0.03,
+    0.034
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.6,
+   "rau": 0.55,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "weisslack": {
+   "farbe": [
+    0.72,
+    0.72,
+    0.7
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.8,
+   "rau": 0.45,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "blau": {
+   "farbe": [
+    0.035,
+    0.05,
+    0.085
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.9,
+   "rau": 0.35,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "rot": {
+   "farbe": [
+    0.62,
+    0.06,
+    0.03
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.7,
+   "rau": 0.38,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "gelb": {
+   "farbe": [
+    0.75,
+    0.48,
+    0.05
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.7,
+   "rau": 0.45,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "gruen": {
+   "farbe": [
+    0.05,
+    0.16,
+    0.09
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.7,
+   "rau": 0.5,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "pappe": {
+   "farbe": [
+    0.42,
+    0.29,
+    0.17
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.4,
+   "rau": 0.9,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "stoff_braun": {
+   "farbe": [
+    0.16,
+    0.085,
+    0.05
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.3,
+   "rau": 0.95,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "lochwand": {
+   "farbe": [
+    0.12,
+    0.15,
+    0.2
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.5,
+   "rau": 0.6,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "griff_rot": {
+   "farbe": [
+    0.55,
+    0.04,
+    0.03
+   ],
+   "tex": null,
+   "kachel": 1,
+   "rau": 0.4,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "griff_blau": {
+   "farbe": [
+    0.03,
+    0.1,
+    0.4
+   ],
+   "tex": null,
+   "kachel": 1,
+   "rau": 0.4,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "griff_gelb": {
+   "farbe": [
+    0.8,
+    0.5,
+    0.04
+   ],
+   "tex": null,
+   "kachel": 1,
+   "rau": 0.4,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "roehre_an": {
+   "farbe": [
+    0.93,
+    0.97,
+    1.0
+   ],
+   "tex": null,
+   "kachel": 1,
+   "rau": 0.5,
+   "metall": 0.0,
+   "glueh": 22.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "roehre_aus": {
+   "farbe": [
+    0.5,
+    0.52,
+    0.53
+   ],
+   "tex": null,
+   "kachel": 1,
+   "rau": 0.3,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "glas_nacht": {
+   "farbe": [
+    0.014,
+    0.022,
+    0.04
+   ],
+   "tex": null,
+   "kachel": 1,
+   "rau": 0.06,
+   "metall": 0,
+   "glueh": 0.22,
+   "nor": 1.0,
+   "klar": 1.0
+  },
+  "schirm": {
+   "farbe": [
+    0.1,
+    0.42,
+    0.62
+   ],
+   "tex": null,
+   "kachel": 1,
+   "rau": 0.3,
+   "metall": 0.0,
+   "glueh": 2.2,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "birne": {
+   "farbe": [
+    1.0,
+    0.78,
+    0.48
+   ],
+   "tex": null,
+   "kachel": 1,
+   "rau": 0.5,
+   "metall": 0.0,
+   "glueh": 60.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "lampe_rot": {
+   "farbe": [
+    1.0,
+    0.08,
+    0.03
+   ],
+   "tex": null,
+   "kachel": 1,
+   "rau": 0.4,
+   "metall": 0.0,
+   "glueh": 6.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "lampe_gruen": {
+   "farbe": [
+    0.1,
+    1.0,
+    0.25
+   ],
+   "tex": null,
+   "kachel": 1,
+   "rau": 0.4,
+   "metall": 0.0,
+   "glueh": 4.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "oel": {
+   "farbe": [
+    0.012,
+    0.011,
+    0.01
+   ],
+   "tex": null,
+   "kachel": 1,
+   "rau": 0.12,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "kruemmer": {
+   "farbe": [
+    0.3,
+    0.22,
+    0.17
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.3,
+   "rau": 0.4,
+   "metall": 0.8,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "lack_marin": {
+   "farbe": [
+    0.006,
+    0.034,
+    0.14
+   ],
+   "tex": "t_schmutz",
+   "kachel": 1.2,
+   "rau": 0.3,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "lack_hell": {
+   "farbe": [
+    0.7,
+    0.7,
+    0.67
+   ],
+   "tex": "t_schmutz",
+   "kachel": 1.2,
+   "rau": 0.3,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "lack_rot": {
+   "farbe": [
+    0.6,
+    0.1,
+    0.04
+   ],
+   "tex": "t_schmutz",
+   "kachel": 1.2,
+   "rau": 0.32,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "wildleder": {
+   "farbe": [
+    0.035,
+    0.035,
+    0.038
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.06,
+   "rau": 0.95,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "band": {
+   "farbe": [
+    0.55,
+    0.42,
+    0.26
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.3,
+   "rau": 0.45,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "karo": {
+   "farbe": [
+    1,
+    1,
+    1
+   ],
+   "tex": "t_karo",
+   "kachel": 0.16,
+   "rau": 0.95,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "klar": {
+   "farbe": [
+    0.75,
+    0.78,
+    0.72
+   ],
+   "tex": null,
+   "kachel": 1,
+   "rau": 0.15,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "bremsoel": {
+   "farbe": [
+    0.55,
+    0.32,
+    0.08
+   ],
+   "tex": null,
+   "kachel": 1,
+   "rau": 0.2,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "lappen": {
+   "farbe": [
+    0.45,
+    0.1,
+    0.07
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.2,
+   "rau": 0.95,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "teig": {
+   "farbe": [
+    0.74,
+    0.58,
+    0.36
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.06,
+   "rau": 0.85,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "gurt": {
+   "farbe": [
+    0.5,
+    0.05,
+    0.04
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.05,
+   "rau": 0.8,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "reifen_weiss": {
+   "farbe": [
+    0.55,
+    0.55,
+    0.53
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.5,
+   "rau": 0.8,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "wand": {
+   "farbe": [
+    0.6,
+    0.6,
+    0.57
+   ],
+   "tex": "t_schmutz",
+   "kachel": 1.4,
+   "rau": 0.75,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "wand_marin": {
+   "farbe": [
+    0.03,
+    0.055,
+    0.12
+   ],
+   "tex": "t_schmutz",
+   "kachel": 1.2,
+   "rau": 0.6,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "leiste": {
+   "farbe": [
+    0.6,
+    0.2,
+    0.04
+   ],
+   "tex": null,
+   "kachel": 1,
+   "rau": 0.5,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "teppich": {
+   "farbe": [
+    0.075,
+    0.08,
+    0.095
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.35,
+   "rau": 0.98,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "tisch": {
+   "farbe": [
+    0.42,
+    0.36,
+    0.3
+   ],
+   "tex": "t_holz",
+   "kachel": 0.8,
+   "rau": 0.5,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "polster": {
+   "farbe": [
+    0.055,
+    0.065,
+    0.1
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.3,
+   "rau": 0.9,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "panel": {
+   "farbe": [
+    1.0,
+    0.9,
+    0.74
+   ],
+   "tex": null,
+   "kachel": 1,
+   "rau": 0.5,
+   "metall": 0.0,
+   "glueh": 3.2,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "berg": {
+   "farbe": [
+    0.1,
+    0.09,
+    0.13
+   ],
+   "tex": "t_schmutz",
+   "kachel": 6.0,
+   "rau": 1.0,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "handtuch": {
+   "farbe": [
+    0.66,
+    0.64,
+    0.58
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.2,
+   "rau": 0.95,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "spind": {
+   "farbe": [
+    0.33,
+    0.35,
+    0.38
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.9,
+   "rau": 0.5,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "anzug": {
+   "farbe": [
+    0.018,
+    0.035,
+    0.085
+   ],
+   "tex": "t_schmutz",
+   "kachel": 0.25,
+   "rau": 0.9,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 1.0,
+   "klar": 0.0
+  },
+  "zimmer_schild1": {
+   "farbe": [
+    1,
+    1,
+    1
+   ],
+   "tex": "t_zimmer_schild1",
+   "kachel": 1.0,
+   "rau": 0.6,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 0,
+   "klar": 0.0
+  },
+  "zimmer_schild2": {
+   "farbe": [
+    1,
+    1,
+    1
+   ],
+   "tex": "t_zimmer_schild2",
+   "kachel": 1.0,
+   "rau": 0.6,
+   "metall": 0.0,
+   "glueh": 0.0,
+   "nor": 0,
+   "klar": 0.0
+  }
+ },
+ "licht": [
+  {
+   "haupt": true,
+   "at": [
+    0.4,
+    2.25,
+    -0.25
+   ],
+   "watt": 34,
+   "farbe": [
+    1.0,
+    0.88,
+    0.7
+   ],
+   "ziel": null,
+   "winkel": 120
+  },
+  {
+   "haupt": false,
+   "at": [
+    0.8,
+    2.2199999999999998,
+    -2.25
+   ],
+   "watt": 20,
+   "farbe": [
+    1.0,
+    0.92,
+    0.8
+   ],
+   "ziel": null,
+   "winkel": 120
+  },
+  {
+   "haupt": false,
+   "at": [
+    -0.7,
+    1.5,
+    -1.9500000000000002
+   ],
+   "watt": 7,
+   "farbe": [
+    1.0,
+    0.55,
+    0.38
+   ],
+   "ziel": null,
+   "winkel": 120
+  }
+ ],
+ "himmel": {
+  "farbe": [
+   0.42,
+   0.5,
+   0.85
+  ],
+  "staerke": 0.3,
+  "nebel": [
+   0.62,
+   0.34,
+   0.3
+  ],
+  "dichte": 0.002,
+  "sonne": [
+   -0.5,
+   0.5,
+   -0.6
+  ],
+  "kraft": 0.04
+ }
+}

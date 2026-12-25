@@ -4,9 +4,9 @@ extends Szene
 const V := 21.0 ## Tempo draußen, m/s
 const TAKT := 72.0 ## so oft wiederholt sich die Landschaft, m
 const FACH := 48
-const SCHWUNG := 0.92 ## halber Winkel des Wischers
+const SCHWUNG := 1.30 ## halber Winkel des Wischers
 const GLAS := """shader_type spatial; render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, shadows_disabled, fog_disabled;
-uniform float alter[48]; uniform vec2 dreh[2]; uniform float schwung = 0.92; uniform float zeit = 0.0; varying vec2 p;
+uniform float alter[48]; uniform vec2 dreh[2]; uniform float schwung = 1.30; uniform float zeit = 0.0; varying vec2 p;
 void vertex() { p = VERTEX.xy; }
 vec2 h2(vec2 a) { vec3 q = fract(a.xyx * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 float nn(vec2 a) { vec2 i = floor(a); vec2 f = fract(a); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i).x, h2(i + vec2(1, 0)).x, f.x), mix(h2(i + vec2(0, 1)).x, h2(i + vec2(1, 1)).x, f.x), f.y); }
@@ -27,7 +27,7 @@ void fragment() {
 	float z = w.z - weg; float x = w.x - 0.1; float l = strahl(w, -0.75) + strahl(w, 0.75); float f = smoothstep(2.9, 3.1, x) + smoothstep(-6.3, -6.5, x); vec3 t = texture(asphalt, vec2(x, z) * 0.28).rgb; vec3 g = texture(wiese, vec2(x, z) * 0.35).rgb * vec3(0.55, 0.62, 0.42); vec3 c = mix(t * 0.55, g, f);
 	float px = fwidth(x) + 0.004; float strich = smoothstep(0.075 + px, 0.075, abs(x + 1.75)) * step(fract(z / 9.0), 0.45); float rand = smoothstep(0.07 + px, 0.07, abs(x - 2.65)) + smoothstep(0.07 + px, 0.07, abs(x + 6.15)); c = mix(c, vec3(0.72), clamp(strich + rand, 0.0, 1.0) * 0.85);
 	vec3 v = normalize(CAMERA_POSITION_WORLD - w); float glanz = pow(1.0 - clamp(v.y, 0.0, 1.0), 6.0) * (1.0 - f); float pf = texture(asphalt, vec2(x * 0.05, z * 0.02)).r;
-	ALBEDO = c * (l * vec3(1.0, 0.93, 0.80) * 1.5 + vec3(0.006, 0.008, 0.013)) + vec3(0.022, 0.026, 0.036) * glanz * (0.5 + pf); }"""
+	ALBEDO = c * (l * vec3(1.0, 0.93, 0.80) * 2.4 + vec3(0.006, 0.008, 0.013)) + vec3(0.022, 0.026, 0.036) * glanz * (0.5 + pf); }"""
 var elias: Mensch
 var ruth: Mensch
 var seil := Seil.new()
@@ -65,7 +65,7 @@ class Telefon extends Node3D:
 
 
 func baue() -> void:
-	ort = Ort.new("transporter", ctx.quest); add_child(ort); var a := ort.punkt("spieler"); sp.stell(Vector3(a.x, 0, a.z), 0.0, a.y); sp.grenze = 1.9; sp.gesichtslicht.light_energy = 0.045; sp.nahlicht.visible = false; for h: Hand in Hand.alle: h.aermel(Color(0.20, 0.22, 0.23))
+	ort = Ort.new("transporter", ctx.quest); add_child(ort); var a := ort.punkt("spieler"); sp.stell(Vector3(a.x, 0, a.z), 0.0, a.y); sp.grenze = 1.9; sp.gesichtslicht.light_energy = 0.14; sp.nahlicht.visible = false; for h: Hand in Hand.alle: h.aermel(Color(0.20, 0.22, 0.23))
 	elias = mensch("elias_zivil", ort.punkt("elias"), 0.0, "sitz"); ruth = mensch("ruth", ort.punkt("ruth"), 0.0, "sitz"); for m: Mensch in [elias, ruth]: (m.get_node("Fleck") as Node3D).visible = false
 	_fahrt = _schleife("diesel", -15.0); _regen = _schleife("dachregen", -11.0); _baue_wischer(); _baue_draussen(); _baue_innen()
 
@@ -80,7 +80,7 @@ func _baue_wischer() -> void:
 	var hoch := unten.distance_to(oben); var q := QuadMesh.new(); q.size = Vector2(2.24, hoch); q.center_offset = Vector3(0, hoch * 0.5, 0); glas.shader = Shader.new(); glas.shader.code = GLAS; var m := MeshInstance3D.new(); m.mesh = q; m.material_override = glas; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.add_child(m)
 	alter.resize(FACH); alter.fill(12.0); var dreh := PackedVector2Array([Vector2(-0.56, -0.02), Vector2(0.42, -0.02)]); glas.set_shader_parameter("dreh", dreh); glas.set_shader_parameter("schwung", SCHWUNG)
 	for d in dreh: var b := Node3D.new(); g.add_child(b); b.transform = Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, -1)), Vector3(d.x, d.y, -0.012)); var n := Ort.teil("wischerblatt"); b.add_child(n); blaetter.append(n)
-	var r := ort.punkt("griff_r"); var l := ort.punkt("griff_l"); var k := Ort.teil("knebel"); seil.teil = k; seil.add_child(k); seil.richtung = Vector3(-0.14, -0.14, 1.0); seil.weg = 0.32; seil.weite = 0.2; seil.zurueck = 0.62; seil.huebe = 9; seil.griff_form = 0.8; seil.selbst = true; seil.dauer = true; seil.griffpunkt = Transform3D(Basis.looking_at(Vector3(-0.35, 0.1, -1.0), Vector3(-1, 0.2, 0.3)), Vector3.ZERO); stell_auf(seil, "schnur", Transform3D(Basis.IDENTITY, r), "Schnur ziehen")
+	var r := ort.punkt("griff_r"); var l := ort.punkt("griff_l"); var k := Ort.teil("knebel"); seil.teil = k; seil.add_child(k); seil.richtung = Vector3(-0.05, -0.55, 0.85); seil.weg = 0.27; seil.weite = 0.2; seil.zurueck = 0.62; seil.huebe = 9; seil.griff_form = 0.8; seil.selbst = true; seil.dauer = true; seil.griffpunkt = Transform3D(Basis.looking_at(Vector3(-0.35, 0.1, -1.0), Vector3(-1, 0.2, 0.3)), Vector3.ZERO); stell_auf(seil, "schnur", Transform3D(Basis.IDENTITY, r), "Schnur ziehen")
 	griff_e = Ort.teil("knebel"); add_child(griff_e); griff_e.global_position = l; var t := Node3D.new(); griff_e.add_child(t); t.transform = Transform3D(Basis.looking_at(Vector3(0.2, 0.25, -1.0), Vector3(1, 0.3, 0.2)), Vector3.ZERO); elias.reach(0, t, 0.85)
 	var s := StandardMaterial3D.new(); s.albedo_color = Color(0.70, 0.62, 0.45); s.roughness = 0.95
 	for z: Array in [[k, Vector3(1.10, 1.37, -0.52)], [griff_e, Vector3(-1.10, 1.37, -0.52)]]: var c := MeshInstance3D.new(); var zy := CylinderMesh.new(); zy.top_radius = 0.0022; zy.bottom_radius = 0.0022; zy.height = 1.0; zy.radial_segments = 6; c.mesh = zy; c.material_override = s; add_child(c); schnuere.append([c, z[0], z[1]])
@@ -123,7 +123,7 @@ func _process(delta: float) -> void:
 	for i in FACH:
 		var w := lerpf(-SCHWUNG, SCHWUNG, float(i) / (FACH - 1)); alter[i] = 0.0 if bewegt and w >= a - 0.025 and w <= b + 0.025 else alter[i] + delta
 	_phi = phi; glas.set_shader_parameter("alter", alter); glas.set_shader_parameter("zeit", _t); for n in blaetter: n.rotation.z = phi
-	griff_e.global_position = ort.punkt("griff_l") + Vector3(0.10, -0.12, 1.0).normalized() * 0.32 * (1.0 - seil.lage); steuer.rotation.z = 0.035 * sin(_t * 0.9) + 0.02 * sin(_t * 2.3)
+	griff_e.global_position = ort.punkt("griff_l") + Vector3(0.10, -0.35, 1.0).normalized() * 0.30 * (1.0 - seil.lage); steuer.rotation.z = 0.035 * sin(_t * 0.9) + 0.02 * sin(_t * 2.3)
 	for s: Array in schnuere: var p: Vector3 = (s[1] as Node3D).global_transform * Vector3(0, 0.018, -0.03); var q: Vector3 = s[2]; var y := q - p; var l := maxf(y.length(), 0.01); y /= l; var x := y.cross(Vector3.UP).normalized(); (s[0] as Node3D).global_transform = Transform3D(Basis(x, y * l, x.cross(y)), (p + q) * 0.5)
 
 
