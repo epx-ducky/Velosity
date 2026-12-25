@@ -67,7 +67,7 @@ func advance(delta: float) -> void:
 	match phase:
 		"runde":
 			var me := row.find(player); var rest := slot(me) + player.track.length - player.gone
-			if me > 0: player.cap = clampf(row[me - 1].vel.length() + (row[me - 1].gone - player.gone - 11.0) * 0.6, 0.0, W.hinten) # bleibt von selbst hinter dem Vordermann
+			if me > 0: player.cap = clampf(row[me - 1].vel.length() + (row[me - 1].gone - player.gone - 11.0 - (6.0 * Tyres.water if rest > 220.0 else 0.0)) * 0.6, 0.0, W.hinten) # bleibt von selbst hinter dem Vordermann
 			else: player.cap = W.spitze
 			if rest < 140.0 and not player.pilot.is_valid() and not player.out: player.pilot = _lead.bind(me)
 			if row.all(func(c: Vehicle) -> bool: return c.held or c.out) or _t > W.hoechstens: _lights()
@@ -88,12 +88,12 @@ func advance(delta: float) -> void:
 ## Steuert ein Auto durch die Aufwärmrunde: Abstand halten, Schlangenlinien, dann auf den Startplatz
 func _lead(c: Vehicle, _dt: float, i: int) -> void:
 	var t := c.track; var v := c.vel.length(); var rest := slot(i) + t.length - c.gone; var line := t.at(t.d.line, c.s); var plan := t.speed[int(c.s / t.length * t.n + 1) % t.n] * 0.8 * c.pace(v); var want: float = W.spitze
-	if i > 0: var gap := row[i - 1].gone - c.gone; want = clampf(row[i - 1].vel.length() + (gap - W.abstand) * 0.5, 0.0, W.hinten)
+	if i > 0: var gap := row[i - 1].gone - c.gone; want = clampf(row[i - 1].vel.length() + (gap - W.abstand - 8.0 * Tyres.water) * 0.5, 0.0, W.hinten)
 	elif row[-1].gone < c.gone - 260.0: want = 22.0 # Nachzügler aufschließen lassen
 	var off := 0.0
 	if rest < 220.0: off = side(i) - line; want = minf(sqrt(9.0 * maxf(rest - 0.1, 0.0)), want if rest > 90.0 else INF)
 	elif plan > 45.0 and v > 14.0:
-		off = sin(TAU * _t / W.schlangen_takt + i * 1.7) * W.schlangen_weite * (1.0 - absf(line) / 14.0)
+		off = sin(TAU * _t / W.schlangen_takt + i * 1.7) * W.schlangen_weite * (1.0 - absf(line) / 14.0) * (1.0 - 0.6 * Tyres.water) # im Nassen sanfter, kalte Reifen halten sonst nicht
 		if fmod(_t + i * 1.3, W.bremsen_takt) < 0.9: want *= 0.55 # Bremsen und Beschleunigen heizt auch
 	c.follow(off if off != 0.0 else 0.001, minf(want, plan))
 	if rest < 0.4 or rest < 3.0 and v < 0.25: c.held = true; c.place(t.start + slot(i), side(i)); c.gone = slot(i) + t.length
