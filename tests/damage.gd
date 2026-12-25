@@ -30,7 +30,7 @@ func _ready() -> void:
 	wall.call(200.0, 60.0); _check("mit 200 km/h in die Bande: Feuerball, nicht tot", c.burnt and c.out and not c.dead and "feuer" in seen and "tod" not in seen)
 	wall.call(165.0, 60.0); _check("mit 165 km/h: Totalschaden ohne Feuerball", c.out and not c.burnt)
 	wall.call(200.0, 4.0); _check("mit 200 km/h entlangschrammen: kein Feuer", not c.burnt and not c.out)
-	wall.call(300.0, 70.0); _check("mit 300 km/h frontal: tot, Bild schwarz", c.dead and "tod" in seen and main._night.visible); var full := get_viewport().get_visible_rect(); _check("das Schwarz deckt alles: %s von %s, kein Feuer dahinter" % [main._night.get_global_rect().size, full.size], main._night.get_global_rect().encloses(full) and main.wreck._fire.is_empty()); main._wake(); _check("nach dem Neustart wieder hell", not main._night.visible)
+	wall.call(300.0, 70.0); _check("mit 300 km/h frontal: tot, Bild schwarz", c.dead and "tod" in seen and (main.goggles._black.visible and main.goggles._fade > 8.0 if main.vr else main._night.visible)); var full := get_viewport().get_visible_rect(); _check("das Schwarz deckt alles: %s von %s, kein Feuer dahinter" % [main._night.get_global_rect().size, full.size], main._night.get_global_rect().encloses(full) and main.wreck._fire.is_empty()); main._wake(); _check("nach dem Neustart wieder hell", not main._night.visible)
 	wall.call(300.0, 20.0); _check("mit 300 km/h schräg: Feuerball, nicht tot", c.burnt and not c.dead)
 	wall.call(300.0, 70.0, 0.5); _check("halber Schaden: kein Feuer", not c.burnt and not c.dead)
 	var early := Vehicle.mild; Vehicle.mild = INF; wall.call(220.0, 60.0); Vehicle.mild = early; _check("auch in Runde 1", c.burnt and c.out and c.lost >= 0); c.mend(); main.wreck.clear(); main._wake()
