@@ -180,6 +180,7 @@ func race() -> void:
 	_onoff("Aufwärmrunde", "Eine Runde hinter dem Feld: Schlangenlinien und Bremsen wärmen die Reifen vor", "aufwaermrunde"); var tyre := _pick("Startreifen", _tyre_hint(), {"weich": "Weich", "mittel": "Mittel", "hart": "Hart", "inter": "Intermediate", "regen": "Regen"}, Prefs.get_("startreifen"), func(v: String) -> void: Prefs.put("startreifen", v))
 	var names := {}; for k: String in Weather.D: names[k] = Weather.D[k].name
 	var sky: MenuRow = _pick("Wetter", Weather.D[Weather.kind].text, names, Weather.kind, func(v: String) -> void: _weather(v, tyre)); _list.move_child(sky, 3); sky.name = "wetter"
+	_pick("Heckflügel (DRS)", "Auf markierten Geraden. Unter 1 Sekunde Abstand ab Runde 2 wie in der Formel 1 bis 2025, oder immer", Drs.RULES, Prefs.get_("drs"), func(v: String) -> void: Prefs.put("drs", v))
 	_gap(6.0); _go("Rennen starten", "%s, du startest von Platz 8" % tr.name, _start.bind("rennen"), true).lead = true
 	var c := _card(tr); c.disabled = true; c.position = Vector2(_screen().x - 96 - 338, 90); _side.add_child(c)
 

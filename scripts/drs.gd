@@ -1,0 +1,79 @@
+class_name Drs extends RefCounted
+## Klappbarer Heckflügel wie in der Formel 1 bis 2025: auf festen Geraden, im Rennen nur mit weniger als einer Sekunde Rückstand an der Messlinie,
+## erst ab Runde 2 und nie bei Nässe oder Nebel. Bremsen oder Gas wegnehmen schließt ihn. Regeln und Bereiche: data/drs.json, Bewegung und Wirkung: vehicle.gd
+
+const RULES := {"abstand": "Unter 1 Sekunde", "immer": "Immer"} ## Einstellung im Menü
+const SOON := "Außerhalb der DRS-Bereiche"
+static var D := Prefs.data("drs")
+var track: Track
+var rule := "abstand" ## "abstand" mit allen Rennregeln, "immer" ohne Abstand und ab Runde 1
+var clock := 0.0 ## Rennuhr, läuft in Field.tick
+var zones: Array = [] ## [Messlinie, Anfang, Länge], Messlinie und Anfang als Streckenmeter
+var _passed: Array[float] = [] ## wann zuletzt jemand über die Messlinie fuhr
+
+
+func _init(t: Track) -> void:
+	track = t
+	for z: Array in D.bereiche.get(t.info.id, []): zones.append([fposmod(t.start + z[0], t.length), fposmod(t.start + z[1], t.length), fposmod(z[2] - z[1], t.length)]); _passed.append(-INF)
+
+
+## Neues Rennen oder freies Fahren
+func begin(rule_: String) -> void: rule = rule_; clock = 0.0; _passed.fill(-INF)
+
+
+## Bereich, in dem ein Streckenmeter liegt, sonst -1
+func zone(s: float) -> int:
+	for i in zones.size(): if fposmod(s - zones[i][1], track.length) < zones[i][2]: return i
+	return -1
+
+
+## Warum der Flügel gerade zu bleibt, "" = er darf auf
+func why(c: Vehicle) -> String:
+	if c.out or c.wing[2] > 0.0: return "Heckflügel beschädigt"
+	if Tyres.water >= 0.05: return "DRS bei Nässe gesperrt"
+	if Weather.murk: return "DRS bei Nebel gesperrt"
+	if rule == "abstand" and c.gone < track.length * (D.ab_runde - 1.0): return "DRS erst ab Runde %d" % int(D.ab_runde)
+	if zone(c.s) < 0 or absf(c.x) > track.half + 2.0: return SOON
+	if rule == "abstand" and not c.flap_ok: return "DRS nur unter 1 Sekunde Abstand"
+	if c.pilot.is_valid() or c.cap < INF or c.loose or c.brake > 0.05 or c.throttle < D.gas_ab: return "DRS nur mit Vollgas"
+	return ""
+
+
+## Nach der Messlinie: im nächsten Bereich darf er auf
+func soon(c: Vehicle) -> bool: return c.flap_ok and rule == "abstand" and why(c) == SOON
+
+
+## Rechenschritt eines Autos: Messlinien, von selbst schließen, Klappe bewegen
+func step(c: Vehicle, old_s: float, dt: float) -> void:
+	for i in zones.size():
+		if fposmod(old_s - zones[i][0], track.length) > track.length * 0.9 and fposmod(c.s - zones[i][0], track.length) < track.length * 0.1:
+			c.flap_ok = clock - _passed[i] < D.abstand; _passed[i] = clock
+	if c.flap_open and why(c) != "": c.flap_open = false
+	c.flap = move_toward(c.flap, float(c.flap_open), dt / (D.auf if c.flap_open else D.zu))
+
+
+## Gegner und Autopilot öffnen, sobald sie dürfen
+func use(c: Vehicle) -> void: if not c.flap_open and c.throttle > 0.9 and why(c) == "": c.flap_open = true
+
+
+## Zuschlag zum Tempoplan mit offener Klappe: der Plan endet bei 90 m/s, sonst nähme der Fahrer auf der Geraden das Gas weg
+static func more(want: float, open: float) -> float: return D.zuschlag * open if want > 85.0 else 0.0
+
+
+## Linien auf der Fahrbahn und Tafeln daneben: weiß = Messlinie, grün = ab hier darf er auf
+func signs() -> Node3D:
+	var root := Node3D.new(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z: Array in zones:
+		for k in 2:
+			var s: float = z[k]; st.set_color(Color(0.02, 0.75, 0.16) if k else Color(0.85, 0.85, 0.85)); st.set_normal(Vector3.UP)
+			for i in 8: # der Querneigung folgen
+				var a := lerpf(-track.half + 0.2, track.half - 0.2, i / 8.0); var b := lerpf(-track.half + 0.2, track.half - 0.2, (i + 1) / 8.0)
+				for p: Vector2 in [Vector2(s, a), Vector2(s + 0.4, a), Vector2(s + 0.4, b), Vector2(s, a), Vector2(s + 0.4, b), Vector2(s, b)]: st.add_vertex(track.point(p.x, p.y) + Vector3.UP * 0.018)
+			for side: float in [-1.0, 1.0]: _board(root, s, side, k == 1)
+	var paint := MeshInstance3D.new(); paint.mesh = st.commit(); var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; m.roughness = 0.6; paint.material_override = m; paint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(paint); return root
+
+
+func _board(root: Node3D, s: float, side: float, green: bool) -> void:
+	var wall := track.at(track.d.wall_r if side > 0.0 else track.d.wall_l, s); var at := track.point(s, side * maxf(wall - 0.5, track.half + 1.0)); var f := (track.point(s + 1.0, 0) - track.point(s - 1.0, 0)).normalized(); var plate := MeshInstance3D.new(); var box := BoxMesh.new(); box.size = Vector3(1.5, 0.75, 0.05); plate.mesh = box
+	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.0, 0.42, 0.10) if green else Color(0.55, 0.56, 0.58); plate.material_override = m; plate.transform = Transform3D(Basis.looking_at(f, Vector3.UP), at + Vector3.UP * 1.75); plate.visibility_range_end = 260.0; plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(plate)
+	var l := Label3D.new(); l.text = "DRS" if green else "DRS MESSUNG"; l.font = Look.bold; l.font_size = 120 if green else 52; l.outline_size = 0; l.pixel_size = 0.005; l.modulate = Color.WHITE if green else Color(0.03, 0.03, 0.04); l.position.z = 0.03; l.visibility_range_end = 260.0; plate.add_child(l)

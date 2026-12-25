@@ -38,6 +38,7 @@ var _finish := {} ## Auto -> Zeit im Ziel
 var _orbit := 0.0
 var wreck := Wreck.new()
 var weather := Weather.new()
+var drs := Drs.new(track)
 var form := Formation.new()
 var pit := Pit.new()
 var _night := ColorRect.new() ## alles schwarz nach dem tödlichen Aufprall
@@ -55,6 +56,8 @@ func _ready() -> void:
 	car.track = track; car.night = night; car.model = "car_quest" if quest else "car"; add_child(car); car.place(track.start - 10.5, -3.1); _blob(car)
 	if night and not quest: _mirrors()
 	if "--solo" not in _args: _rivals()
+	field.drs = drs; car.drs = drs; for r in rivals: r.drs = drs
+	world.add_child(drs.signs())
 	wreck.track = track; wreck.cam = cam; add_child(wreck); wreck.watch(car, car.skin, car._wheels); car.broke.connect(_hurt)
 	for r in rivals: wreck.watch(r, r.skin, r._wheels)
 	var teams: Array[Color] = []; for w: Dictionary in Prefs.data("drivers").fahrer: teams.append(Color(w.farbe[0], w.farbe[1], w.farbe[2]))
@@ -96,7 +99,7 @@ func _ready() -> void:
 ## Tastenhilfe: acht Sekunden zeigen, dann ausblenden.
 func _show_help() -> void:
 	var k := func(a: String) -> String: return Keys.label(Keys.map[a])
-	_help.text = "%s\tGas\n%s\tBremse\n%s / %s\tLenken\n%s / %s\tHoch / runter schalten, am Ende von Gelb hoch\n%s im Stand, 1. Gang\tRückwärtsgang\n%s\tZurück auf die Strecke\n%s\tTempo 80 in der Boxengasse\n%s\tReifen für den Stopp wählen\nRücktaste\tNeustart\nF1\tTasten ändern\nH\tDiese Hilfe\nEsc\tMenü und Beenden" % [k.call("gas"), k.call("brake"), k.call("left"), k.call("right"), k.call("shift_up"), k.call("shift_down"), k.call("shift_down"), k.call("reset"), k.call("limiter"), k.call("tyre")]
+	_help.text = "%s\tGas\n%s\tBremse\n%s / %s\tLenken\n%s / %s\tHoch / runter schalten, am Ende von Gelb hoch\n%s im Stand, 1. Gang\tRückwärtsgang\n%s\tHeckflügel auf und zu (DRS), wenn am Lenkrad DRS grün ist\n%s\tZurück auf die Strecke\n%s\tTempo 80 in der Boxengasse\n%s\tReifen für den Stopp wählen\nRücktaste\tNeustart\nF1\tTasten ändern\nH\tDiese Hilfe\nEsc\tMenü und Beenden" % [k.call("gas"), k.call("brake"), k.call("left"), k.call("right"), k.call("shift_up"), k.call("shift_down"), k.call("shift_down"), k.call("drs"), k.call("reset"), k.call("limiter"), k.call("tyre")]
 	if _fade: _fade.kill()
 	_help.modulate.a = 1.0; _fade = create_tween(); _fade.tween_interval(8.0); _fade.tween_property(_help, "modulate:a", 0.0, 0.8)
 
@@ -153,7 +156,7 @@ func _slot(c: Vehicle, i: int) -> void:
 ## Das eigene Auto startet hinten, davor die Gegner
 func _grid() -> void:
 	for i in rivals.size(): _slot(rivals[i], i); rivals[i].go = false; rivals[i].offset = rivals[i].x - track.at(track.d.line, rivals[i].s)
-	_slot(car, rivals.size()); form.stop(); pit.stop()
+	drs.begin("immer" if mode == "frei" else str(Prefs.get_("drs"))); _slot(car, rivals.size()); form.stop(); pit.stop()
 	_wake(); wreck.clear(); car.mend(); Vehicle.harm = 1.0; Vehicle.mild = track.corner_after_start(int(Vehicle.H.start_bis_kurve)) + 60.0 if mode == "rennen" else -INF
 	for r in rivals: r.mend()
 
@@ -252,6 +255,14 @@ func _keep_best(t: float) -> void:
 func _shift(up: bool) -> void: car.gears.shift(up, car.vel.dot(Vector2.from_angle(car.yaw)))
 
 
+## Heckflügel auf oder zu, sonst sagen, warum er zu bleibt
+func _flap() -> void:
+	var no := drs.why(car)
+	if car.flap_open: car.flap_open = false
+	elif no: _tell(no, false, 1.8)
+	else: car.flap_open = true
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("reset"):
 		if mode == "frei" and not car.burnt: car.mend(); wreck.clear() # allein auf der Strecke repariert R das Auto
@@ -259,6 +270,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("restart"): restart()
 	elif e.is_action_pressed("help"): _show_help()
 	elif e.is_action_pressed("shift_up"): _shift(true)
+	elif e.is_action_pressed("drs"): _flap()
 	elif e.is_action_pressed("shift_down"): _shift(false)
 	elif e.is_action_pressed("limiter"): car.limiter = not car.limiter
 	elif e.is_action_pressed("tyre"): var k: Array = Pit.D.sorten.keys(); car.next_tyre = k[(k.find(car.next_tyre) + 1) % k.size()]; _tell("Nächster Stopp: %s" % Pit.D.sorten[car.next_tyre].name, true, 1.6)

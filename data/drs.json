@@ -1,0 +1,17 @@
+{
+ "hinweis": "Klappbarer Heckflügel (DRS). weniger_luft: Anteil des Luftwiderstands, der offen wegfällt (bringt am Ende der langen Geraden gut 10 km/h). weniger_abtrieb: Anteil des Abtriebs, der offen fehlt. auf, zu: Sekunden für die Bewegung. abstand: höchstens so viele Sekunden hinter einem anderen Auto an der Messlinie. ab_runde: vorher gesperrt. zuschlag: so viel schneller in m/s fahren Gegner und Autopilot offen auf der Geraden. gas_ab: weniger Gas schließt den Flügel. bereiche je Strecke in Metern ab der Startlinie: [Messlinie, Anfang, Ende].",
+ "weniger_luft": 0.14,
+ "weniger_abtrieb": 0.35,
+ "zuschlag": 6.0,
+ "auf": 0.18,
+ "zu": 0.10,
+ "abstand": 1.0,
+ "ab_runde": 2,
+ "gas_ab": 0.3,
+ "bereiche": {
+  "monte_velora": [[3760, 4040, 440], [2090, 2310, 2715]],
+  "porto_lumen": [[3380, 3650, 500]],
+  "nordwald": [[5250, 5540, 625], [3090, 3350, 3885]],
+  "passo_tormenta": [[3840, 4130, 435], [1120, 1345, 1620]]
+ }
+}

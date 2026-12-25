@@ -16,6 +16,8 @@ var _kerb := _player("kerb_loop", true)
 var _pop := _player("crackle", false)
 var _thump := _make(func(t: float) -> float: return (sin(TAU * (55.0 * t + 55.0 / 30.0 * (1.0 - exp(-t * 30.0)))) + 0.35 * randf_range(-1, 1)) * exp(-t * 28.0) * 0.7, 0.2)
 var _beep := _make(func(t: float) -> float: return signf(sin(TAU * 330.0 * t)) * 0.25 * float(fmod(t, 0.09) < 0.06), 0.18)
+var _ready_tone := _make(func(t: float) -> float: return sin(TAU * 1250.0 * t) * 0.22 * minf(1.0, minf(t, 0.13 - t) * 200.0), 0.13) ## Heckflügel darf auf
+var _flap_tone := _make(func(t: float) -> float: return (randf_range(-1, 1) * 0.5 + sin(TAU * 210.0 * t)) * exp(-t * 60.0) * 0.6 + randf_range(-1, 1) * 0.10 * sin(PI * minf(t / 0.22, 1.0)), 0.22) ## Schlag der Klappe und kurzes Rauschen
 var _next_pop := 0.0
 var _soft := _player("impact_light", false)
 var _hard := _player("impact_heavy", false)
@@ -85,6 +87,12 @@ func shift(up: bool) -> void:
 
 
 func deny() -> void: _vol(_beep, 0.5); _beep.play()
+
+
+func ready_beep() -> void: _vol(_ready_tone, 0.6); _ready_tone.play()
+
+
+func flap(open: bool) -> void: _vol(_flap_tone, 0.5); _flap_tone.pitch_scale = 1.15 if open else 0.85; _flap_tone.play()
 
 
 func hit(strength: float) -> void:

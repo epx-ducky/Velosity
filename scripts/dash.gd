@@ -35,9 +35,19 @@ func _draw() -> void:
 	_text("%d" % (roundi(g.rpm / 50.0) * 50), Vector2(234, 141), 300, 58, c2)
 	_text("R" if g.gear < 0 else str(g.gear), Vector2(234, 386), 300, 300, Color.BLACK if shift_now else Color.WHITE)
 	_text("%d" % (car.vel.length() * 3.6), Vector2(6, 206), 180, 92); _text("km/h", Vector2(168, 206), 94, 30, dim)
+	_drs(dim)
 	for i in 4: # Reifen: Temperatur je Rad, blau zu kalt, grün richtig, rot zu heiß
 		var t: float = car.tyres.heat[i]; var at := Vector2(14 + (i % 2) * 122, 236 + (i / 2) * 86); draw_rect(Rect2(at, Vector2(114, 78)), Tyres.tint(t)); _text("%d°" % roundi(t), at + Vector2(0, 57), 120, 52, Color.BLACK); draw_rect(Rect2(at + Vector2(5, 68), Vector2(104, 6)), Color(0, 0, 0, 0.5)); draw_rect(Rect2(at + Vector2(5, 68), Vector2(104 * clampf(1.0 - car.tyres.wear[i], 0.0, 1.0), 6)), Color.WHITE) # Balken: Rest des Reifens
 	_text(car.note if car.note_t > 0.0 and car.note.length() < 11 else "LIMIT 80" if car.limiter else "AUTO" if g.auto else "MANUELL", Vector2(512, 396), 250, 40, (GREEN if car.note_good else YELLOW) if car.note_t > 0.0 else Color(0.35, 0.75, 1.0))
 	_text(Car.clock(car.lap_time) if car.lap_on else "-:--.---", Vector2(512, 216), 250, 56); var dl := car.lap_delta
 	_text("ungültig" if car.lap_bad else "%+.2f" % dl if car.lap_on and dl != INF else "Differenz", Vector2(512, 282), 250, 50, YELLOW if car.lap_bad else dim if dl == INF else GREEN if dl <= 0.0 else RED)
 	_text("Best " + (Car.clock(car.best_lap) if car.best_lap > 0.0 else "–"), Vector2(512, 340), 250, 40, dim)
+
+
+## Heckflügel: grau gesperrt, gelb gleich, grüner Rahmen darf auf, grün gefüllt offen
+func _drs(dim: Color) -> void:
+	if not car.drs: return
+	var box := Rect2(520, 100, 234, 54); var can := car.drs.why(car) == ""; var c := GREEN if car.flap_open or can else YELLOW if car.drs.soon(car) else Color(dim, 0.45)
+	if car.flap_open: draw_rect(box, GREEN)
+	elif not can or fmod(Time.get_ticks_msec() / 1000.0, 0.3) < 0.2: draw_rect(box, c, false, 5.0)
+	_text("DRS OFFEN" if car.flap_open else "DRS", Vector2(520, 142), 234, 42, Color.BLACK if car.flap_open else c)

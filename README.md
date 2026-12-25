@@ -55,10 +55,11 @@ sh tools/run.sh --xr-mode off --rendering-method gl_compatibility -- --quest
 | Gas / Bremse | rechter / linker Trigger | W / S oder Pfeile | RT / LT |
 | Lenken | Thumbstick, links oder rechts | A / D oder Pfeile | linker Stick |
 | Hochschalten / Runterschalten | Griff rechts / links | E / Q | RB / LB |
+| Heckflügel auf / zu (DRS) | A kurz | Leertaste | Y |
 | Rückwärts | im Stand im 1. Gang runterschalten | Q | LB |
 | Zurück auf die Strecke (Runde ungültig) | B | R | X |
 | Neustart in der Startaufstellung | Pause | Rücktaste | |
-| Tempo 80 in der Boxengasse | A | L | A |
+| Tempo 80 in der Boxengasse | A halten | L | A |
 | Reifen für den Stopp | X | T | Steuerkreuz hoch |
 | Sitzposition zentrieren | Pause | | |
 | Autopilot an / aus | Pause | P | |
@@ -68,6 +69,8 @@ sh tools/run.sh --xr-mode off --rendering-method gl_compatibility -- --quest
 | Menü bedienen | zeigen und Trigger, oder Stick, A, B | Pfeiltasten, Enter, Esc oder Maus | Steuerkreuz, A, B |
 
 Geschaltet wird von Hand, 8 Gänge. Die 15 Punkte am Lenkrad leuchten mit der Drehzahl: 5 grün, 5 gelb, 5 rot. **Am Ende von Gelb hochschalten, wenn Punkt 10 leuchtet.** Rot heißt zu spät, die Leistung fällt, am Begrenzer (9.600 U/min) blinkt alles rot. Gutes Schalten von Hand unterbricht den Schub nur 0,03 s, die Automatik 0,15 s: auf der Runde kostet sie rund 1,5 s (`--test=shift` misst das nach). Runterschalten, das den Motor über 10.000 U/min drehen würde, wird mit einem kurzen Ton verweigert. Werte: `data/drivetrain.json` und `export/unreal/tuning/drivetrain.json`. Die Tastenbelegung liegt im Spielstand (`user://tasten.cfg`) und gilt nach Tastenposition.
+
+**Heckflügel (DRS):** Auf markierten Geraden klappt die obere Klappe des Heckflügels auf, das Auto hat 14 % weniger Luftwiderstand und ist am Ende der langen Geraden rund 13 km/h schneller. Es gelten die Regeln der Formel 1 bis 2025: An der weißen Messlinie höchstens eine Sekunde hinter einem anderen Auto, dann ab der grünen Linie öffnen, erst ab Runde 2, nie bei Nässe oder Nebel und nicht mit beschädigtem Heckflügel. Am Lenkrad wird „DRS“ gelb (gleich), blinkt grün mit einem Piepton (darf auf) und steht auf „DRS OFFEN“. Bremsen, Gas wegnehmen oder die Taste schließen ihn, spätestens das Ende des Bereichs. Offen fehlt ein Drittel des Abtriebs. Gegner nutzen ihn nach denselben Regeln. Im Freien Fahren geht er in jedem Bereich, im Rennen stellt das Menü auf Wunsch auf „Immer“ (Vorbild 2026: seitdem darf in der Formel 1 jeder in jeder Runde öffnen). Bereiche und Zahlen: `data/drs.json`, Prüfen: `--test=drs`, Bilder: `--test=drs_look`.
 
 **Schaden:** Harte Treffer brechen Flügel ab (weniger Halt), verbiegen die Aufhängung (das Auto zieht zur Seite und wird langsamer) und beenden im schlimmsten Fall das Rennen. Leichtes Streifen kostet nichts. Ab 180 km/h in die Bande gibt es einen Feuerball, ab 280 km/h fast frontal wird es schwarz. Schaden ist immer an, abschalten lässt er sich nicht. Alle Grenzwerte stehen in `data/damage.json`.
 

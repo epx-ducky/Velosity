@@ -105,8 +105,10 @@ func _think(dt: float) -> void:
 	var want := planned(s, offset)
 	if _slip_t > 1.4: want *= 1.10 # zu spät gebremst
 	elif _slip_t > 0.0: want *= 0.92
+	want += Drs.more(want, flap)
 	want *= pace(want) # Schaden und kalte Reifen
 	follow(offset, minf(want, _limit))
+	if drs and not _tight: drs.use(self)
 
 
 ## Umschauen, Spur wählen, Tempo begrenzen
@@ -256,4 +258,4 @@ func drive(dt: float, vl: float, mu: float) -> float:
 func show_pose(delta: float) -> void:
 	var a := track.point(s + 1.8, x) - track.point(s - 1.8, x); var b := track.point(s, x + 1.0) - track.point(s, x - 1.0); level(delta, b.cross(a).normalized())
 	for i in 4: _wheels[i].basis = Basis(Vector3.UP, -steer * 0.2 if i < 2 else 0.0) * Basis(Vector3.RIGHT, -_spin)
-	skin.lamp(Weather.lamp(self, beat)); skin.update(track, s, x, vel.length())
+	skin.flap(flap); skin.lamp(Weather.lamp(self, beat)); skin.update(track, s, x, vel.length())

@@ -28,6 +28,10 @@ var jolt := 0.0 ## senkrechte Erschütterung in Metern
 var rush := 0.0 ## Tempogefühl: 0 im Stand, 1 bei 340 km/h, wächst nach oben hin immer schneller
 var buzz := Vector3.ZERO ## Zittern durch Tempo und Untergrund, je Achse etwa -1 bis 1
 var _buzz_t := 0.0
+signal flapped(open: bool) ## Klappe geht auf oder zu
+signal flap_ready ## ab jetzt darf sie auf
+var _flap_was := false
+var _flap_can := false
 var beat := 0.0 ## Uhr für das Rücklicht
 
 var _half_way := false
@@ -82,14 +86,24 @@ func _process(delta: float) -> void:
 	else:
 		var left := minf(delta, 0.1)
 		while left > 0.0: var dt := minf(left, 1.0 / 120.0); left -= dt; step(dt)
-	_pose(delta); _feedback(delta)
+	_pose(delta); _feedback(delta); _flap_news()
+
+
+## Ton und Meldung, wenn sich am Heckflügel etwas ändert
+func _flap_news() -> void:
+	if not drs: return
+	var can := flap_open or drs.why(self) == ""
+	if can and not _flap_can and not flap_open: sound.ready_beep(); flap_ready.emit()
+	if flap_open != _flap_was: sound.flap(flap_open); flapped.emit(flap_open)
+	_flap_can = can; _flap_was = flap_open
 
 
 func mend() -> void: super(); skin.wounds(self, _wheels)
 
 
 func _drive() -> void:
-	var want := track.speed[(int(s / track.length * track.n) + 1) % track.n]; follow(0.0, want * pace(want))
+	var want := track.speed[(int(s / track.length * track.n) + 1) % track.n]; follow(0.0, (want + Drs.more(want, flap)) * pace(want))
+	if drs: drs.use(self)
 
 
 func drive(dt: float, vl: float, mu: float) -> float:
@@ -141,10 +155,10 @@ func _feedback(delta: float) -> void:
 	note_t -= delta; var v := vel.length(); var lit := gears.dots(); var blink := gears.limiting(); var off := Color.TRANSPARENT
 	var skid := 1.0 if loose else maxf(absf(yaw_rate) / max_yaw(v) - 0.85, 0.0) * 5.0 if v > 12.0 else 0.0
 	sound.update(delta, gears, throttle, v, ground, clampf(maxf(skid, (brake - 0.9) * 6.0 if v > 12.0 else 0.0), 0.0, 1.0) * float(ground == Track.ROAD))
-	skin.lamp(Weather.lamp(self, beat))
+	skin.flap(flap); skin.lamp(Weather.lamp(self, beat))
 	var lamps := PackedVector4Array()
 	for q in 21:
-		var c := Dash.dot_color(q, lit, blink) if q < 15 else (Color(0.05, 0.25, 1.0) if slip else off) if q < 18 else (Dash.YELLOW if lap_bad or _shake > 0.05 else off)
+		var c := Dash.dot_color(q, lit, blink) if q < 15 else (Color(0.05, 0.25, 1.0) if slip else Dash.GREEN if _flap_can and not flap_open else off) if q < 18 else (Dash.YELLOW if lap_bad or _shake > 0.05 else off)
 		lamps.append(Vector4(c.r, c.g, c.b, c.a))
 	skin.leds.set_shader_parameter("lights", lamps)
 	for q in 2: _pull[q] = move_toward(_pull[q], 0.0, delta * 6.0); _paddles[q].rotation.y = (1 if q else -1) * -0.22 * smoothstep(0.0, 0.6, _pull[q]) # Wippe zum Fahrer ziehen

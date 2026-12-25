@@ -2,11 +2,11 @@ class_name Keys extends RefCounted
 ## Tastenbelegung: physische Tasten und Gamepad, gespeichert in user://tasten.cfg
 
 const FILE := "user://tasten.cfg"
-const ACTIONS: Array = [["gas", "Gas", KEY_W], ["brake", "Bremse", KEY_S], ["left", "Links lenken", KEY_A], ["right", "Rechts lenken", KEY_D], ["shift_up", "Hochschalten", KEY_E], ["shift_down", "Runterschalten", KEY_Q], ["reset", "Zurücksetzen", KEY_R], ["limiter", "Tempo 80 (Box)", KEY_L], ["tyre", "Reifen für den Stopp", KEY_T]]
+const ACTIONS: Array = [["gas", "Gas", KEY_W], ["brake", "Bremse", KEY_S], ["left", "Links lenken", KEY_A], ["right", "Rechts lenken", KEY_D], ["shift_up", "Hochschalten", KEY_E], ["shift_down", "Runterschalten", KEY_Q], ["drs", "Heckflügel (DRS)", KEY_SPACE], ["reset", "Zurücksetzen", KEY_R], ["limiter", "Tempo 80 (Box)", KEY_L], ["tyre", "Reifen für den Stopp", KEY_T]]
 const FIXED := {"restart": KEY_BACKSPACE, "auto": KEY_P, "help": KEY_H, "keys": KEY_F1, "menu": KEY_ESCAPE}
 const FIXED_NAMES := {KEY_BACKSPACE: "Neustart", KEY_P: "Autopilot", KEY_H: "Hilfe", KEY_F1: "Tasten ändern", KEY_ESCAPE: "das Menü", KEY_ENTER: "Alles übernehmen", KEY_KP_ENTER: "Alles übernehmen"}
 const ARROWS := {"gas": KEY_UP, "brake": KEY_DOWN, "left": KEY_LEFT, "right": KEY_RIGHT} ## zusätzlich, solange frei
-const PAD := {"gas": [JOY_AXIS_TRIGGER_RIGHT, 1], "brake": [JOY_AXIS_TRIGGER_LEFT, 1], "left": [JOY_AXIS_LEFT_X, -1], "right": [JOY_AXIS_LEFT_X, 1], "shift_up": JOY_BUTTON_RIGHT_SHOULDER, "shift_down": JOY_BUTTON_LEFT_SHOULDER, "reset": JOY_BUTTON_X, "limiter": JOY_BUTTON_A, "tyre": JOY_BUTTON_DPAD_UP}
+const PAD := {"gas": [JOY_AXIS_TRIGGER_RIGHT, 1], "brake": [JOY_AXIS_TRIGGER_LEFT, 1], "left": [JOY_AXIS_LEFT_X, -1], "right": [JOY_AXIS_LEFT_X, 1], "shift_up": JOY_BUTTON_RIGHT_SHOULDER, "shift_down": JOY_BUTTON_LEFT_SHOULDER, "drs": JOY_BUTTON_Y, "reset": JOY_BUTTON_X, "limiter": JOY_BUTTON_A, "tyre": JOY_BUTTON_DPAD_UP}
 const PAD_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB", JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_DPAD_UP: "Steuerkreuz ↑", JOY_BUTTON_DPAD_DOWN: "Steuerkreuz ↓", JOY_BUTTON_DPAD_LEFT: "Steuerkreuz ←", JOY_BUTTON_DPAD_RIGHT: "Steuerkreuz →"}
 
 static var map := {} ## Aktion -> Code: "k87" Taste, "b10" Gamepad-Knopf, "a5+" Achse

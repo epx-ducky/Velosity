@@ -8,7 +8,7 @@ const BOARD := Vector2i(1200, 330) ## Rennanzeige über dem Halo
 const SEAT_PANEL := [Vector3(0, 0.03, -1.70), 1.95] ## Mitte vom Auge aus und Breite in Metern, im Cockpit
 const ROOM_PANEL := [Vector3(-0.52, 0.12, -2.05), 2.0] ## links vor dem Betrachter, rechts daneben steht das Auto
 const LAYER := 100 ## Zeichenreihenfolge über Cockpit und Strecke
-const HELP := [["Rechter Trigger", "Gas"], ["Linker Trigger", "Bremse"], ["Stick links oder rechts", "Lenken, andere Arten unter Pause"], ["Rechter Griff (Mittelfinger)", "Hochschalten, am Ende von Gelb"], ["Linker Griff (Mittelfinger)", "Runterschalten, im Stand rückwärts"], ["A", "Halten: Tempo 80 für die Boxengasse"], ["B", "Halten: zurück auf die Strecke"], ["X", "Reifen für den Stopp wählen"], ["Y", "Pause"]]
+const HELP := [["Rechter Trigger", "Gas"], ["Linker Trigger", "Bremse"], ["Stick links oder rechts", "Lenken, andere Arten unter Pause"], ["Rechter Griff (Mittelfinger)", "Hochschalten, am Ende von Gelb"], ["Linker Griff (Mittelfinger)", "Runterschalten, im Stand rückwärts"], ["A", "Kurz: Heckflügel (DRS). Halten: Tempo 80 für die Box"], ["B", "Halten: zurück auf die Strecke"], ["X", "Reifen für den Stopp wählen"], ["Y", "Pause"]]
 const BUZZ := {"aus": 0.0, "normal": 1.0, "stark": 1.6} ## Einstellung Vibration
 
 static var fake := "--brille" in OS.get_cmdline_user_args()
@@ -86,7 +86,7 @@ func _view(vp: SubViewport, px: Vector2i, on: MeshInstance3D) -> void:
 
 ## Menü, Rennanzeige und Tafeln der Fahrt übernehmen
 func adopt(status: Label, note: Label, lamps: Control) -> void:
-	main.car.ahead = ride; main.car.gears.shifted.connect(click); var menu: Menu = main.menu; menu.vr = self; menu.stage = _stage; screen.add_child(menu)
+	main.car.flap_ready.connect(click.bind(true)); main.car.flapped.connect(func(_open: bool) -> void: click(true)); main.car.ahead = ride; main.car.gears.shifted.connect(click); var menu: Menu = main.menu; menu.vr = self; menu.stage = _stage; screen.add_child(menu)
 	for c: Control in [status, note, lamps]: c.reparent(board, false)
 	status.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); status.offset_top = 6; status.offset_bottom = 90; status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; status.add_theme_font_size_override("font_size", 34)
 	note.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); note.offset_top = 196; note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; note.add_theme_font_size_override("font_size", 42)
@@ -185,6 +185,9 @@ func press(b: String, hand: int) -> void:
 		return
 	match _name(b, hand):
 		"l_ax_button": _act("tyre")
+		"r_ax_button":
+			var car: Car = main.car
+			if car.flap_open or main.drs.why(car) == "": _act("drs"); _press["ax_button"] = -1.0 # dieser Druck gilt nur dem Heckflügel, sonst käme bei Tempo 300 der Begrenzer dazu
 		"l_by_button", "l_menu_button": menu.pause()
 
 
