@@ -22,6 +22,7 @@ var _steer: Node3D
 var _rest: Transform3D
 var _wheels: Array[Node3D] = []
 var _turn := 0.0
+var _stand := 0.0 ## so lange will ein Fahrer schon los und kommt nicht weg
 var _sway := 0.0
 var _load: AudioStreamPlayer3D
 var _idle: AudioStreamPlayer3D
@@ -106,7 +107,9 @@ func _follow(want: float) -> void:
 
 
 func step(dt: float) -> void:
-	if bot and not held: think(dt)
+	if bot and not held:
+		think(dt); _stand = _stand + dt if go and throttle > 0.3 and vel.length() < 0.6 else 0.0
+		if _stand > 2.5: _stand = 0.0; place(s, clampf(x, -1.5, 1.5), 1.5) # hängt am Reifenstapel: schiebt sich zurück auf die Strecke
 	super(dt)
 
 
