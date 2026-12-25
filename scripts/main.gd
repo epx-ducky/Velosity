@@ -39,6 +39,7 @@ var _orbit := 0.0
 var wreck := Wreck.new()
 var form := Formation.new()
 var pit := Pit.new()
+var drama: StoryDrive ## Regie, wenn diese Fahrt zur Story gehört
 var _night := ColorRect.new() ## alles schwarz nach dem tödlichen Aufprall
 var _shot := [] ## geglättete Kameraeinstellung im Hauptmenü
 const SHOTS := { ## Winkel (0 = von vorn), Höhe, Abstand, Schwenk, Blick neben das Auto, Öffnung
@@ -48,7 +49,7 @@ const SHOTS := { ## Winkel (0 = von vorn), Höhe, Abstand, Schwenk, Blick neben 
 func _ready() -> void:
 	quest = quest or "--quest" in _args
 	night = "--day" not in _args
-	Keys.read(); Keys.apply()
+	Keys.read(); Keys.apply(); Tuning.read(Prefs._own and not StoryBook.driving()) # in der Story fährt jeder das Auto des Teams
 	add_child(world); world.setup(track, quest, night)
 	car.process_priority = -1 # erst das Auto bewegen, dann die Kamera setzen: sonst hängt sie bei Tempo einen Meter zurück
 	car.track = track; car.night = night; car.model = "car_quest" if quest else "car"; add_child(car); car.place(track.start - 10.5, -3.1); _blob(car)
@@ -56,7 +57,7 @@ func _ready() -> void:
 	if "--solo" not in _args: _rivals()
 	wreck.track = track; wreck.cam = cam; add_child(wreck); wreck.watch(car, car.skin, car._wheels); car.broke.connect(_hurt)
 	for r in rivals: wreck.watch(r, r.skin, r._wheels)
-	var teams: Array[Color] = []; for w: Dictionary in Prefs.data("drivers").fahrer: teams.append(Color(w.farbe[0], w.farbe[1], w.farbe[2]))
+	var teams: Array[Color] = []; for w: Dictionary in StoryBook.drivers().fahrer: teams.append(Color(w.farbe[0], w.farbe[1], w.farbe[2]))
 	teams.append(car.skin.tint[1]); add_child(pit); pit.setup(track, teams); pit.field = field; pit.told.connect(func(t: String, good: bool) -> void: _tell(t, good, 3.5))
 	add_child(form); form.setup(track, night); form.panel.visible = false; form.started.connect(func() -> void: car.lap_on = false; car._half_way = false; _tell("Los!", true, 1.2))
 	car.autopilot = "--autopilot" in _args
@@ -86,7 +87,8 @@ func _ready() -> void:
 	else: add_child(menu)
 	menu.begin.connect(begin); menu.leave.connect(_to_menu); menu.other_track.connect(func() -> void: back = true; get_tree().reload_current_scene()); menu.look_changed.connect(func() -> void: world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels())
 	menu.restart.connect(restart); menu.level_changed.connect(_strength); menu.keys_changed.connect(_show_help); Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
-	if (vr or not quest) and not "--autopilot" in _args and not "--test" in " ".join(_args): _to_menu(); (menu.race if back else menu.home).call(); back = false
+	if StoryBook.driving(): drama = StoryDrive.new(); drama.main = self; add_child(drama)
+	elif (vr or not quest) and not "--autopilot" in _args and not "--test" in " ".join(_args): _to_menu(); (menu.race if back else menu.home).call(); back = false
 	for a in _args:
 		if a.begins_with("--test="): var t: Node = load("res://tests/%s.gd" % a.get_slice("=", 1)).new(); t.set("main", self); add_child(t)
 
@@ -124,7 +126,7 @@ func aim_mirrors() -> void: _rear.global_transform = car.global_transform * Tran
 
 
 func _rivals() -> void:
-	var data := Prefs.data("drivers"); field.cars.append(car); car.field = field
+	var data := StoryBook.drivers(); field.cars.append(car); car.field = field
 	for w: Dictionary in data.fahrer:
 		var r := Rival.new(); r.who = w; r.setup(track, night, "car_quest", Color(w.farbe[0], w.farbe[1], w.farbe[2]), Color(w.akzent[0], w.akzent[1], w.akzent[2])); add_child(r); rivals.append(r); field.cars.append(r); r.field = field; _blob(r)
 	_strength(); _grid()
@@ -136,7 +138,9 @@ func _strength() -> void:
 	for a in _args:
 		if a.begins_with("--seed="): seed_ = int(a.get_slice("=", 1))
 		if a.begins_with("--staerke="): level = a.get_slice("=", 1)
-	for i in rivals.size(): rivals[i].grip_k = 1.0 + Tuning.D.gegner.halt * Tuning.season(); rivals[i].drive_as(Tuning.rival(Prefs.data("drivers").fahrer[i]), Prefs.data("drivers").staerke[level], seed_) # mit jedem Sieg etwas stärker
+	for i in rivals.size(): 
+		if drama: rivals[i].grip_k = 1.0; rivals[i].drive_as(StoryBook.drivers().fahrer[i], drama.strength, seed_); continue
+		rivals[i].grip_k = 1.0 + Tuning.D.gegner.halt * Tuning.season(); rivals[i].drive_as(Tuning.rival(Prefs.data("drivers").fahrer[i]), Prefs.data("drivers").staerke[level], seed_) # mit jedem Sieg etwas stärker
 
 
 ## Startplätze hinter der Linie, versetzt links und rechts. Platz 0 steht vorn.
@@ -202,6 +206,7 @@ func _race(delta: float) -> void:
 	for c in field.cars:
 		if not _finish.has(c) and c.gone >= laps * track.length: _finish[c] = _clock + c.penalty
 	if not _finish.has(car) or _clock < _finish[car]: return # Strafsekunden absitzen
+	if drama: laps = 0; drama.finished.emit(); return
 	var list := field.order(); list.sort_custom(func(a: Vehicle, b: Vehicle) -> bool: return _finish.get(a, INF) < _finish.get(b, INF) if _finish.has(a) or _finish.has(b) else a.gone > b.gone); var rows := []
 	for i in list.size():
 		var c := list[i]; var t: String = "Ausgefallen" if c.out else "+%d m" % maxi(1, int(car.gone - c.gone)) if not _finish.has(c) else Car.clock(_finish[c]) if i == 0 else "+%.1f s" % (_finish[c] - _finish[list[0]]); rows.append([i + 1, (c as Rival).who.name if c is Rival else "Du", t.replace(".", ",") if i else t, c == car, (c as Rival).colour if c is Rival else Look.ACCENT])
@@ -228,6 +233,7 @@ func _wake() -> void:
 
 ## Ausgefallene Gegner nach einer Weile bergen, beim eigenen Auto nach dem Ausrollen die Ausfallseite zeigen
 func _losses() -> void:
+	if drama: return # die Regie macht nach einem Unfall weiter
 	for r in rivals:
 		if r.out and r.visible and r.out_t > Vehicle.H.bergen_nach and mode == "rennen": field.cars.erase(r); r.visible = false; wreck.drop(r)
 	if not car.out or car.out_t < (4.0 if car.dead else 3.6 if car.burnt else 2.5) or car.vel.length() > 1.0 and car.out_t < (4.0 if car.burnt else 6.0): return
@@ -250,6 +256,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("reset"):
 		if mode == "frei" and not car.burnt: car.mend(); wreck.clear() # allein auf der Strecke repariert R das Auto
 		if not car.out: car.reset()
+	elif e.is_action_pressed("restart") and drama: StoryBook.again(get_tree())
 	elif e.is_action_pressed("restart"): restart()
 	elif e.is_action_pressed("help"): _show_help()
 	elif e.is_action_pressed("shift_up"): _shift(true)
@@ -258,7 +265,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("tyre"): var k: Array = Pit.D.sorten.keys(); car.next_tyre = k[(k.find(car.next_tyre) + 1) % k.size()]; _tell("Nächster Stopp: %s" % Pit.D.sorten[car.next_tyre].name, true, 1.6)
 	elif e.is_action_pressed("menu"): menu.pause()
 	elif e.is_action_pressed("keys") and not vr: menu.bind()
-	elif e.is_action_pressed("auto"): car.autopilot = not car.autopilot
+	elif e.is_action_pressed("auto") and not drama: car.autopilot = not car.autopilot
 
 
 func _process(delta: float) -> void:
@@ -282,6 +289,7 @@ func _process(delta: float) -> void:
 	if laps: _race(delta)
 	_losses()
 	_dash.visible = view != 0; _note.text = car.note; _note.modulate = Color(Dash.GREEN if car.note_good else Dash.YELLOW, clampf(car.note_t * 3.0, 0.0, 1.0))
+	if drama: _hud.text = ""; return
 	_hud.text = ("Platz %d / %d   " % [field.rank(car), rivals.size() + 1] if rivals and mode == "rennen" else "") + ("Aufwärmrunde, höchstens %d km/h   " % roundi(Formation.W.hinten * 3.6) if form.phase == "runde" else "Runde %d von %d   " % [clampi(int(car.gone / track.length) + 1, 1, laps), laps] if laps else "") + ("" if form.phase in ["runde", "ampel"] else "Zeit %s   Letzte %s   Beste %s" % [Car.clock(car.lap_time) if car.lap_on else "ab Startlinie", _t(car.last_lap), _t(car.best_lap)])
 	if form.phase in ["", "los"] and not pit.plans.is_empty(): _hud.text += "   Reifen %s%s" % [Pit.D.sorten[car.tyres.kind].name, ", noch %d %%" % maxi(0, roundi(100.0 - 100.0 * car.tyres.wear.max())) if laps else ""]
 

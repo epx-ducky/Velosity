@@ -25,9 +25,7 @@ var _punkte := {}
 var _punkt_mat: StandardMaterial3D
 var _war := [false, false]
 var _dreh := false
-var _screen: SubViewport
-var _panel: MeshInstance3D
-var _black: MeshInstance3D
+var _panel: StoryPanel
 var _panel_yaw := 0.0
 var _nah := Vector3.ZERO ## Zeiger der Maushand beim Halten
 var _links := Transform3D.IDENTITY
@@ -58,18 +56,11 @@ func _exit_tree() -> void: if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: Inp
 
 ## Untertitel in der Brille: Tafel, die dem Blick träge folgt
 func _tafel() -> void:
-	_screen = SubViewport.new(); _screen.size = Vector2i(1600, 900); _screen.disable_3d = true; _screen.transparent_bg = true; _screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(_screen); var ui: StoryUi = szene.ctx.ui; ui.vr = true; if ui.get_parent(): ui.reparent(_screen, false) 
-	else: _screen.add_child(ui)
-	_panel = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(1.9, 1.9 * 9.0 / 16.0); _panel.mesh = q; var m := _flach(100); m.albedo_texture = _screen.get_texture(); m.blend_mode = BaseMaterial3D.BLEND_MODE_PREMULT_ALPHA; _panel.material_override = m; _panel.top_level = true; add_child(_panel)
-	_black = MeshInstance3D.new(); var b := QuadMesh.new(); b.size = Vector2(4, 4); _black.mesh = b; _black.material_override = _flach(90); _black.position.z = -0.25; kopf.add_child(_black)
+	_panel = StoryPanel.new(szene.ctx.ui, kopf); add_child(_panel); _panel.board.top_level = true
 	if not Vr.fake: var xr := XRServer.find_interface("OpenXR") as OpenXRInterface; xr.pose_recentered.connect(mitte); mitte.call_deferred()
 
 
 func mitte() -> void: XRServer.center_on_hmd(XRServer.RESET_BUT_KEEP_TILT, false)
-
-
-func _flach(order: int) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.no_depth_test = true; m.disable_fog = true; m.render_priority = order; m.albedo_color = Color.WHITE if order == 100 else Color.BLACK; return m
 
 
 ## An einen Ort stellen: Fußpunkt, Drehung, Augenhöhe
@@ -171,7 +162,7 @@ func _fass(h: Hand) -> void:
 
 func _tafel_folgt(delta: float) -> void:
 	var y := kopf.global_basis.get_euler().y; var d := angle_difference(_panel_yaw, y); if absf(d) > 0.38: _panel_yaw += (absf(d) - 0.30) * signf(d) * (1.0 - exp(-delta * 4.0))
-	var b := Basis(Vector3.UP, _panel_yaw); _panel.global_transform = Transform3D(b * Basis(Vector3.RIGHT, -0.12), kopf.global_position + b * Vector3(0, -0.12, -1.9)); (_black.material_override as StandardMaterial3D).albedo_color.a = szene.ctx.ui.darkness; _black.visible = szene.ctx.ui.darkness > 0.001
+	var b := Basis(Vector3.UP, _panel_yaw); _panel.board.global_transform = Transform3D(b * Basis(Vector3.RIGHT, -0.12), kopf.global_position + b * Vector3(0, -0.12, -1.9))
 
 
 # ------------------------------------------------------------ Gehen

@@ -27,6 +27,9 @@ Abgerufen am 24.12.2026, bearbeitet mit `tools/build_audio.py` (geschnitten, auf
 | `tyre_squeal_loop*.wav` | [Freesound 71737](https://freesound.org/s/71737/), [71738](https://freesound.org/s/71738/) | audible-edge | CC0 |
 | `impact_light.wav`, `impact_heavy.wav` | [Freesound 332058](https://freesound.org/s/332058/), [726486](https://freesound.org/s/726486/) | qubodup, JoMungus | CC0 |
 | `wind_loop`, `kerb_loop`, `crackle`, `explosion` | selbst erzeugt | | |
+| `story/*.ogg`, Männerstimmen (Computerstimme) | [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice), gesprochen mit piper | Thorsten Müller | CC0 |
+| `story/*.ogg`, Frauen- und Kinderstimmen (Computerstimme) | [dataset-voice-kerstin](https://github.com/rhasspy/dataset-voice-kerstin), gesprochen mit piper | Kerstin | CC0 |
+| `story/`: Musik, Summen, Regen, Klopfen, Kartmotor | selbst erzeugt | | |
 
 Alles in `assets/generated` erzeugen die Skripte `tools/build_*.py` selbst: Strecke, Auto, Bäume, Zuschauer, Werbung, Motorsound. Alle Namen, Marken und Designs sind erfunden.
 

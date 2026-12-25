@@ -330,20 +330,21 @@ def backe(o, n, proben):
 
 
 def spatz():
-    """Kinderzeichnung auf hellem Gewebeband, t_spatz.jpg"""
+    """Noras Zeichnung auf hellem Gewebeband, t_spatz.jpg: zwei Vögel, der große ist Elias"""
     from PIL import Image, ImageDraw, ImageFilter
     rs = np.random.RandomState(8); w, h = 640, 400; g = rauschen(640, 90, rs, 3)[:h, :w]; faden = .04 * np.sin(np.arange(w) * 1.3)[None] + .04 * np.sin(np.arange(h) * 1.3)[:, None]; i = Image.fromarray((np.clip(np.array([.87, .84, .74]) * (.90 + .1 * g + faden * .5)[..., None], 0, 1) * 255).astype(np.uint8)); d = ImageDraw.Draw(i)
-    def strich(P, c, b): # zittriger Filzstift
-        Q = []
-        for (x0, y0), (x1, y1) in zip(P, P[1:]):
-            for t in np.linspace(0, 1, 14): Q.append((x0 + (x1 - x0) * t + rs.randn() * 1.1, y0 + (y1 - y0) * t + rs.randn() * 1.1))
-        for x, y in Q: r = b * (.9 + .2 * rs.rand()); d.ellipse((x - r, y - r, x + r, y + r), c)
-    k = lambda cx, cy, a, b, v=0, z=6.4: [(cx + a * math.cos(t), cy + b * math.sin(t)) for t in np.linspace(v, z, 26)]
-    br, sw = (112, 66, 38), (28, 28, 40)
-    for q in range(26): x = 190 + q * 8.5; e = 70 * math.sqrt(max(0, 1 - ((x - 300) / 118) ** 2)); strich([(x, 215 - e * .8), (x + 14, 215 + e * .8)], (150, 98, 60), 3.4) if e > 8 else None
-    strich(k(300, 215, 122, 78), br, 5); strich(k(432, 150, 50, 46, .3, 6.8), br, 5); strich([(478, 140), (528, 158), (474, 172)], (222, 130, 20), 5); strich(k(442, 140, 7, 7), sw, 5); strich([(182, 200), (96, 150), (112, 196), (84, 214), (184, 236)], br, 5); strich([(250, 200), (300, 262), (352, 200), (300, 214), (250, 200)], br, 5)
-    for x in (280, 330): strich([(x, 292), (x - 4, 346)], (222, 130, 20), 4.5); strich([(x - 26, 352), (x - 4, 346), (x + 18, 354)], (222, 130, 20), 4.5)
-    strich([(546, 60), (530, 40), (512, 58), (546, 98), (580, 58), (562, 40), (546, 60)], (200, 40, 50), 5)
+    k = lambda cx, cy, a, b, v=0, z=6.4: [(cx + a * math.cos(t), cy + b * math.sin(t)) for t in np.linspace(v, z, 26)]; sw = (28, 28, 40)
+    def vogel(ox, oy, m, dreh, br, fuell):
+        def strich(P, c, b): # zittriger Filzstift
+            Q = []; P = [(ox + x * m * dreh, oy + y * m) for x, y in P]
+            for (x0, y0), (x1, y1) in zip(P, P[1:]):
+                for t in np.linspace(0, 1, 14): Q.append((x0 + (x1 - x0) * t + rs.randn() * 1.1, y0 + (y1 - y0) * t + rs.randn() * 1.1))
+            for x, y in Q: r = b * (.9 + .2 * rs.rand()); d.ellipse((x - r, y - r, x + r, y + r), c)
+        for q in range(26): x = -110 + q * 8.5; e = 70 * math.sqrt(max(0, 1 - (x / 118) ** 2)); strich([(x, -e * .8), (x + 14, e * .8)], fuell, 2.6) if e > 8 else None
+        strich(k(0, 0, 122, 78), br, 4.6); strich(k(132, -65, 50, 46, .3, 6.8), br, 4.6); strich([(178, -75), (228, -57), (174, -43)], (222, 130, 20), 4.6); strich(k(142, -75, 7, 7), sw, 4.6); strich([(-118, -15), (-204, -65), (-188, -19), (-216, -1), (-116, 21)], br, 4.6); strich([(-50, -15), (0, 47), (52, -15), (0, -1), (-50, -15)], br, 4.6)
+        for x in (-20, 30): strich([(x, 77), (x - 4, 131)], (222, 130, 20), 4); strich([(x - 26, 137), (x - 4, 131), (x + 18, 139)], (222, 130, 20), 4)
+        return strich
+    vogel(182, 210, .80, 1, (112, 66, 38), (150, 98, 60)); s = vogel(492, 248, .56, -1, (60, 74, 110), (110, 128, 168)); s([(270, -300), (298, -330), (326, -300), (270, -232), (212, -300), (242, -330), (270, -300)], (200, 40, 50), 4.6)
     i.filter(ImageFilter.GaussianBlur(.7)).save(OUT + "t_spatz.jpg", quality=92)
 
 
