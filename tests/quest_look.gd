@@ -19,7 +19,7 @@ func _ready() -> void:
 				for i in main.rivals.size(): main.rivals[i].place(s + [15.0, 29.0, 62.0, 90.0, 120.0, -20.0, -50.0][i], main.rivals[i].lane(s + [15.0, 29.0, 62.0, 90.0, 120.0, -20.0, -50.0][i]), 60.0)
 			if c == "box": car.place(tr.start + main.pit.box(7), main.pit.stand); main.pit._crews[7].take(car, car._wheels, "weich"); main.pit._crews[7].show_at(0.9, 2.5)
 			for r: Rival in main.rivals: r.show_pose(0.5)
-			car.show_helmet(c in ["nah", "box"]); car._pose(0.5); car._feedback(0.016); main.view = 1 if c == "helm" else 0; main._camera(1.0); cam.fov = 90.0; var g := car.global_transform
+			car.show_helmet(c in ["nah", "box"]); car.skin.strut("ganz" if c in ["nah", "box"] else _arg("strebe", "aus")); car._pose(0.5); car._feedback(0.016); main.view = 1 if c == "helm" else 0; main._camera(1.0); cam.fov = 90.0; var g := car.global_transform
 			if c == "nah": cam.global_position = g * Vector3(3.0, 1.35, -4.3); cam.look_at(g * Vector3(0, 0.45, -0.3)); cam.fov = 50.0
 			if c == "gegner": var h: Transform3D = main.rivals[0].global_transform; cam.global_position = h * Vector3(-3.0, 1.5, 4.6); cam.look_at(h * Vector3(0, 0.4, 0)); cam.fov = 50.0
 			if c == "box": cam.global_position = g * Vector3(-4.5, 1.9, -4.6); cam.look_at(g * Vector3(0, 0.6, 0)); cam.fov = 62.0

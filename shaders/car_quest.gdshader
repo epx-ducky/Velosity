@@ -40,6 +40,7 @@ varying vec4 fl;
 varying float sun_vis;
 varying flat int kind;
 
+uniform float strut = 1.0; // Breite der Halo-Mittelstrebe, 0 = weg
 uniform float flap = 0.0; // Klappe im Heckflügel, 1 = offen
 
 void vertex() {
@@ -50,21 +51,22 @@ void vertex() {
 	}
 	if (VERTEX.z < -2.4 && VERTEX.y < 0.34 && abs(VERTEX.x) > 0.19 && (VERTEX.x < 0.0 ? broken.x : broken.y) >= 0.6) VERTEX = vec3(sign(VERTEX.x) * 0.18, 0.2, -2.45);
 	if (VERTEX.z > 2.12 && VERTEX.y > 0.5 && broken.z >= 0.6) VERTEX = vec3(0.0, 0.55, 2.2);
+	if (strut < 1.0 && int(UV.x + 0.5) == 13 && abs(VERTEX.x) < 0.03 && VERTEX.z < -0.55 && VERTEX.y < 0.884) VERTEX = strut > 0.0 ? vec3(VERTEX.x * strut, VERTEX.yz) : vec3(0.0, 0.915, -0.59); // Strebe schmaler oder im Halo versteckt
 	wn = mat3(MODEL_MATRIX) * NORMAL; wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; kind = int(UV.x + 0.5);
 	fl = hall > 0.5 ? vec4(0.15, 0.80, -0.25, 1.5) : flood_at(wpos.xz); sun_vis = sunlit > 0.5 ? textureLod(light_map, (wpos.xz - flood_rect.xy) / flood_rect.zw, 0.0).r : 0.0;
 }
 
 // Himmel, Horizont, Boden und Lampenreihen in Blickrichtung r
-vec3 surround(vec3 r, float soft, bool lamps) {
+vec3 surround(vec3 r, float soft, bool lamps, float spread) { // spread: wie weit die Richtung von Bildpunkt zu Bildpunkt springt
 	vec3 q = frame * r; float up = smoothstep(-0.03 - soft, 0.03 + soft, q.y);
 	if (sunlit > 0.5) return mix(vec3(0.075, 0.074, 0.072) * (0.5 + length(sky_hor)), mix(sky_hor, sky_top, 1.0 - exp(-max(q.y, 0.0) * 3.0)), up);
 	vec3 low = vec3(0.060, 0.058, 0.055) * (0.35 + 0.65 * smoothstep(0.0, -0.5, q.y)); vec3 high = sky_top * dusk + vec3(0.006, 0.008, 0.013) + vec3(0.16, 0.115, 0.07) * exp(-abs(q.y) * 13.0);
 	vec3 c = mix(low, high, up);
 	if (lamps && q.y > 0.04) {
-		float t = along.w / q.y; float x = q.x * t + along.y; float s = q.z * t + along.x; float w = 0.02 * t * (soft * 28.0 + 0.35);
+		float t = along.w / q.y; float x = q.x * t + along.y; float s = q.z * t + along.x; float skip = t * spread / q.y; float w = 0.02 * t * (soft * 28.0 + 0.35) + skip; float dim = 4.5 / (4.5 + skip) * 3.6 / (3.6 + skip); // viele ferne Lampen in einem Bildpunkt werden ein weicher Schein statt Funkeln
 		for (int k = 0; k < 2; k++) {
 			float sg = k == 0 ? -1.0 : 1.0; float a = fract((s + float(k) * along.z * 0.5) / along.z + 0.5) - 0.5; vec2 d = vec2((a * along.z) / (4.5 + w), (x - sg * 16.5) / (3.6 + w));
-			c += LAMP_COL * (1.0 - smoothstep(0.6, 1.5, max(abs(d.x), abs(d.y)))) * (22.0 / (1.0 + soft * 150.0)) * smoothstep(0.04, 0.16, q.y);
+			c += LAMP_COL * (1.0 - smoothstep(0.6, 1.5, max(abs(d.x), abs(d.y)))) * (22.0 / (1.0 + soft * 150.0)) * smoothstep(0.04, 0.16, q.y) * dim;
 		}
 	}
 	return c;
@@ -94,12 +96,13 @@ void fragment() {
 	vec3 n = normalize(ln); vec3 c = COLOR.rgb; float ao = COLOR.a; float rough = 0.5; float metal = 0.0; float coat = 0.0; float px = length(fwidth(lp)); vec3 emi = vec3(0.0); vec3 a = abs(n); vec2 uv = a.y > max(a.x, a.z) ? lp.xz : (a.x > a.z ? lp.zy : lp.xy);
 	if (kind == 0) { // Lack
 		bool side = a.x > 0.52; float f = (-lp.z + 3.1) / 6.2; vec2 t = side ? vec2(f, 1.0 - ((ln.x > 0.0 ? 0.8 : 0.6) + lp.y / 6.2)) : vec2(f, 1.0 - (0.2 + (1.2 - lp.x * (ln.y < 0.0 ? -1.0 : 1.0)) / 6.2));
-		vec4 q = texture(livery_n, t); float white; float red;
+		vec3 ex = dFdx(lp) / 6.2; vec3 ey = dFdy(lp) / 6.2; float flip = ln.y < 0.0 ? -1.0 : 1.0; vec2 gx = side ? -ex.zy : vec2(-ex.z, ex.x * flip); vec2 gy = side ? -ey.zy : vec2(-ey.z, ey.x * flip); // eigene Ableitungen: an der Naht zwischen Seite und Oberseite blitzen sonst weiße Punkte auf
+		vec4 q = textureGrad(livery_n, t, gx, gy); float white; float red;
 		if (own > 0.5) { // Lack aus der Garage
-			vec2 lg = texture(logos, t).rg;
-			if (design == 0) { vec3 l = to_lin(texture(livery, t).rgb); white = smoothstep(0.25, 0.6, min(l.r, min(l.g, l.b))); red = COLOR.r > 0.4 ? 1.0 : smoothstep(0.12, 0.45, l.r - l.b); if (COLOR.r > 0.4) white = 0.0; float no = smoothstep(0.2, 0.6, lg.g); red = max(red, no); white = max(white * (1.0 - no), lg.r); }
+			vec2 lg = textureGrad(logos, t, gx, gy).rg;
+			if (design == 0) { vec3 l = to_lin(textureGrad(livery, t, gx, gy).rgb); white = smoothstep(0.25, 0.6, min(l.r, min(l.g, l.b))); red = COLOR.r > 0.4 ? 1.0 : smoothstep(0.12, 0.45, l.r - l.b); if (COLOR.r > 0.4) white = 0.0; float no = smoothstep(0.2, 0.6, lg.g); red = max(red, no); white = max(white * (1.0 - no), lg.r); }
 			else { vec2 k = pattern(lp, px * 0.7 + 0.0005); red = max(k.x, design == 4 ? 0.0 : step(0.4, COLOR.r)); white = max(k.y * step(COLOR.r, 0.4), lg.r); }
-		} else { vec3 l = to_lin(texture(livery, t).rgb); white = smoothstep(0.25, 0.6, min(l.r, min(l.g, l.b))); red = smoothstep(0.12, 0.45, l.r - l.b); if (COLOR.r > 0.4 || side && abs(lp.z - 1.72) < 0.17 && abs(lp.y - 0.785) < 0.085) { red = 1.0; white = 0.0; } }
+		} else { vec3 l = to_lin(textureGrad(livery, t, gx, gy).rgb); white = smoothstep(0.25, 0.6, min(l.r, min(l.g, l.b))); red = smoothstep(0.12, 0.45, l.r - l.b); if (COLOR.r > 0.4 || side && abs(lp.z - 1.72) < 0.17 && abs(lp.y - 0.785) < 0.085) { red = 1.0; white = 0.0; } }
 		c = mix(mix(base, accent, red), trim, white); vec2 g = (q.rg * 2.0 - 1.0) * 0.9; n = side ? bump(n, vec3(0.0, -g.y, g.x)) : bump(n, vec3(g.y, 0.0, g.x));
 		float gap = smoothstep(0.1, 0.9, q.a); float dirt = q.b * smoothstep(0.75, 0.1, lp.y) * 0.55 + 0.05 * q.b; metal = 0.55 * (1.0 - white) * (1.0 - red * 0.55); rough = 0.30; coat = 1.0 - gap * 0.9 - dirt * 0.5;
 		if (own > 0.5) { if (finish == 0) metal = 0.0; else if (finish == 2) { metal = 0.1; rough = 0.62; coat = 0.0; } else if (finish == 3) { metal = 0.85 * (1.0 - white); rough = 0.10; coat *= 0.4; c = mix(sqrt(c) * 0.85 + 0.04, c, white); } }
@@ -133,12 +136,15 @@ void fragment() {
 		else if (kind == 5) { rough = mix(rough, 0.32, wet_level); c *= 0.8; }
 	}
 	vec3 nw = normalize(mat3(MODEL_MATRIX) * n); vec3 v = normalize(CAMERA_POSITION_WORLD - wpos); vec3 sn = normalize(mix(nw, normalize(wn), (kind == 0 || kind == 6 ? 0.93 : 0.4) * (1.0 - pearl)));
-	float occ = clamp(ao * 1.6, 0.0, 1.0); float nv = clamp(dot(sn, v), 0.0, 1.0); float fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
+	float occ = clamp(ao * 1.6, 0.0, 1.0); float nv = clamp(dot(sn, v), 0.0, 1.0); float turn = length(fwidth(sn)); float rim = smoothstep(0.02, 0.14 + turn * 1.5, nv); float fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0) * rim; // ganz am Rand stimmt die Normale nicht mehr: ohne die Blende flimmert dort eine helle Linie
+	bool lamps = px < 0.05 && (kind == 0 || kind == 6 || kind == 7 || kind == 13); // Lampen spiegeln sich nur in Lack, Helm und Halo, und nur von nahem
 	vec3 am = hall > 0.5 ? vec3(0.16, 0.17, 0.19) : mix(vec3(0.035, 0.034, 0.033), sky_top * max(dusk, sunlit) * 0.9 + vec3(0.03, 0.032, 0.040), nw.y * 0.5 + 0.5) + LAMP_COL * fl.w * 0.07 * (1.0 - nw.y * 0.5); // Boden wirft Licht zurück
 	vec3 key = LAMP_COL * fl.w * max(dot(nw, fl.xyz), 0.0) + sun_col * sun_vis * max(dot(nw, sun_dir), 0.0);
-	vec3 rv = reflect(-v, nw); float sh = mix(90.0, 4.0, sqrt(rough)); vec3 ld = normalize(fl.xyz + vec3(0.0, 1e-3, 0.0)); vec3 f0 = mix(vec3(0.04), c, metal); vec3 f = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 5.0);
-	float gl = (sh + 2.0) * 0.06; vec3 spec = surround(rv, rough * rough, true) * 1.4 + LAMP_COL * fl.w * 0.25 * pow(max(dot(rv, ld), 0.0), 4.0) + sun_col * sun_vis * gl * pow(max(dot(rv, sun_dir), 0.0), sh);
-	vec3 o = c * (1.0 - metal) * (key + am) * mix(0.35, 1.0, ao) + spec * f * occ * occ * (1.0 - fr * coat);
-	if (coat > 0.02) { vec3 rc = reflect(-v, sn); o += (surround(rc, 0.004, true) + sun_col * sun_vis * 12.0 * pow(max(dot(rc, sun_dir), 0.0), 900.0)) * fr * coat * occ * occ; }
+	vec3 rv = reflect(-v, nw); float sh = mix(90.0, 4.0, sqrt(rough)); vec3 ld = normalize(fl.xyz + vec3(0.0, 1e-3, 0.0)); vec3 f0 = mix(vec3(0.04), c, metal); vec3 f = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 5.0) * rim;
+	vec3 o = c * (1.0 - metal) * (key + am) * mix(0.35, 1.0, ao);
+	if (occ > 0.08) { // im dunklen Fußraum und in Ritzen gibt es nichts zu spiegeln, das spart ein Drittel der Rechnung im Cockpit
+		float gl = (sh + 2.0) * 0.06; vec3 spec = surround(rv, rough * rough, lamps, turn * 2.0) * 1.4 + LAMP_COL * fl.w * 0.25 * pow(max(dot(rv, ld), 0.0), 4.0) + sun_col * sun_vis * gl * pow(max(dot(rv, sun_dir), 0.0), sh); o += spec * f * occ * occ * (1.0 - fr * coat);
+		if (coat > 0.02) { vec3 rc = reflect(-v, sn); o += (surround(rc, 0.004, lamps, turn * 2.0) + sun_col * sun_vis * 12.0 * pow(max(dot(rc, sun_dir), 0.0), 900.0)) * fr * coat * occ * occ; }
+	}
 	ALBEDO = to_out(o + emi);
 }

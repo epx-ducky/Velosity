@@ -12,6 +12,7 @@ var leds := ShaderMaterial.new()
 var tail := StandardMaterial3D.new()
 var named := {} ## Material je Oberfläche
 var _flap := 0.0
+var _strut := "ganz"
 var tint: Array[Color] = [] ## Grundfarbe und Akzent, für abgerissene Teile
 
 
@@ -106,6 +107,12 @@ func update(t: Track, s: float, x: float, speed: float) -> void:
 func flap(open: float) -> void:
 	if open == _flap: return
 	_flap = open; named.paint.set_shader_parameter("flap", open)
+
+
+## Mittelstrebe des Halos: "ganz", "schmal" oder "aus" (nur Quest)
+func strut(way: String) -> void:
+	if way == _strut or not quest: return
+	_strut = way; named.halo.set_shader_parameter("strut", {"aus": 0.0, "schmal": 0.4}.get(way, 1.0))
 
 
 func compound(kind: String) -> void: var c: Array = Pit.D.sorten[kind].farbe; tyre.set_shader_parameter("tread", float(Pit.D.sorten[kind].get("profil", 0))); tyre.set_shader_parameter("band", Vector3(c[0], c[1], c[2]))

@@ -47,7 +47,7 @@ static func _c(a: Array) -> Color: return Color(a[0], a[1], a[2]).linear_to_srgb
 
 ## Quest: gleiche Stimmung wie auf dem Bildschirm, aber gebackenes Licht, ein Himmel ohne Rechenaufwand, wenige große Netze und keine Effekte nach dem Bild.
 func _quest_world() -> void:
-	_sky(); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_energy = 0.6; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if L else Environment.REFLECTION_SOURCE_DISABLED # Sky rechnet seine Wolken nur für die Spiegelung
+	_sky(); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_energy = 0.6; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY # der Himmel wird nur für die Spiegelung gerechnet und dann von dort gelesen
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_white = 7.0 # ohne Überstrahlen und Nebellicht braucht das Bild mehr Grundhelligkeit
 	env.fog_enabled = true; env.fog_sky_affect = 0.0; if not L: env.fog_light_energy = 0.35
 	_tone_env()
@@ -172,8 +172,8 @@ func _sky() -> void:
 	else:
 		m.shader = load("res://shaders/sky.gdshader")
 		_tone_sky(); m.set_shader_parameter("sun", _v(track.d.sun))
-	if quest: m.set_shader_parameter("gain", 0.8 if not L else 0.62 if sunny else 0.28)
-	sky.sky_material = m; sky.radiance_size = Sky.RADIANCE_SIZE_512 if quest and L else Sky.RADIANCE_SIZE_128; sky.process_mode = Sky.PROCESS_MODE_QUALITY; env.background_mode = Environment.BG_SKY; env.sky = sky
+	if quest: m.set_shader_parameter("gain", 0.42 if not L else 0.62 if sunny else 0.28)
+	sky.sky_material = m; sky.radiance_size = Sky.RADIANCE_SIZE_512 if quest else Sky.RADIANCE_SIZE_128; sky.process_mode = Sky.PROCESS_MODE_QUALITY; env.background_mode = Environment.BG_SKY; env.sky = sky
 
 
 func _night_environment() -> void:
@@ -369,7 +369,7 @@ var _bright := 1.0 ## Belichtung ohne Blitz
 func _tone_env() -> void:
 	var more: float = _wet.get("nebel", 0.0); env.fog_sky_affect = clampf(more * 90.0, 0.0, 0.85)
 	if quest:
-		env.ambient_light_color = _c(L.horizont) if L else Color(0.30, 0.31, 0.35); env.fog_light_color = _c(L.nebel) if L else Color(0.10, 0.095, 0.10); _thick = (L.nebeldichte if L else 0.0009) + more; _bright = 1.35 * (L.belichtung if L else 1.0)
+		env.ambient_light_color = _c(L.horizont) if L else Color(0.30, 0.31, 0.35); env.fog_light_color = _c(L.nebel) if L else Color(0.10, 0.095, 0.10); _thick = (L.nebeldichte if L else 0.0005) + more; _bright = 1.35 * L.belichtung if L else 1.9 # nachts hell genug, um Kurven und Autos von weitem zu sehen
 		if not L: env.fog_light_energy = 0.35 + minf(more * 160.0, 0.45)
 	elif L: env.ambient_light_energy = L.umgebung; _bright = L.belichtung; env.fog_light_color = _c(L.nebel); _thick = L.nebeldichte + more; env.volumetric_fog_density = L.dunst + more * 0.35
 	else: _thick = 0.0007 + more; env.volumetric_fog_density = 0.0010 + more * 0.8; env.fog_light_energy = 0.10 + minf(more * 12.0, 0.09)

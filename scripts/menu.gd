@@ -259,13 +259,14 @@ func _steering() -> void: _pick("Lenken", "Lenkrad greifen: Hände ans Lenkrad i
 
 
 func pause() -> void:
-	at_home = false; _open("Pause", vr.speed() if vr else "", close, 224.0)
+	at_home = false; _open("Pause", vr.speed() if vr else "", close, 200.0 if vr else 224.0)
 	_go("Weiterfahren", "Zurück ins Auto", close, true).grab_focus()
 	_go("Neustart", "Alle zurück in die Startaufstellung", func() -> void: _cut(func() -> void: close(); restart.emit(); _page.visible = false), true)
 	_go("Einstellungen", _about(), settings, true)
 	_go("Hauptmenü", "Die laufende Fahrt wird beendet", func() -> void: _cut(func() -> void: leave.emit(); home()), true, "back")
 	if vr: _steering()
 	if vr: _go("Sitz zentrieren", "Geradeaus schauen, dann bestätigen", func() -> void: vr.recenter(); close()); _pick("Autopilot", "Das Auto fährt selbst. Ein Sieg zählt dann nicht", {false: "Aus", true: "An"}, car.autopilot, func(on: bool) -> void: car.autopilot = on)
+	if vr: _pick("Halo-Strebe", "Der Pfosten vor deinen Augen. Ohne ihn siehst du die Strecke geradeaus frei", Vr.STRUT, Prefs.get_("vr_strebe"), func(k: String) -> void: Prefs.put("vr_strebe", k))
 	_go("Beenden", "Spiel schließen", func() -> void: get_tree().quit(), not vr)
 
 

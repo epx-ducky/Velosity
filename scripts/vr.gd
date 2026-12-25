@@ -16,6 +16,9 @@ const NEAR := 0.17 ## so nah am Griff fasst eine Hand das Lenkrad, mit gedrückt
 const NEAR_GRIP := 0.28
 const LOOSE := 0.30 ## erst so weit weg lässt sie los
 const CLOSER := Vector3(0, -0.02, 0.10) ## das Lenkrad sitzt in der Brille näher am Fahrer, sonst muss man die Arme strecken
+const STRUT := {"aus": "Aus", "schmal": "Schmal", "ganz": "Ganz"} ## Mittelstrebe des Halos beim Fahren
+const SHARP := 1.2 ## Bildgröße je Auge gegenüber der Vorgabe der Brille (1440 x 1584). Wird es zu viel, verkleinert die Brille das Bild selbst
+const EASE := [[SHARP, 2, 0], [1.1, 2, 0], [1.0, 2, 0], [1.0, 3, 0], [1.0, 3, 1], [1.0, 3, 2]] ## Stufen, wenn die Bildrate fällt: Bildgröße, gröberer Rand, einfachere Ferne
 const BUZZ := {"aus": 0.0, "normal": 1.0, "stark": 1.6} ## Einstellung Vibration
 
 static var fake := "--brille" in OS.get_cmdline_user_args()
@@ -50,6 +53,8 @@ var _frame := 0
 var _slow: Array[SubViewport] = []
 var _times: PackedFloat32Array = [] ## Bildzeiten der letzten 30 Sekunden Fahrt
 var _last := 0
+var _minute := Vector3.ZERO ## Bilder, Sekunden und längstes Bild seit der letzten Logzeile
+static var level := 0 ## Stufe in EASE, gilt bis zum Beenden
 var _slack := Vector2(0, -2.0) ## Bilder und Sekunden seit der letzten Prüfung
 var buzz := 0.0 ## Stärke der Vibration, 0 bis 1
 var _knock := 0.0
@@ -103,7 +108,13 @@ func blackout(sec: float) -> void: _fade = 1.0 + sec * 2.6; _black.visible = tru
 
 
 func _begun() -> void:
+	_sharpness()
 	xr.display_refresh_rate = 72.0; xr.set_cpu_level(OpenXRInterface.PERF_SETTINGS_LEVEL_SUSTAINED_HIGH); xr.set_gpu_level(OpenXRInterface.PERF_SETTINGS_LEVEL_SUSTAINED_HIGH) # sonst drosselt die Brille den Prozessor, um Strom zu sparen
+
+
+## Bildgröße und Rand nach der erreichten Stufe
+func _sharpness() -> void:
+	if xr: xr.render_target_size_multiplier = EASE[level][0]; xr.foveation_level = EASE[level][1]
 
 
 func _flat(c: Color, order: int) -> StandardMaterial3D:
@@ -277,6 +288,7 @@ func _process(delta: float) -> void:
 	_fade = move_toward(_fade, 0.0, delta * 2.6); var spin: float = 0.0 if open else clampf((absf(main.car.yaw_rate) - 2.0) / 3.0, 0.0, 0.7) # beim Dreher dunkler, sonst wird einem übel
 	var dim := maxf(minf(_fade, 1.0), spin); _black.visible = dim > 0.0; (_black.material_override as StandardMaterial3D).albedo_color.a = dim
 	if _frame == 30: main.wreck.warm(head.global_transform * Vector3(0, 0, -3))
+	main.car.skin.strut("ganz" if menu.at_home or menu.garage.open else Prefs.get_("vr_strebe"))
 	_panel.visible = open; screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS if open else SubViewport.UPDATE_DISABLED
 	if open: _navigate(delta); _point(); _held_grip = [true, true]; _wish = [0.0, 0.0]; _press = {"ax_button": -1.0, "by_button": -1.0}
 	else: _long(delta); _beam.visible = false; _dot.visible = false; _down = value("trigger", 0) > 0.3 or value("trigger", 1) > 0.3
@@ -294,13 +306,15 @@ func _process(delta: float) -> void:
 	_last = 0 if open else now
 
 
-## Läuft es vier Sekunden lang unter 66 Bildern, wird die Ferne vereinfacht, höchstens zweimal. Die ersten Sekunden nach dem Menü zählen nicht.
+## Läuft es vier Sekunden lang unter 66 Bildern, wird das Bild eine Stufe einfacher. Die ersten Sekunden nach dem Menü zählen nicht.
 func _ease(sec: float) -> void:
 	_slack.y += sec
 	if _slack.y < 0.0 or sec > 0.2: return
-	_slack.x += 1.0
+	_slack.x += 1.0; _minute.x += 1.0; _minute.y += sec; _minute.z = maxf(_minute.z, sec)
+	if _minute.y >= 60.0: print("BILDRATE %.1f, längstes Bild %.0f ms, Stufe %d, %s, Wetter %s, Gegner %d, Runde %d" % [_minute.x / _minute.y, _minute.z * 1000.0, level, main.track.info.id, main.weather.kind, main.rivals.size(), main.car.lap]); _minute = Vector3.ZERO
 	if _slack.y < 4.0: return
-	if _slack.x / _slack.y < 66.0 and main.world.eased < 2 and not fake: main.world.ease_(main.world.eased + 1); _slack = Vector2(0, -2.0)
+	if _slack.x / _slack.y < 66.0 and level < EASE.size() - 1 and not fake:
+		level += 1; _sharpness(); main.world.ease_(EASE[level][2]); _slack = Vector2(0, -2.0); print("BILDRATE zu niedrig, weiter mit Stufe %d" % level)
 	else: _slack = Vector2.ZERO
 
 
@@ -309,7 +323,7 @@ func speed() -> String:
 	if _times.size() < 200: return ""
 	var t := _times.slice(60); var sum := 0.0
 	for v in t: sum += v
-	t.sort(); return "Bildrate: %d im Schnitt, %d in den schlechtesten Momenten (Ziel 72)%s" % [roundi(1000.0 * t.size() / sum), roundi(1000.0 / t[int(t.size() * 0.98)]), ", Ferne um %d vereinfacht" % main.world.eased if main.world.eased else ""]
+	t.sort(); return "Bildrate: %d im Schnitt, %d in den schlechtesten Momenten (Ziel 72)%s" % [roundi(1000.0 * t.size() / sum), roundi(1000.0 / t[int(t.size() * 0.98)]), ", Bild um %d Stufen vereinfacht" % level if level else ""]
 
 
 ## Wo der Kopf ist: im Cockpit, neben dem Auto oder in der Garage

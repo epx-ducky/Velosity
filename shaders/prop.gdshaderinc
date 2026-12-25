@@ -8,7 +8,11 @@ render_mode CULL;
 #ifdef TEX
 uniform sampler2D tex : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 #endif
+#ifdef BAKED
+uniform sampler2D detail : repeat_enable, filter_linear_mipmap;
+#else
 uniform sampler2D detail : repeat_enable, filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D concrete : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D concrete_n : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float night = 0.0;
@@ -47,7 +51,11 @@ void fragment() {
 	c *= to_lin(t.rgb);
 #endif
 #ifdef CUT
+#ifdef BAKED
+	c *= smoothstep(0.35, 0.95, t.a); ALPHA = t.a; ALPHA_SCISSOR_THRESHOLD = 0.45; // die durchsichtigen Bildpunkte sind weiß: ohne Abdunkeln blitzt der Rand jeder Figur
+#else
 	ALPHA = t.a; ALPHA_SCISSOR_THRESHOLD = 0.45;
+#endif
 #endif
 #ifdef BAKED
 	if (night > 0.5) { // Betonkorn, Schmutzfahnen, Rost
