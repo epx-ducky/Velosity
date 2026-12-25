@@ -237,6 +237,7 @@ func settings() -> void:
 	if vr: _go("Steuerung", "Was welcher Knopf macht", controls.bind(settings)).grab_focus()
 	else: _go("Tasten belegen", "Tastatur und Gamepad, alle Fahrtasten nacheinander", bind).grab_focus()
 	if not vr: _pick("Grafik", "Hoch und Mittel laufen flüssiger, Ultra sieht am besten aus", GRAPHICS, Prefs.get_("grafik"), func(v: String) -> void: Prefs.put("grafik", v); look_changed.emit())
+	if not vr: _onoff("Bewegungsunschärfe", "Die Umgebung verwischt bei hohem Tempo, kostet etwas Bildrate", "unschaerfe")
 	if not vr: _onoff("Vollbild", "Aus: Fenster, das auf den Bildschirm passt", "vollbild", func() -> void: Prefs.screen(get_window()))
 	var steps := {}
 	for i in 11: steps[float(i * 10)] = "%d %%" % (i * 10)

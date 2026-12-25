@@ -247,6 +247,7 @@ func _palms() -> void:
 
 
 var _post: ShaderMaterial
+var _blur: MeshInstance3D
 var _prev := Projection.IDENTITY
 
 
@@ -259,12 +260,13 @@ func quality(level: String, vp: Viewport) -> void:
 
 func _post_quad() -> void:
 	var q := MeshInstance3D.new(); var m := QuadMesh.new(); m.size = Vector2(1, 1); q.mesh = m; _post = ShaderMaterial.new(); _post.shader = load("res://shaders/post.gdshader"); _post.render_priority = 120
-	q.material_override = _post; q.extra_cull_margin = 16384.0; q.custom_aabb = AABB(Vector3.ONE * -9e3, Vector3.ONE * 18e3); q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(q)
+	q.material_override = _post; q.extra_cull_margin = 16384.0; q.custom_aabb = AABB(Vector3.ONE * -9e3, Vector3.ONE * 18e3); q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.visible = false; _blur = q; add_child(q)
 
 
 ## Kamerabewegung an die Bewegungsunschärfe geben (nur Bildschirm, nie in VR).
 func post(cam: Camera3D, car: Node3D, rivals: Array[Rival], delta: float, rush := 0.0) -> void:
 	if _post == null: return
+	_blur.visible = Prefs.get_("unschaerfe")
 	var vp := cam.get_camera_projection() * Projection(cam.global_transform.affine_inverse()); _post.set_shader_parameter("to_prev", _prev * Projection(cam.global_transform)); _prev = vp
 	_post.set_shader_parameter("amount", clampf((0.010 + 0.007 * rush) / maxf(delta, 0.001), 0.0, 1.0)); _post.set_shader_parameter("rush", rush); var inv := cam.global_transform.affine_inverse(); var list: Array[Vector4] = [Vector4(0, 0, 1e6, 1.0), Vector4(0, 0, 1e6, 1.0), Vector4(0, 0, 1e6, 1.0)]
 	var near := rivals.duplicate(); near.sort_custom(func(a: Rival, b: Rival) -> bool: return a.global_position.distance_squared_to(cam.global_position) < b.global_position.distance_squared_to(cam.global_position))

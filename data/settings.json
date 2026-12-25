@@ -10,6 +10,7 @@
  "laut_gesamt": 100,
  "laut_motor": 100,
  "laut_effekte": 100,
+ "unschaerfe": false,
  "ruetteln": "normal",
  "vibration": "normal",
  "vr_lenken": "normal",

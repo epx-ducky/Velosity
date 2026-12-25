@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 // Bewegungsunschärfe aus der Kamerafahrt, Vignette, Korn. Eigenes Auto und Autos voraus bleiben scharf.
 uniform sampler2D screen : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D depth : hint_depth_texture, repeat_disable, filter_nearest;
