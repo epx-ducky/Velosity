@@ -9,7 +9,7 @@ from piper import PiperVoice, SynthesisConfig
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, "assets/audio/story"); SR = 32000
 WHO = {  # Modell, Tonhöhe in Halbtönen, Sprechdauer, Funk
-    "Rolf": ("thorsten-low", -3.2, 1.22, 0), "Elias": ("thorsten-low", 0.6, 1.02, 0), "Konstantin": ("thorsten-low", -1.2, 1.05, 0), "Reuss": ("thorsten-low", -1.2, 1.05, 0), "Nora": ("kerstin-low", 4.0, 1.05, 0), "Mechaniker": ("thorsten-low", -4.6, 1.02, 0), "Kind": ("kerstin-low", 5.2, 1.02, 0), "Jojo": ("kerstin-low", 4.6, 0.98, 0), "Mila": ("kerstin-low", 2.2, 0.95, 0), "Ruth": ("kerstin-low", -2.4, 1.10, 0)}
+    "Rolf": ("thorsten-low", -3.2, 1.22, 0), "Elias": ("thorsten-low", 0.6, 1.02, 0), "Konstantin": ("thorsten-low", -1.2, 1.05, 0), "Reuss": ("thorsten-low", -1.2, 1.05, 0), "Nora": ("kerstin-low", 4.0, 1.05, 0), "Mechaniker": ("thorsten-low", -4.6, 1.02, 0), "Anrufer": ("thorsten-low", -2.2, 1.12, 0), "Kind": ("kerstin-low", 5.2, 1.02, 0), "Jojo": ("kerstin-low", 4.6, 0.98, 0), "Mila": ("kerstin-low", 2.2, 0.95, 0), "Ruth": ("kerstin-low", -2.4, 1.10, 0)}
 rng = np.random.default_rng(3)
 
 
