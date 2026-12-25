@@ -1,7 +1,7 @@
 class_name Field extends RefCounted
 ## Alle Autos im selben Rechenschritt: fahren, dann Zusammenstöße mit Impuls und Drehmoment lösen, bis sich nichts mehr überschneidet.
 
-const DT := 1.0 / 120.0
+static var DT := 1.0 / 72.0 if CarSkin.quest else 1.0 / 120.0 ## die Brille rechnet je Bild einen Schritt
 var cars: Array[Vehicle] = []
 var contacts := 0 ## neue Berührungen
 var worst := 0.0 ## größte Restüberschneidung in Metern

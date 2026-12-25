@@ -121,7 +121,7 @@ adb install -r build/velosity-quest2.apk
 
 Die App liegt in der Bibliothek unter „Unbekannte Quellen“.
 
-**Brille ohne Headset ansehen:** `-- --quest --brille` zeigt den Blick des Fahrers und die Tafeln am Bildschirm. `--test=vr` spielt Menü, Garage, Start und Schaltung mit vorgetäuschten Controllern durch, `--test=vr_look --schirm=home,pause,ampel` speichert Bilder nach `build/vr`, `--headless … --test=cpu` misst die Rechenzeit je Bild. Alles für die Brille steht in `scripts/vr.gd`. Die echte Bildrate zeigt die Pausenseite in der Brille.
+**Brille ohne Headset ansehen:** `-- --quest --brille` zeigt den Blick des Fahrers und die Tafeln am Bildschirm. `--test=vr` spielt Menü, Garage, Start und Schaltung mit vorgetäuschten Controllern durch, `--test=vr_look --schirm=home,pause,ampel` speichert Bilder nach `build/vr`, `--headless … --test=cpu` misst die Rechenzeit je Bild. Alles für die Brille steht in `scripts/vr.gd`. Die echte Bildrate zeigt die Pausenseite in der Brille. `--solo --test=vr_drive` misst Lenkung, Trigger und Schalten mit den Controllern, `--test=vr_look --schirm=feuer` mit `--fixed-fps 30` zeigt den Feuerball aus dem Cockpit. Gelenkt wird mit dem Stick (ruhig, normal, direkt) oder mit den Händen, umstellbar unter Pause. Läuft es länger unter 66 Bildern je Sekunde, vereinfacht die Brille selbst die Ferne, die Pausenseite zeigt das an.
 
 ## Garage
 

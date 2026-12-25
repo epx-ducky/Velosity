@@ -12,6 +12,7 @@
  "laut_effekte": 100,
  "ruetteln": "normal",
  "vibration": "normal",
+ "vr_lenken": "normal",
  "vr_hilfe": false,
  "runden": 3,
  "strecke": "monte_velora",

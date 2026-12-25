@@ -15,6 +15,9 @@ func _row(t: String) -> MenuRow:
 func _press(b: String, hand := 1) -> void: v.press(b, hand); await _frames()
 func _push(d: Vector2) -> void: await _frames(1); v.said["r_primary"] = d; await _frames(1); v.said.erase("r_primary"); await _frames(2)
 
+## Knopf oder Griff eine Weile halten
+func _hold(b: String, hand: int, sec := 0.05) -> void: var k := v._name(b, hand); v.said[k] = 1.0; await _wait(sec); await _frames(); v.said[k] = 0.0; await _frames()
+
 ## Mit dem Strahl auf eine Stelle der Tafel zeigen und klicken
 func _click(r: Control, at: Vector2, pull := true) -> void:
 	var px := r.get_global_transform_with_canvas() * at / Vector2(Vr.PANEL) - Vector2(0.5, 0.5); var size := (v._panel.mesh as QuadMesh).size; var w := v._panel.global_transform * Vector3(px.x * size.x, -px.y * size.y, 0)
@@ -38,8 +41,8 @@ func _ready() -> void:
 	Prefs.put("vr_hilfe", false); await _click(_row("Rennen starten"), Vector2(100, 30)); await _wait(0.4); _check("vor der ersten Fahrt: Steuerung", _page() == "Steuerung"); await _shot("6_steuerung"); await _press("ax_button"); await _wait(1.0)
 	_check("Aufwärmrunde läuft, Kopf im Cockpit", main.form.phase == "runde" and not m.visible and v._sign.visible and v.origin.global_position.distance_to(main.car.global_transform * Vr.EYE) < 0.05); await _shot("7_aufwaermrunde")
 	main.form.stop(); v.said["r_trigger"] = 1.0; await _wait(0.8); _check("rechter Trigger gibt Gas: %.0f km/h" % (main.car.vel.length() * 3.6), main.car.throttle > 0.9 and main.car.vel.length() > 1.0); v.said["l_primary"] = Vector2(-1, 0); await _wait(0.4); _check("Stick lenkt links", main.car.steer < -0.5); v.said.clear()
-	main.car.gears.gear = 1; main.car.vel = Vector2.from_angle(main.car.yaw) * 14.0; await _press("grip_click", 1); _check("rechter Griff schaltet hoch", main.car.gears.gear == 2); await _wait(0.4); await _press("grip_click", 0); _check("linker Griff schaltet runter", main.car.gears.gear == 1)
-	await _press("ax_button", 1); _check("A: Tempo 80", main.car.limiter); await _press("ax_button", 1); var was: String = main.car.next_tyre; await _press("ax_button", 0); _check("X: Reifen " + main.car.next_tyre, main.car.next_tyre != was)
+	main.car.gears.gear = 1; main.car.vel = Vector2.from_angle(main.car.yaw) * 14.0; await _hold("grip", 1); _check("rechter Griff schaltet hoch", main.car.gears.gear == 2); await _wait(0.4); await _hold("grip", 0); _check("linker Griff schaltet runter", main.car.gears.gear == 1)
+	await _hold("ax_button", 1, 0.5); _check("A halten: Tempo 80", main.car.limiter); await _hold("ax_button", 1, 0.5); var was: String = main.car.next_tyre; await _press("ax_button", 0); _check("X: Reifen " + main.car.next_tyre, main.car.next_tyre != was)
 	await _press("by_button", 0); await _wait(0.3); _check("Y: Pause", _page() == "Pause" and get_tree().paused); await _shot("8_pause"); await _press("by_button", 1); await _wait(0.2); _check("B: weiter", not m.visible and not get_tree().paused)
 	Prefs.put("aufwaermrunde", false); main.restart(); await _wait(4.4); _check("Ampel auf der Anzeige, %d Lichter" % main.form.lit, main.form.phase == "ampel" and main.form.panel.is_visible_in_tree() and main.form.lit >= 3); await _shot("9_ampel")
 	main.form.stop(); Vehicle.mild = -INF; main.car.struck(22.0, true, Vector2.from_angle(main.car.yaw)); await _wait(3.6); _check("Totalschaden: Ausfallseite", _page() == "Ausgeschieden"); _row("Neu starten").pressed.emit(); await _wait(1.0); _check("heiles Auto", not main.car.out and not m.visible)

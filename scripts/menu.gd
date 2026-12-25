@@ -75,7 +75,7 @@ func _open(title: String, sub: String, back: Callable, top := 250.0) -> void:
 	var logo := title == ""; var mark := Control.new(); mark.position = Vector2(96, 92); _page.add_child(mark); mark.draw.connect(func() -> void: Look.slab(mark, Rect2(0, 0, 40, 92 if logo else 64), Look.ACCENT); Look.slab(mark, Rect2(30, 0, 27, 92 if logo else 64), Color(Look.ACCENT, 0.45)))
 	var h := Look.label("VELOSITY" if logo else title.to_upper(), Look.bold, 118 if logo else 78); h.position = Vector2(164, 66 if logo else 76); _page.add_child(h)
 	var s := Look.label(sub, Look.text, 27, Look.SOFT); _sub = s; s.position = Vector2(170 if logo else 168, 198 if logo else 166); _page.add_child(s)
-	_list.size = Vector2.ZERO; _list.position = Vector2(96, top); _page.add_child(_list); _side.set_anchors_preset(Control.PRESET_FULL_RECT); _side.mouse_filter = Control.MOUSE_FILTER_IGNORE; _page.add_child(_side)
+	_list.add_theme_constant_override("separation", 3 if vr else 6); _list.size = Vector2.ZERO; _list.position = Vector2(96, top - (6.0 if vr else 0.0)); _page.add_child(_list); _side.set_anchors_preset(Control.PRESET_FULL_RECT); _side.mouse_filter = Control.MOUSE_FILTER_IGNORE; _page.add_child(_side)
 	var foot := Vector2(100, _screen().y); _hint.position = foot - Vector2(0, 104); _page.add_child(_hint); _keys.position = foot - Vector2(0, 58); _page.add_child(_keys); _show_keys()
 	if fresh:
 		if _slide: _slide.kill()
@@ -231,8 +231,13 @@ func settings() -> void:
 	for k in CarSound.choices(): names[k] = CarSound.NAMES[k]
 	_pick("Motorsound", "Beim Umschalten hörst du den Motor kurz hochdrehen", names, CarSound.choice, func(k: String) -> void: CarSound.choice = k; Prefs.put("motorsound", k); _preview()).name = "motorsound"
 	_pick("Tempogefühl", "Wie stark alles zittert und das Bild zieht, je schneller du fährst" if not vr else "Wie stark das Cockpit zittert, je schneller du fährst", {"aus": "Aus", "normal": "Normal", "stark": "Stark"}, Prefs.get_("ruetteln"), func(k: String) -> void: Prefs.put("ruetteln", k))
+	if vr: _steering()
 	if vr: _pick("Vibration", "Die Controller vibrieren stärker, je schneller du fährst", {"aus": "Aus", "normal": "Normal", "stark": "Stark"}, Prefs.get_("vibration"), func(k: String) -> void: Prefs.put("vibration", k))
 	_onoff("Schalthinweise", "Sagt nach jedem Gang, ob du zu früh oder zu spät geschaltet hast", "schalthinweise"); _onoff("Minikarte", "Streckenkarte rechts oben" if vr else "Streckenkarte oben rechts", "minikarte")
+
+
+## Brille: wie gelenkt wird
+func _steering() -> void: _pick("Lenken", "Mit den Händen: beide Controller wie ein Lenkrad halten und drehen", VrDrive.WAYS, Prefs.get_("vr_lenken"), func(k: String) -> void: Prefs.put("vr_lenken", k))
 
 
 func pause() -> void:
@@ -241,8 +246,9 @@ func pause() -> void:
 	_go("Neustart", "Alle zurück in die Startaufstellung", func() -> void: _cut(func() -> void: close(); restart.emit(); _page.visible = false), true)
 	_go("Einstellungen", _about(), settings, true)
 	_go("Hauptmenü", "Die laufende Fahrt wird beendet", func() -> void: _cut(func() -> void: leave.emit(); home()), true, "back")
+	if vr: _steering()
 	if vr: _go("Sitz zentrieren", "Geradeaus schauen, dann bestätigen", func() -> void: vr.recenter(); close()); _pick("Autopilot", "Das Auto fährt selbst. Ein Sieg zählt dann nicht", {false: "Aus", true: "An"}, car.autopilot, func(on: bool) -> void: car.autopilot = on)
-	_go("Beenden", "Spiel schließen", func() -> void: get_tree().quit(), true)
+	_go("Beenden", "Spiel schließen", func() -> void: get_tree().quit(), not vr)
 
 
 ## Knöpfe der Controller

@@ -80,9 +80,52 @@ func _quest_track() -> void:
 		if not groups.has(key): groups[key] = []
 		for i in m.mesh.get_surface_count(): groups[key].append([m.mesh.surface_get_arrays(i), m.transform, -1])
 	root.free()
+	for key: String in groups.keys(): # Geländer, Pfosten und Latten für sich, von weitem sind sie dünner als ein Bildpunkt
+		if key.begins_with("prop"): var two := _sift(CarSkin.join(groups[key])); groups.erase(key); groups[key] = two[0]; groups["propfein" + key.substr(4)] = two[1]
 	for key: String in groups:
-		var a := ArrayMesh.new(); a.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, CarSkin.join(groups[key])); var n := MeshInstance3D.new(); n.name = key; n.mesh = a; n.material_override = _mats[key.get_slice("_", 0)]; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
+		var arr: Array = groups[key] if key.begins_with("prop") else CarSkin.join(groups[key])
+		if arr[Mesh.ARRAY_INDEX].is_empty(): continue
+		var a := ArrayMesh.new(); a.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); var n := MeshInstance3D.new(); n.name = key; n.mesh = a; n.material_override = _mats[key.get_slice("_", 0).trim_suffix("fein")]; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 		if key.begins_with("fence"): n.sorting_offset = -50.0
+		if key.begins_with("propfein"): _until(n, FINE, a.get_aabb().size.length() * 0.5)
+
+
+const FINE := 210.0 ## bis hier sind dünne Teile zu sehen
+var _far: Array = [] ## [Netz, Sichtweite, Zuschlag für seine Größe] oder [Material, von, bis] der Bäume
+var eased := 0 ## Stufen, um die das Bild für die Bildrate vereinfacht ist
+
+
+## Netz nur bis zu dieser Entfernung zeichnen
+func _until(n: GeometryInstance3D, sight: float, more: float) -> void: n.visibility_range_end = sight + more; _far.append([n, sight, more])
+
+
+## Weniger Feinheiten in der Ferne, wenn die Brille nicht mitkommt: 0 alles, 1 und 2 weniger
+func ease_(level: int) -> void:
+	eased = level; var k: float = [1.0, 0.65, 0.4][level]
+	for f: Array in _far:
+		if f[0] is ShaderMaterial: f[0].set_shader_parameter("span", Vector2(f[1] * k, f[2] * k if f[2] < 1e5 else f[2]))
+		else: f[0].visibility_range_end = f[1] * k + f[2]
+
+
+## Trennt dünne Dreiecke (Höhe unter 25 cm) vom Rest. Zurück: [Großes, Dünnes]
+static func _sift(a: Array) -> Array:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var out := []
+	var sets: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]
+	for i in range(0, ix.size(), 3):
+		var p := v[ix[i]]; var e := v[ix[i + 1]] - p; var f := v[ix[i + 2]] - p; var most := maxf(maxf(e.length_squared(), f.length_squared()), (f - e).length_squared()); var q := int(e.cross(f).length_squared() < 0.0625 * most)
+		sets[q].append(ix[i]); sets[q].append(ix[i + 1]); sets[q].append(ix[i + 2])
+	for s in sets: # nur benutzte Punkte behalten
+		var map := PackedInt32Array(); map.resize(v.size()); map.fill(-1); var keep := PackedInt32Array(); var j := PackedInt32Array(); j.resize(s.size())
+		for i in s.size():
+			var o := s[i]; if map[o] < 0: map[o] = keep.size(); keep.append(o)
+			j[i] = map[o]
+		var b := []; b.resize(Mesh.ARRAY_MAX); b[Mesh.ARRAY_INDEX] = j
+		for k: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
+			var from: Variant = a[k]; var to: Variant = from.duplicate(); to.resize(keep.size())
+			for i in keep.size(): to[i] = from[keep[i]]
+			b[k] = to
+		out.append(b)
+	return out
 
 
 ## mittlerer Abstand der Masten von der Streckenmitte
@@ -346,9 +389,10 @@ func _forest() -> void:
 		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for q: Vector2 in [Vector2(0, 0), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0), Vector2(0, 1), Vector2(1, 1)]: st.set_uv(Vector2((q.x + 1 - k) * 0.5, 1.0 - q.y)); st.set_normal(Vector3.BACK); st.add_vertex(Vector3(q.x - 0.5, q.y, 0))
 		far.append(st.commit())
-	var steps: Array = [["_lo", 160.0, 0.0, 75.0, 0.004], ["", 420.0, 75.0, 1e6, 0.0]] if quest else [["_hi", 30.0, 0.0, NEAR, 0.004], ["_lo", 30.0, 0.0, NEAR, 0.004], ["_lo", 90.0, NEAR, MID, 0.004], ["", 260.0, MID, 1e6, 0.0]] # Die zweite Stufe wirft nur den Schatten für die erste: ein Fünfzehntel der Dreiecke
+	var steps: Array = [["_lo", 110.0, 0.0, 50.0, 0.004], ["", 1300.0, 50.0, 1e6, 0.0]] if quest else [["_hi", 30.0, 0.0, NEAR, 0.004], ["_lo", 30.0, 0.0, NEAR, 0.004], ["_lo", 90.0, NEAR, MID, 0.004], ["", 260.0, MID, 1e6, 0.0]] # Die zweite Stufe wirft nur den Schatten für die erste: ein Fünfzehntel der Dreiecke
 	for l: Array in steps:
 		var cells := {}; var mats: Array = [_leaf(1, l[2], l[3], 0.0, 10.6), _leaf(1, l[2], l[3], 0.0, 14.6)] if l[0] == "" else [_leaf(0, l[2], l[3], l[4])]
+		if quest: for w: ShaderMaterial in mats: _far.append([w, l[2], l[3]])
 		for i in range(0, a.size(), 7):
 			var key := Vector3i(floori(a[i] / l[1]), floori(a[i + 2] / l[1]), int(a[i + 5])); var t: float = a[i + 6]; var slim := 0.85 + 0.35 * fposmod(t * 7.3, 1.0)
 			if not cells.has(key): cells[key] = [[] as Array[Transform3D], [] as Array[Color]]
@@ -356,6 +400,7 @@ func _forest() -> void:
 		for k: Vector3i in cells:
 			var n := multi(far[k.z] if l[0] == "" else (lib.find_child(("broad" if k.z == 0 else "pine") + l[0]) as MeshInstance3D).mesh, cells[k][0], cells[k][1], mats[k.z if l[0] == "" else 0])
 			n.visibility_range_end = l[3] * 1.06 + l[1] * 0.75 if l[0] != "" else 0.0; n.extra_cull_margin = 4.0; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if l[0] in ["", "_hi"] else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if l[2] == 0.0 and not quest else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; add_child(n)
+			if quest and l[0] != "": _until(n, l[3] * 1.06, l[1] * 0.75)
 	lib.free()
 
 

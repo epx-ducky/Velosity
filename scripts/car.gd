@@ -17,6 +17,7 @@ var slip := false ## Räder drehen durch oder blockieren
 var field: Field ## Rechenschritt gemeinsam mit den anderen Autos
 var _lap_s := 0.0
 var hand := false ## Autopilot lenkt nur, geschaltet wird von außen (Messfahrten)
+var ahead := Callable() ## liest die Eingaben und gibt die Dauer des Bildes zurück
 var limiter := false ## Tempo 80 in der Boxengasse
 var next_tyre := "mittel" ## Reifen für den nächsten Stopp
 var note := "" ## Rückmeldung zum letzten Schalten
@@ -74,6 +75,7 @@ func reset() -> void:
 
 
 func _process(delta: float) -> void:
+	if ahead.is_valid(): delta = ahead.call(delta) # Brille: Eingaben noch vor diesem Rechenschritt lesen
 	if autopilot: _drive()
 	if field: field.advance(delta)
 	else:
