@@ -1,0 +1,22 @@
+{
+	"_": "Nacht in der Box am Monte Velora, kurz vor dem letzten Rennen. Beide sind punktgleich. Nora hat zwei Streifen Lenkradband geschickt, jeder wickelt das Rad des anderen. Den Schluss von Elias' Nachricht (nachricht1) hört der Spieler hier nebenbei, ohne zu wissen, für wen sie ist. zw_8a kommt, wenn der Spieler die Angst verschwiegen hat, sonst zw_8b.",
+	"saetze": {
+		"zw_1": ["Elias", "So, genug. Nach dem Rennen Limo. Du zahlst."],
+		"zw_2": ["Elias", "Wie lange stehst du da schon?"],
+		"zw_3": ["Elias", "Das war der Wetterbericht."],
+		"zw_4": ["Elias", "Post von Nora. Mach auf, ich darf nicht. Steht drauf."],
+		"zw_5": ["Elias", "Zwei Spatzen, zwei Streifen Band. Sie hat nachgemessen. Keiner ist größer."],
+		"zw_6": ["Elias", "Das ist mein Rad. Du machst meins, ich mach deins. Dann weiß ich, wen ich verklage."],
+		"zw_7": ["Elias", "Punktgleich. Ruth hat Sekt gekauft. Eine Flasche. Mehr war nicht drin."],
+		"zw_8a": ["Elias", "Du hast nie was gesagt. Mila denkt immer noch, ich hab Rücken."],
+		"zw_8b": ["Elias", "Die Ärztin hat mich dreimal untersucht. Ich glaub, sie mag mich."],
+		"zw_9": ["Elias", "Ich hab Rolf angerufen. Er kommt nicht. Er war seit vierzig Jahren auf keiner Tribüne."],
+		"zw_10": ["Elias", "Außen rum und wieder rein. Wie beim Verband."],
+		"zw_11": ["Elias", "Gut. Das hält länger als ich."],
+		"zw_12": ["Mila", "Zehn Minuten. Rein mit euch."],
+		"zw_13": ["Elias", "Steck es drauf. Hab ich gut gemacht, oder? Sag nichts."],
+		"zw_14": ["Elias", "Wer liegen bleibt, den nimmt der andere mit. Gilt noch."],
+		"zw_15": ["Elias", "Na los. Zwei Klopfer."],
+		"zw_16": ["Elias", "Bis gleich, Spatz."]
+	}
+}
