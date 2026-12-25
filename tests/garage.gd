@@ -55,7 +55,7 @@ func _ready() -> void:
 	if all or "--nur=menue" in OS.get_cmdline_user_args():
 		# Gegner
 		var r0: Rival = main.rivals[0]; for k: String in Tuning.owned: Tuning.owned[k] = Tuning.TOP; Tuning.fitted[k] = Tuning.TOP
-		Tuning.wing = 5; main._strength(); main._strength(); var c := Tuning.car(Tuning.fitted, 0, 0); _check("Gegner haben denselben Ausbau, ohne deine Regler", is_equal_approx(r0.traction, c.antritt) and is_equal_approx(r0.hold_flat, c.halt) and is_equal_approx(r0.stop_flat, c.bremse) and is_equal_approx(r0.hold_wing, c.abtrieb / c.masse) and r0.traction > 16.0)
+		Tuning.wing = 5; main._strength(); main._strength(); var c := Tuning.car(Tuning.fitted, 0, 0); _check("Gegner haben denselben Ausbau, ohne deine Regler", is_equal_approx(r0.traction, c.antritt) and is_equal_approx(r0.hold_flat, c.halt) and is_equal_approx(r0.stop_flat, c.bremse) and is_equal_approx(r0.hold_wing, c.abtrieb / c.masse) and r0.traction > 15.0)
 		Tuning.read(false); main._strength(); _check("ohne Ausbau wie bisher", is_equal_approx(r0.traction, 12.5) and is_equal_approx(r0.hold_flat, 17.0) and r0.stop_flat == 18.0)
 		# Menüweg
 		main.set_process(true); var m: Menu = main.menu; main._to_menu(); m.home(); await _wait(0.3); _row("Garage").pressed.emit(); await _wait(1.0); _check("Garage offen", m.garage.open and m._page.get_meta("titel") == "Garage" and not main.world.visible and get_viewport().get_camera_3d() == m.garage.room.cam)

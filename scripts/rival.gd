@@ -26,6 +26,7 @@ var _guard := 0.0
 var _shoulder := 0.0 ## bei einem Hindernis darf es so weit über die weiße Linie gehen
 var _wide := 0.0
 var go := false ## vor dem Start stehen die Gegner
+var _launch := 0.0 ## so lange gilt nach dem Losfahren noch der Antritt in der eigenen Startspur
 var power := 1.0 ## Motorleistung gegenüber der Vorgabe, passend zu deinem Auto
 var skin: CarSkin
 var field: Field
@@ -91,7 +92,7 @@ func step(dt: float) -> void:
 
 func _think(dt: float) -> void:
 	if out: return
-	if not go: throttle = 0.0; brake = 1.0; steer = 0.0; return
+	if not go: _launch = 12.0; throttle = 0.0; brake = 1.0; steer = 0.0; return
 	var v := vel.length(); var off := angle_difference(track.heading(s), yaw); _stuck = 0.0 if v > 4.0 else _stuck + dt
 	if loose: # kleinen Wackler gegenlenken und abfangen, sonst Bremse und stehen bleiben
 		var slip := angle_difference(yaw, vel.angle()); var small := absf(slip) < 0.7
@@ -99,7 +100,7 @@ func _think(dt: float) -> void:
 	if _stuck > 15.0: rescues += 1; place(s, lane(s)); return
 	if absf(off) > 0.9 or _turn > 0.0 and absf(off) > 0.35: _recover(dt, off, v); return
 	if v < 12.0 and absf(x - lane(s)) > 1.5 and _busy(): throttle = 0.0; brake = 1.0; return
-	_dir = 1.0; _turn = -9.0; _clock -= dt; _slip_t -= dt; _held -= dt
+	_dir = 1.0; _turn = -9.0; _clock -= dt; _slip_t -= dt; _held -= dt; _launch -= dt
 	if _clock <= 0.0: _clock += TICK; _look()
 	if absf(x - lane(s)) > 1.8: offset = clampf(x - track.at(track.d.line, s), -11.0, 11.0) # aus der Bahn geraten: sanft zurück statt quer
 	offset = move_toward(offset, aim, dt * clampf(v * 0.12, 0.8, 5.0) * (1.5 if _tight else 1.0)) # seitlich höchstens 5 m/s, neben dir schneller ausweichen
@@ -115,11 +116,12 @@ func _think(dt: float) -> void:
 ## Umschauen, Spur wählen, Tempo begrenzen
 func _look() -> void:
 	var v := vel.length(); var me := x - track.at(track.d.line, s); var free := planned(s + v * 0.5, who.linie); var pushed := false; var others: Array = []; _limit = INF; var block := false; _tight = false
+	if planned(s + v * 2.0, who.linie) < v + 3.0 or v < 1.0 and _launch < 8.0: _launch = 0.0 # erste Bremszone in Sicht: ab hier zählt die Ideallinie
 	for c in field.cars if field else []:
 		if c == self: continue
 		var gap := wrapf(c.s - s, -track.length * 0.5, track.length * 0.5)
 		if gap < -45.0 or gap > 230.0: _seen.erase(c); _side.erase(c); continue
-		var you: bool = c is Car; var real: float = c.vel.dot(Vector2.from_angle(track.heading(c.s))); var cv: float = real if you else lerpf(_seen.get(c, real), real, 1.0 - exp(-TICK / who.reaktion)); _seen[c] = cv
+		var you: bool = c is Car; var real: float = c.vel.dot(Vector2.from_angle(track.heading(c.s))); var cv: float = real if you or _launch > 0.0 else lerpf(_seen.get(c, real), real, 1.0 - exp(-TICK / who.reaktion)); _seen[c] = cv
 		var turned: bool = c.loose or absf(angle_difference(c.yaw, track.heading(c.s))) > 0.5
 		block = block or gap > -15.0 and (turned or cv < 12.0)
 		var d: float = c.x - track.at(track.d.line, c.s); var pull_ := (d - float(_side.get(c, d))) / TICK; var drift := clampf(pull_ * 0.8, -4.0, 4.0); _side[c] = d
@@ -136,6 +138,7 @@ func _look() -> void:
 		if _slip_t > 0.6: cost += absf(o - _wide) * 0.5
 		for q: Array in others: cost += _clash(o, me, v, free, q, room)
 		if cost < least: least = cost; best = o
+	if _launch > 0.0 and not others.any(func(q: Array) -> bool: return q[0] > 0.0 and q[0] < 70.0 and (q[4] or q[1] < v - 3.0)): best = clampf(me, -9.0, 9.0) # beim Start in der eigenen Spur durchziehen, solange vorn keiner hängt
 	aim = best; var dense := others.any(func(q: Array) -> bool: return q[6] > 0.0 and q[0] > 0.0 and q[0] < A.pulk)
 	for q: Array in others:
 		_brake_for(q, me, v, room)

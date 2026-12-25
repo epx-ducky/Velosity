@@ -52,7 +52,7 @@ func plan(off := 0.0, corner := 1.0, brake := 1.0) -> PackedFloat32Array:
 	for i in n:
 		var a := way[posmod(i - 5, n)]; var b := way[i]; var c := way[(i + 5) % n]
 		var k := absf((b - a).angle_to(c - b)) / maxf((c - a).length() * 0.5, 0.1)
-		out[i] = clampf(sqrt(13.0 * wet / maxf(k - 0.0036 * wet, 13.0 / 8100.0)) * corner, 8.0, 90.0)
+		out[i] = clampf(sqrt(13.0 * wet / maxf(k - 0.0036 * wet, 0.0001)) * corner, 8.0, 110.0) # auf der Geraden begrenzt nur der Motor, nie der Fahrer
 	for r in 2:
 		for q in range(n - 1, -1, -1): # rückwärts: rechtzeitig bremsen
 			var v := out[(q + 1) % n]

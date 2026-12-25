@@ -104,7 +104,7 @@ static func apply(to: Car, c := car()) -> void:
 static func equip(r: Rival) -> float:
 	var c := car(fitted, 0, 0); var b: Dictionary = D.basis
 	r.hold_flat = c.halt; r.hold_wing = c.abtrieb / c.masse; r.air = c.luft / c.masse; r.stop_flat = c.bremse; r.traction = c.antritt; r.power = c.kraft * D.gegner.schalten; r.tyres.firm = c.halt / float(b.halt); r.tyres.bite = c.antritt / Drivetrain.TRACTION
-	return c.bremse / b.bremse * _hold(b, 45.0) / _hold(c, 45.0)
+	return _stop(c, 45.0) / _stop(b, 45.0) * _hold(b, 45.0) / _hold(c, 45.0)
 
 
 ## Anzeigewerte, gerechnet mit demselben Getriebe wie im Rennen. t: Strecke für die Rundenzeit
