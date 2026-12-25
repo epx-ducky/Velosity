@@ -41,6 +41,21 @@ lights_and_shadows/positional_shadow/soft_shadow_filter_quality=3
 environment/volumetric_fog/use_filter=1
 environment/screen_space_reflection/half_size=true
 
+[shader_globals]
+
+night_k={
+"type": "float",
+"value": 1.0
+}
+beam_a={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0)
+}
+beam_b={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0)
+}
+
 [xr]
 
 openxr/enabled=true

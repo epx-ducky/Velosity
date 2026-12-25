@@ -17,6 +17,7 @@
  "sorten": {
   "weich": {"name": "Weich", "halt": 1.02, "dauer": 0.42, "farbe": [0.75, 0.03, 0.02]},
   "mittel": {"name": "Mittel", "halt": 1.0, "dauer": 0.60, "farbe": [0.75, 0.42, 0.01]},
-  "hart": {"name": "Hart", "halt": 0.985, "dauer": 0.80, "farbe": [0.70, 0.70, 0.70]}
+  "hart": {"name": "Hart", "halt": 0.985, "dauer": 0.80, "farbe": [0.70, 0.70, 0.70]},
+  "regen": {"name": "Regen", "halt": 0.94, "dauer": 0.70, "farbe": [0.02, 0.16, 0.75], "nass": true}
  }
 }

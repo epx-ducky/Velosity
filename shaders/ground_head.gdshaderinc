@@ -20,8 +20,8 @@ varying vec3 wp;
 varying vec3 wn;
 varying float sun_vis;
 varying float gloss;
-#ifdef BAKED
 uniform float wet = 0.0; // 1 = nasse Straße
+#ifdef BAKED
 uniform vec4 lamp_row = vec4(0.0); // Abstand je Seite in m, Lampenhöhe, Querlage der Masten, Stärke
 #endif
 

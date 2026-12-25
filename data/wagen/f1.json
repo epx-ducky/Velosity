@@ -1,0 +1,22 @@
+{
+ "hinweis": "Fahrzeugklasse. Diese Datei ist die Vorgabe, die anderen Klassen nennen nur, was anders ist. Meter im Auto: x rechts, y hoch, z nach hinten, Ursprung am Boden mitten zwischen den Achsen. fahren: Halt und Bremse in m/s², abtrieb und bremse_tempo mal Tempo². plan: Halt, Abtrieb, Höchsttempo, Bremse, Bremse mal Tempo² für den Tempoplan der Gegner. antrieb: Datei oder gleich die Werte wie in data/drivetrain.json.",
+ "name": "Formel 1",
+ "modell": {"auto": "car", "quest": "car_quest", "gegner": "car_quest", "gegner_quest": "rival_quest"},
+ "lack": {"bild": "livery", "relief": "livery_n", "logos": "logos", "enden": 0},
+ "auge": [0, 0.80, 0.14],
+ "helmkamera": [0, 1.36, 0.92],
+ "anzeige": {"art": "f1", "am": "steer", "ort": [0, 0.05445, 0.0149], "drehung": 0.0, "groesse": [0.1168, 0.0634]},
+ "fahren": {"halt": 17.0, "abtrieb": 0.0046, "hoechstens": 47.0, "bremse": 18.0, "bremse_tempo": 0.004, "antritt": 12.5, "luft": 0.00117, "wendekreis": 8.5, "plan": [13.0, 0.0036, 90.0, 14.0, 0.003]},
+ "antrieb": "drivetrain",
+ "ton": {"last": [4580, 5130, 5350, 6040, 6270, 6900], "schub": [4470, 5240, 5870, 6210, 6700], "datei": "engine_b", "extra": {}},
+ "kaesten": [[1.35, 3.08, 1.0], [-1.35, 1.35, 0.78], [-2.73, -1.35, 0.97]],
+ "schnitt": {"vorn": [-2.4, 0.34, 0.19], "vorn_rest": [0.18, 0.2, -2.45], "hinten": [2.12, 0.5], "hinten_rest": [0, 0.55, 2.2]},
+ "spiegel": {"mitte": [0.585, 0.722], "groesse": [0.172, 0.066]},
+ "nummern": [
+  {"ort": [0, 0.525, -1.95], "seite": "oben", "neigung": 0.17, "groesse": [0.21, 0.19]},
+  {"ort": [0, 0.86, 1.73], "seite": "rechts", "groesse": [0.29, 0.19]},
+  {"ort": [0, 0.86, 1.73], "seite": "links", "groesse": [0.29, 0.19]}
+ ],
+ "rad": {"spur": 0.80, "achse": 1.75, "radius": 0.36},
+ "fahrer": "drivers"
+}

@@ -2,17 +2,18 @@ extends Node3D
 ## Einstieg: Grafikprofil, Headset, Eingabe, Kameras, Anzeige.
 ## Argumente nach "--": --quest (Quest-Profil am Desktop), --day (Abendlicht), --autopilot, --solo (ohne Gegner), --novr, --test=<Name aus tests/>
 
-const EYE := Vector3(0, 0.80, 0.14)
-const HELMET := Vector3(0, 1.36, 0.92)
+var HELMET := Wagen.v3(Wagen.D.helmkamera)
 
 static var back := false ## nach einem Streckenwechsel gleich zurück auf die Rennseite
 var track := Track.new(TrackInfo.chosen())
+var EYE := Wagen.auge()
 var world := World.new()
 var car := Car.new()
 var quest := OS.has_feature("android")
 var vr := false
 var night := true
 var rivals: Array[Rival] = []
+var elias: Rival ## Teamkamerad, der Eintrag mit "team" in der Fahrerliste, sonst null
 var field := Field.new()
 var map := MiniMap.new()
 var view := 0 ## Im Spiel immer 0 = Cockpit. 1 Helmkamera, 2 Verfolger und 3 Fernsehkamera nur für Bilder aus Tests
@@ -52,7 +53,7 @@ func _ready() -> void:
 	Keys.read(); Keys.apply(); Tuning.read(Prefs._own and not StoryBook.driving()) # in der Story fährt jeder das Auto des Teams
 	add_child(world); world.setup(track, quest, night)
 	car.process_priority = -1 # erst das Auto bewegen, dann die Kamera setzen: sonst hängt sie bei Tempo einen Meter zurück
-	car.track = track; car.night = night; car.model = "car_quest" if quest else "car"; add_child(car); car.place(track.start - 10.5, -3.1); _blob(car)
+	car.track = track; car.night = night; add_child(car); car.place(track.start - 10.5, -3.1); _blob(car)
 	if night and not quest: _mirrors()
 	if "--solo" not in _args: _rivals()
 	wreck.track = track; wreck.cam = cam; add_child(wreck); wreck.watch(car, car.skin, car._wheels); car.broke.connect(_hurt)
@@ -128,7 +129,8 @@ func aim_mirrors() -> void: _rear.global_transform = car.global_transform * Tran
 func _rivals() -> void:
 	var data := StoryBook.drivers(); field.cars.append(car); car.field = field
 	for w: Dictionary in data.fahrer:
-		var r := Rival.new(); r.who = w; r.setup(track, night, "car_quest", Color(w.farbe[0], w.farbe[1], w.farbe[2]), Color(w.akzent[0], w.akzent[1], w.akzent[2])); add_child(r); rivals.append(r); field.cars.append(r); r.field = field; _blob(r)
+		var r := Rival.new(); r.who = w; r.setup(track, night, Color(w.farbe[0], w.farbe[1], w.farbe[2]), Color(w.akzent[0], w.akzent[1], w.akzent[2])); add_child(r); rivals.append(r); if w.get("team", false): elias = r
+		field.cars.append(r); r.field = field; _blob(r)
 	_strength(); _grid()
 
 
@@ -140,7 +142,7 @@ func _strength() -> void:
 		if a.begins_with("--staerke="): level = a.get_slice("=", 1)
 	for i in rivals.size(): 
 		if drama: rivals[i].grip_k = 1.0; rivals[i].drive_as(StoryBook.drivers().fahrer[i], drama.strength, seed_); continue
-		rivals[i].grip_k = 1.0 + Tuning.D.gegner.halt * Tuning.season(); rivals[i].drive_as(Tuning.rival(Prefs.data("drivers").fahrer[i]), Prefs.data("drivers").staerke[level], seed_) # mit jedem Sieg etwas stärker
+		rivals[i].grip_k = 1.0 + Tuning.D.gegner.halt * Tuning.season(); rivals[i].drive_as(Tuning.rival(StoryBook.drivers().fahrer[i]), StoryBook.drivers().staerke[level], seed_) # mit jedem Sieg etwas stärker
 
 
 ## Startplätze hinter der Linie, versetzt links und rechts. Platz 0 steht vorn.
@@ -262,7 +264,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("shift_up"): _shift(true)
 	elif e.is_action_pressed("shift_down"): _shift(false)
 	elif e.is_action_pressed("limiter"): car.limiter = not car.limiter
-	elif e.is_action_pressed("tyre"): var k: Array = Pit.D.sorten.keys(); car.next_tyre = k[(k.find(car.next_tyre) + 1) % k.size()]; _tell("Nächster Stopp: %s" % Pit.D.sorten[car.next_tyre].name, true, 1.6)
+	elif e.is_action_pressed("tyre"): var k: Array = Pit.D.sorten.keys().filter(func(q: String) -> bool: return Vehicle.nass > 0.0 or not Pit.D.sorten[q].get("nass", false)); car.next_tyre = k[(k.find(car.next_tyre) + 1) % k.size()]; _tell("Nächster Stopp: %s" % Pit.D.sorten[car.next_tyre].name, true, 1.6)
 	elif e.is_action_pressed("menu"): menu.pause()
 	elif e.is_action_pressed("keys") and not vr: menu.bind()
 	elif e.is_action_pressed("auto") and not drama: car.autopilot = not car.autopilot
