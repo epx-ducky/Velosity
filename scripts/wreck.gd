@@ -16,9 +16,13 @@ var _puff := StandardMaterial3D.new()
 
 func _ready() -> void:
 	_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; _glow.albedo_color = Color(6.0, 2.6, 0.7); _glow.vertex_color_use_as_albedo = true
+	if CarSkin.quest: _glow.albedo_color = Color(2.2, 1.0, 0.3); _glow.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER; _glow.distance_fade_min_distance = 1.0; _glow.distance_fade_max_distance = 3.5 # sonst weiße Balken direkt vor den Augen
 	_puff.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; _puff.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; _puff.vertex_color_use_as_albedo = true; _puff.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var g := GradientTexture2D.new(); g.fill = GradientTexture2D.FILL_RADIAL; g.fill_from = Vector2(0.5, 0.5); g.fill_to = Vector2(0.5, 0.0); var c := Gradient.new(); c.set_color(0, Color(1, 1, 1, 0.55)); c.set_color(1, Color(1, 1, 1, 0.0)); g.gradient = c; _puff.albedo_texture = g
-	_soot = _puff.duplicate(); _soot.albedo_texture = load("res://assets/generated/puffs.png"); _soot.particles_anim_h_frames = 2; _soot.particles_anim_v_frames = 2; _flame = _soot.duplicate(); _flame.albedo_color = Color(2.4, 2.4, 2.4)
+	_soot = _puff.duplicate(); _soot.albedo_texture = load("res://assets/generated/puffs.png"); _soot.particles_anim_h_frames = 2; _soot.particles_anim_v_frames = 2; _flame = _soot.duplicate(); _flame.albedo_color = Color(1.0, 1.0, 1.0) if CarSkin.quest else Color(1.6, 1.6, 1.6)
+	for m: StandardMaterial3D in [_puff, _soot, _flame]: # aus dem Cockpit: dicht vor den Augen durchsichtig, ohne harte Schnittkanten an Auto und Boden
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA; m.distance_fade_min_distance = 0.7; m.distance_fade_max_distance = 2.8
+		if not CarSkin.quest: m.proximity_fade_enabled = true; m.proximity_fade_distance = 0.9 # braucht die Tiefe des Bildes, auf der Quest zu teuer
 	_boom.stream = load("res://assets/audio/explosion.wav"); _boom.bus = "Effekte"; _boom.unit_size = 45.0; _boom.max_db = 0.0; _boom.attenuation_filter_db = 0.0; add_child(_boom)
 
 
@@ -78,18 +82,30 @@ func _cloud(mat: Material, n: int, life: float, size: Vector2, speed: Vector2, c
 
 ## Aufprall mit Tempo: Feuerball, schwarzer Rauchpilz, Trümmer, danach brennt das Wrack
 func _fireball(p: Vector3, v: Vector3, c: Vehicle, tint: Array[Color]) -> void:
-	const HOT: Array[Color] = [Color(1.0, 0.70, 0.28, 1.0), Color(1.0, 0.33, 0.045, 1.0), Color(0.42, 0.07, 0.01, 0.8), Color(0.03, 0.02, 0.018, 0.0)]
+	const HOT: Array[Color] = [Color(1.0, 0.55, 0.16, 0.35), Color(1.0, 0.33, 0.045, 0.95), Color(0.42, 0.07, 0.01, 0.8), Color(0.03, 0.02, 0.018, 0.0)]
 	const SOOT: Array[Color] = [Color(0.05, 0.04, 0.035, 0.0), Color(0.05, 0.045, 0.04, 0.95), Color(0.09, 0.085, 0.08, 0.6), Color(0.14, 0.14, 0.14, 0.0)]
-	var few := 0.5 if CarSkin.quest else 1.0
+	var few := 0.4 if CarSkin.quest else 1.0
 	for a: Array in [[_soot, 40, 4.4, Vector2(4.0, 14.0), Vector2(2.0, 9.0), SOOT, 0], [_flame, 70, 1.5, Vector2(2.2, 5.6), Vector2(2.0, 12.0), HOT, 1]]:
 		var e := _cloud(a[0], int(a[1] * few), a[2], a[3], a[4], a[5]); e.one_shot = true; e.explosiveness = 0.92; e.sorting_offset = a[6] * 4.0; add_child(e); e.global_position = p + Vector3.UP * 0.4; e.emitting = true; e.finished.connect(e.queue_free)
 	_sparks(p, v, 90); _boom.global_position = p; _boom.play()
 	for i in 16: _part(Vector3(randf_range(0.06, 0.4), randf_range(0.012, 0.05), randf_range(0.06, 0.3)), tint[0] if i % 3 == 0 else tint[1] if i % 3 == 1 else Color(0.02, 0.02, 0.022), p, v * randf_range(0.2, 0.7) + Vector3(randf_range(-6, 6), randf_range(3, 9), randf_range(-6, 6)), c)
-	var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.5, 0.16); l.omni_range = 45.0; l.light_energy = 26.0; add_child(l); l.global_position = p + Vector3.UP * 2.0; var t := l.create_tween(); t.tween_property(l, "light_energy", 0.0, 1.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD); t.tween_callback(l.queue_free)
+	if not CarSkin.quest: _flash(p)
 	if _fire.has(c): return
 	var both := Node3D.new(); c.add_child(both); _fire[c] = both
 	for z: float in [0.9, -1.9]: # Motor und Nase, die Flammen vorn sieht der Fahrer
 		var f := _cloud(_flame, int(34 * few), 0.8, Vector2(1.2, 0.7), Vector2(0.8, 2.4), HOT); f.spread = 20.0; f.gravity = Vector3(0.3, 3.5, 0); both.add_child(f); f.position = Vector3(0, 0.4, z)
+
+
+## Schein des Feuerballs auf Strecke und Autos
+func _flash(p: Vector3) -> void:
+	var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.5, 0.16); l.omni_range = 45.0; l.light_energy = 3.0; add_child(l); l.global_position = p + Vector3.UP * 2.0; var t := l.create_tween(); t.tween_property(l, "light_energy", 13.0, 0.12); t.tween_property(l, "light_energy", 0.0, 1.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD); t.tween_callback(l.queue_free)
+
+
+## Brille: jede Teilchenart einmal winzig zeichnen, solange das Menü offen ist. Sonst ruckelt die erste Berührung im Rennen.
+func warm(at: Vector3) -> void:
+	for m: Material in [_puff, _soot, _flame]: var e := _cloud(m, 1, 0.3, Vector2(0.002, 0.002), Vector2(0.0, 0.01), [Color.WHITE, Color.WHITE]); e.process_mode = PROCESS_MODE_ALWAYS; e.one_shot = true; add_child(e); e.global_position = at; e.emitting = true; e.finished.connect(e.queue_free)
+	_sparks(at, Vector3.ZERO, 1); var s := get_child(-1) as CPUParticles3D; s.process_mode = PROCESS_MODE_ALWAYS; s.scale_amount_max = 0.05; s.scale_amount_min = 0.01
+	var n := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3.ONE * 0.003; n.mesh = b; var k := StandardMaterial3D.new(); k.roughness = 0.35; k.metallic = 0.3; n.material_override = k; add_child(n); n.global_position = at; get_tree().create_timer(0.5).timeout.connect(n.queue_free)
 
 
 ## Geborgenes Auto raucht nicht mehr

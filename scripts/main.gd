@@ -102,7 +102,7 @@ func _show_help() -> void:
 func _start_vr() -> void:
 	var xr := XRServer.find_interface("OpenXR") as OpenXRInterface if not Vr.fake else null
 	if not Vr.fake and ("--novr" in _args or xr == null or not (xr.is_initialized() or xr.initialize())): return
-	vr = true; goggles = Vr.new(); add_child(goggles); goggles.start(self, xr)
+	vr = true; goggles = Vr.new(); add_child(goggles); goggles.start(self, xr); wreck.cam = goggles.head # sonst fehlen Funken und Feuer weit weg vom Start
 	if xr: get_viewport().use_xr = true; DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 
 

@@ -37,6 +37,7 @@ var _frame := 0
 var _slow: Array[SubViewport] = []
 var _times: PackedFloat32Array = [] ## Bildzeiten der letzten 30 Sekunden Fahrt
 var _last := 0
+var _slack := Vector2(0, -2.0) ## Bilder und Sekunden seit der letzten Prüfung
 var buzz := 0.0 ## Stärke der Vibration, 0 bis 1
 var _knock := 0.0
 var _pulse := 0.0
@@ -67,7 +68,8 @@ func start(m: Node3D, x: OpenXRInterface) -> void:
 func blackout(sec: float) -> void: _fade = 1.0 + sec * 2.6; _black.visible = true
 
 
-func _begun() -> void: xr.display_refresh_rate = 72.0
+func _begun() -> void:
+	xr.display_refresh_rate = 72.0; xr.set_cpu_level(OpenXRInterface.PERF_SETTINGS_LEVEL_SUSTAINED_HIGH); xr.set_gpu_level(OpenXRInterface.PERF_SETTINGS_LEVEL_SUSTAINED_HIGH) # sonst drosselt die Brille den Prozessor, um Strom zu sparen
 
 
 func _flat(c: Color, order: int) -> StandardMaterial3D:
@@ -202,7 +204,9 @@ func _input(e: InputEvent) -> void:
 # ------------------------------------------------------------ jedes Bild
 func _process(delta: float) -> void:
 	var menu: Menu = main.menu; var open := menu.visible; _place(menu); _rumble(delta, open)
-	_fade = move_toward(_fade, 0.0, delta * 2.6); _black.visible = _fade > 0.0; (_black.material_override as StandardMaterial3D).albedo_color.a = minf(_fade, 1.0)
+	_fade = move_toward(_fade, 0.0, delta * 2.6); var spin: float = 0.0 if open else clampf((absf(main.car.yaw_rate) - 2.0) / 3.0, 0.0, 0.7) # beim Dreher dunkler, sonst wird einem übel
+	var dim := maxf(minf(_fade, 1.0), spin); _black.visible = dim > 0.0; (_black.material_override as StandardMaterial3D).albedo_color.a = dim
+	if _frame == 30: main.wreck.warm(head.global_transform * Vector3(0, 0, -3))
 	_panel.visible = open; screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS if open else SubViewport.UPDATE_DISABLED
 	if open: _navigate(delta); _point(); _held_grip = [true, true]; _wish = [0.0, 0.0]; _press = {"ax_button": -1.0, "by_button": -1.0}
 	else: _long(delta); _beam.visible = false; _dot.visible = false; _down = value("trigger", 0) > 0.3 or value("trigger", 1) > 0.3
@@ -215,7 +219,19 @@ func _process(delta: float) -> void:
 	if not open and _last:
 		_times.append((now - _last) / 1000.0)
 		if _times.size() > 2160: _times = _times.slice(720)
+		_ease((now - _last) / 1e6)
+	if open: _slack = Vector2(0, -2.0)
 	_last = 0 if open else now
+
+
+## Läuft es vier Sekunden lang unter 66 Bildern, wird die Ferne vereinfacht, höchstens zweimal. Die ersten Sekunden nach dem Menü zählen nicht.
+func _ease(sec: float) -> void:
+	_slack.y += sec
+	if _slack.y < 0.0 or sec > 0.2: return
+	_slack.x += 1.0
+	if _slack.y < 4.0: return
+	if _slack.x / _slack.y < 66.0 and main.world.eased < 2 and not fake: main.world.ease_(main.world.eased + 1); _slack = Vector2(0, -2.0)
+	else: _slack = Vector2.ZERO
 
 
 ## Bildrate der letzten Fahrt für die Pausenseite, sie lässt sich nur in der Brille messen
@@ -223,7 +239,7 @@ func speed() -> String:
 	if _times.size() < 200: return ""
 	var t := _times.slice(60); var sum := 0.0
 	for v in t: sum += v
-	t.sort(); return "Bildrate: %d im Schnitt, %d in den schlechtesten Momenten (Ziel 72)" % [roundi(1000.0 * t.size() / sum), roundi(1000.0 / t[int(t.size() * 0.98)])]
+	t.sort(); return "Bildrate: %d im Schnitt, %d in den schlechtesten Momenten (Ziel 72)%s" % [roundi(1000.0 * t.size() / sum), roundi(1000.0 / t[int(t.size() * 0.98)]), ", Ferne um %d vereinfacht" % main.world.eased if main.world.eased else ""]
 
 
 ## Wo der Kopf ist: im Cockpit, neben dem Auto oder in der Garage
@@ -236,6 +252,7 @@ func _place(menu: Menu) -> void:
 	if spot != _spot:
 		if _spot != "": _fade = 1.25
 		_spot = spot; head.environment = menu.garage.room.cam.environment if menu.garage.open else null
+	elif origin.global_position.distance_to(at.origin) > 14.0: _fade = maxf(_fade, 1.15) # Neustart oder zurück auf die Strecke: kurz schwarz statt Sprung
 	origin.global_transform = at
 	if spot == "sitz" and not menu.visible: origin.global_position += main.car.global_basis * (main.car.buzz * Vector3(0.0010, 0.0022, 0.0)) # nur wenige Millimeter verschieben, nie drehen: sonst wird einem übel
 	_panel.global_transform = at * Transform3D(Basis(Vector3.UP, atan2(-p[0].x, -p[0].z) if p == ROOM_PANEL else 0.0), p[0]); (_panel.mesh as QuadMesh).size = Vector2(p[1], p[1] * PANEL.y / PANEL.x)
