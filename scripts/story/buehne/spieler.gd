@@ -230,6 +230,6 @@ func _automat(delta: float) -> void:
 			if _atz is Taten.Klopf: h.zeiger = Transform3D(g.basis, _atz.global_position + Vector3(0, 0.05 + 0.20 * absf(sin(_at * 5.0)), 0.0))
 			elif _atz is Taten.Knopf: h.zeiger.origin += (_atz.global_position + _atz.global_basis.y.normalized() * 0.07 * maxf(0.0, sin(_at * 6.0)) - h.spitze()).limit_length(delta * 2.0)
 			else:
-				h.zeiger.origin = h.zeiger.origin.move_toward(g.origin, delta * 3.0); h.zeiger.basis = h.zeiger.basis.orthonormalized().slerp(g.basis.orthonormalized(), 0.3); if h.zeiger.origin.distance_to(g.origin) < minf(0.04, _atz.weite): h.nimm(_atz); _at = 0.0
+				h.zeiger.origin = h.zeiger.origin.move_toward(g.origin, delta * 3.0); h.zeiger.basis = h.zeiger.basis.orthonormalized().slerp(g.basis.orthonormalized(), 0.3); if h.zeiger.origin.distance_to(g.origin) < minf(minf(0.04, _atz.weite), (_atz as Taten.Dreh).arm * 0.3 if _atz is Taten.Dreh else 1.0): h.nimm(_atz); _at = 0.0
 		else: h.zeiger = h.zeiger.interpolate_with(_ruhe(1), 0.1)
 	var an: Vector3 = _atz.griff(null).origin if _atz else h.haelt.global_position if h.haelt else szene.schau(); var tief := kopf.global_transform.looking_at(an, Vector3.UP) if an.distance_to(kopf.global_position) > 0.1 else kopf.global_transform; kopf.global_basis = kopf.global_basis.orthonormalized().slerp(tief.basis.orthonormalized(), 1.0 - exp(-delta * 3.0)); blick = Vector2(kopf.rotation.y, kopf.rotation.x)
