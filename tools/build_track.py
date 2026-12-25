@@ -10,13 +10,13 @@ from types import SimpleNamespace
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import kulissen
+import kulissen, kartbahn
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 rng = np.random.default_rng(7)
 
 # --------------------------------------------------------------- Streckenplan
 TID = next((a.split("=")[1] for a in sys.argv if a.startswith("--strecke=")), "monte_velora")
-INFO = json.load(open(os.path.join(ROOT, f"data/tracks/{TID}.json"))); OUT = os.path.join(ROOT, "assets/generated", TID)
+INFO = json.load(open(next(p for p in (os.path.join(ROOT, f"data/{o}/{TID}.json") for o in ("tracks", "story")) if os.path.exists(p)))); OUT = os.path.join(ROOT, "assets/generated", TID)
 OUT = next((a.split("=")[1] for a in sys.argv if a.startswith("--ziel=")), OUT)
 # x, y, Höhe, Radius, Name, Auslauf außen (Breite, Typ: 1 Kies, 2 Asphalt)
 CORNERS = [(k["x"], k["y"], k["z"], k["radius"], k["name"], k["auslauf"], {"kies": 1, "asphalt": 2}[k["typ"]]) for k in INFO["kurven"]]
@@ -24,7 +24,9 @@ NAMES = [c[4] for c in CORNERS]
 HALF = INFO["breite"] / 2  # halbe Fahrbahnbreite
 WALL = INFO["wand"]        # Standardabstand der Leitplanke
 BAND = HALF + 1.6          # ab hier Auslauf
-DS = 2.0              # Abstand der Querschnitte
+DS = INFO.get("schritt", 2.0)   # Abstand der Querschnitte
+KART = INFO.get("art") == "kart"  # kleine Bahn ohne Boxengasse, Bauten aus tools/kartbahn.py
+M_ = INFO.get("massstab", 1.0)     # Längen von Übergängen und Randsteinen
 SUN_AZ, SUN_EL = math.radians(INFO["sonne"][0]), math.radians(INFO["sonne"][1])
 SUN = np.array([math.cos(SUN_EL) * math.cos(SUN_AZ), math.cos(SUN_EL) * math.sin(SUN_AZ), math.sin(SUN_EL)])
 
@@ -57,18 +59,18 @@ def centreline():
         q = np.vstack([p, p[:1]]); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
         m = round(s[-1] / DS); t = np.arange(m) * s[-1] / m
         return np.c_[np.interp(t, s, q[:, 0]), np.interp(t, s, q[:, 1])], s[-1]
-    p, _ = resample(p); p = smooth(p, 9.0)       # weiche Übergangsbögen
+    p, _ = resample(p); p = smooth(p, 9.0 * M_)       # weiche Übergangsbögen
     return resample(p)
 
 
 C, LENGTH = centreline(); N = len(C); S = np.arange(N) * LENGTH / N
 T = np.roll(C, -1, 0) - np.roll(C, 1, 0); T /= np.linalg.norm(T, axis=1)[:, None]
 R = np.c_[T[:, 1], -T[:, 0]]
-KAPPA = smooth(np.einsum('ij,ij->i', np.roll(C, -1, 0) - 2 * C + np.roll(C, 1, 0), R) / DS ** 2, 5)  # + = Rechtskurve
+KAPPA = smooth(np.einsum('ij,ij->i', np.roll(C, -1, 0) - 2 * C + np.roll(C, 1, 0), R) / DS ** 2, 5 * max(M_, .5))  # + = Rechtskurve
 APEX = [int(np.argmin(np.hypot(*(C - np.array(c[:2])).T))) for c in CORNERS]
 _o = np.argsort(APEX); _as = S[np.array(APEX)[_o]]; _az = np.array([CORNERS[i][2] for i in _o], float)
-Z = smooth(np.interp(S, np.r_[_as[-1] - LENGTH, _as, _as[0] + LENGTH], np.r_[_az[-1], _az, _az[0]]), 55)
-BANK = np.clip(smooth(KAPPA, 14) * 3.2, -0.07, 0.07)      # Rechtskurve: rechte Seite tiefer
+Z = smooth(np.interp(S, np.r_[_as[-1] - LENGTH, _as, _as[0] + LENGTH], np.r_[_az[-1], _az, _az[0]]), 55 * M_)
+_b = INFO.get("neigung", 0.07); BANK = np.clip(smooth(KAPPA, 14 * M_) * 3.2, -_b, _b)      # Rechtskurve: rechte Seite tiefer
 
 
 def sidx(s): return int(round(s / LENGTH * N)) % N
@@ -98,13 +100,13 @@ W = {1: np.full(N, WALL), -1: np.full(N, WALL)}
 BA = {1: np.full(N, BAND), -1: np.full(N, BAND)}; BB = {k: BA[k].copy() for k in BA}; BT = {1: np.zeros(N, int), -1: np.zeros(N, int)}
 KERB = {1: np.zeros(N), -1: np.zeros(N)}
 for c, (lo, hi, sg) in zip(CORNERS, ARC):
-    o = -sg; w = window(lo * DS - 5, hi * DS + 35, 55)
+    o = -sg; w = window(lo * DS - 5 * M_, hi * DS + 35 * M_, 55 * M_)
     W[o] = np.maximum(W[o], WALL + (c[5] - WALL) * w)
-    g = window(lo * DS + 5, hi * DS + 30, 45); on = g > 0.02
+    g = window(lo * DS + 5 * M_, hi * DS + 30 * M_, 45 * M_); on = g > 0.02
     BT[o][on] = c[6]; BB[o] = np.where(on, np.maximum(BB[o], BAND + (c[5] - (WALL - 1.5)) * g), BB[o])
-    KERB[sg] = np.maximum(KERB[sg], window(lo * DS - 2, hi * DS + 2, 7))
-    KERB[o] = np.maximum(KERB[o], np.maximum(window(hi * DS - 6, hi * DS + 42, 7), window(lo * DS - 34, lo * DS - 8, 7)))
-pit = window(PIT0, PIT1, 110)
+    KERB[sg] = np.maximum(KERB[sg], window(lo * DS - 2 * M_, hi * DS + 2 * M_, 7 * M_))
+    KERB[o] = np.maximum(KERB[o], np.maximum(window(hi * DS - 6 * M_, hi * DS + 42 * M_, 7 * M_), window(lo * DS - 34 * M_, lo * DS - 8 * M_, 7 * M_)))
+pit = np.zeros(N) if KART else window(PIT0, PIT1, 110)
 W[1] = np.maximum(W[1], WALL + (PIT_WALL - WALL) * pit)
 on = pit > 0.0; BT[1][on] = 2; BB[1] = np.where(on, np.maximum(BB[1], np.where(pit > .02, W[1], 0)), BB[1])
 KERB[1] *= pit < 0.02
@@ -193,7 +195,7 @@ def extrude(mat, s0, s1, prof, col, side=1, step=2, closed=False, uvs=None, dfun
 
 # ---------------------------------------------------------------- Ideallinie
 def racing_line():
-    st = 4; c = C[::st]; r = R[::st]; n = len(c); lim = HALF - 1.45
+    st = 4; c = C[::st]; r = R[::st]; n = len(c); lim = HALF - (.95 if KART else 1.45)
     D = np.zeros((n, n)); i = np.arange(n); D[i, i] = -2; D[i, (i + 1) % n] = 1; D[i, (i - 1) % n] = 1
     A = np.vstack([D * r[:, 0], D * r[:, 1]]); b = np.r_[D @ c[:, 0], D @ c[:, 1]]
     H = A.T @ A; g0 = A.T @ b; Lp = np.linalg.eigvalsh(H)[-1]; x = np.zeros(n); y = x; t = 1
@@ -345,6 +347,7 @@ def palms():
 
 def props():
     n = N
+    if KART: kartbahn.props(SimpleNamespace(**globals())); return
     # Leitplanken (drei Holme) beidseitig, außer vor den Garagen
     arm = [(0, 1.05), (-.1, .96), (0, .84), (-.1, .7), (0, .58), (-.1, .44), (0, .3), (.02, -.4)]
     gar = lambda s: (s - GAR0 + 6) % LENGTH < GAR1 - GAR0 + 12
@@ -678,10 +681,11 @@ def main():
     print(f"LÄNGE {LENGTH:.0f} m, Höhe {Z.min():.1f}..{Z.max():.1f} m, max Steigung {np.abs(np.gradient(Z, DS)).max() * 100:.1f} %, min Radius {1 / np.abs(KAPPA).max():.1f} m")
     global PLAN
     PLAN = plan_stands()
-    for s0, s1, sd, *_ in PLAN: widen(s0, s1, sd, 30)
-    E[1] = np.maximum(E[1], W[1] + 62 * window(GAR0 - 10, GAR1 + 30, 25))
+    for s0, s1, sd, *_ in PLAN: widen(s0, s1, sd, 12 if KART else 30)
+    if KART: kartbahn.widen(SimpleNamespace(**globals()))
+    else: E[1] = np.maximum(E[1], W[1] + 62 * window(GAR0 - 10, GAR1 + 30, 25))
     far = np.hypot(C[:, None, 0] - C[None, :, 0], C[:, None, 1] - C[None, :, 1]); gap = np.abs((np.arange(N)[:, None] - np.arange(N) + N // 2) % N - N // 2) * DS
-    e = np.maximum(E[1], E[-1]); print("kleinster Abstand zweier Streckenteile", far[gap > 160].min().round(1), "Reserve", (far - e[:, None] - e)[gap > 220].min().round(1))
+    e = np.maximum(E[1], E[-1]); print("kleinster Abstand zweier Streckenteile", far[gap > (45 if KART else 160)].min().round(1), "Reserve", (far - e[:, None] - e)[gap > (60 if KART else 220)].min().round(1))
     corridor(); props()
     for s0, s1, sd, rows, roof, col in PLAN: stand(s0, s1, sd, rows, roof, col=col)
     terrain(); TREES = trees(); PALMS = palms(); print("BÄUME", len(TREES))
@@ -690,7 +694,7 @@ def main():
     for (mat, _), (o, v, n, f, c) in objs.items(): tris[mat] = tris.get(mat, 0) + sum(len(q) - 2 for q in f)
     print("DREIECKE", sum(tris.values()), tris, "NETZE", len(objs))
     rect = [C[:, 0].min() - 130, C[:, 1].min() - 130, np.ptp(C[:, 0]) + 260, np.ptp(C[:, 1]) + 260]
-    if "--nobake" not in sys.argv: bake(objs, TREES, rect, 8192)
+    if "--nobake" not in sys.argv: bake(objs, TREES, rect, INFO.get("karte", 8192))
     bpy.ops.object.select_all(action='DESELECT')
     for (o, *_) in objs.values(): o.hide_render = False; o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "track.glb"), use_selection=True, export_yup=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_animations=False)
@@ -698,7 +702,7 @@ def main():
     r = lambda a, k=3: np.round(a, k).tolist(); g = lambda p: np.c_[p[:, 0], p[:, 2], -p[:, 1]]
     json.dump({"length": LENGTH, "n": N, "half": HALF, "pos": r(g(np.c_[C, Z]).ravel()), "right": r(np.c_[R[:, 0], -R[:, 1]].ravel(), 5), "bank": r(BANK, 5),
                "line": r(LINE), "wall_r": r(W[1]), "wall_l": r(W[-1]), "band_r": r(BB[1]), "band_l": r(BB[-1]), "type_r": BT[1].tolist(), "type_l": BT[-1].tolist(),
-               "kerb_r": r(KERB[1], 2), "kerb_l": r(KERB[-1], 2), "start": S_START, "island": [PIT0 + 60, PIT1 - 60, *PIT_ISLAND],
+               "kerb_r": r(KERB[1], 2), "kerb_l": r(KERB[-1], 2), "start": S_START, "island": [0, 0, 0, 0] if KART else [PIT0 + 60, PIT1 - 60, *PIT_ISLAND],
                "corners": [{"name": c[4], "s": float(S[a % N])} for c, a in zip(CORNERS, APEX)],
                "sun": [SUN[0], SUN[2], -SUN[1]], "light_rect": [rect[0], -(rect[1] + rect[3]), rect[2], rect[3]],
                "masts": r(np.c_[MA[:, 0], MA[:, 2], -MA[:, 1], MA[:, 3:]].ravel(), 2),

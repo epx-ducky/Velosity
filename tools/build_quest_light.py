@@ -22,7 +22,7 @@ def imp(path):
 
 
 def build(t):
-    d = json.load(open(f"{G}{t}/track.json")); info = json.load(open(f"data/tracks/{t}.json")); licht = json.load(open("data/licht.json"))[info["licht"]]
+    d = json.load(open(f"{G}{t}/track.json")); info = json.load(open(next(p for p in (f"data/tracks/{t}.json", f"data/story/{t}.json") if os.path.exists(p)))); licht = json.load(open("data/licht.json"))[info["licht"]]
     sunny = bool(licht) and licht["staerke"] > 0
     im = Image.open(f"{G}{t}/groundlight.webp"); w = 4096 if sunny else 2048; im.resize((w, round(w * im.height / im.width / 4) * 4), Image.LANCZOS).save(f"{G}{t}/groundlight_quest.webp", quality=92, method=6); imp(f"{G}{t}/groundlight_quest.webp")
     a = np.array(d["masts"], float).reshape(-1, 5)

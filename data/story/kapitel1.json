@@ -1,0 +1,257 @@
+{
+	"hinweis": "Alle Sätze von Kapitel 1: Kennung -> [Sprecher, Text]. Nach Änderungen python tools/build_voices.py laufen lassen.",
+	"saetze": {
+		"p1": [
+			"Elias",
+			"Spatz? Spatz, hörst du mich?"
+		],
+		"jojo1": [
+			"Jojo",
+			"Die Limo zahlt der Letzte. Also du, Mila."
+		],
+		"mila1": [
+			"Mila",
+			"Jojo, du bist noch nie Vorletzter geworden."
+		],
+		"jojo2": [
+			"Jojo",
+			"Weil ich euch aus Höflichkeit vorlasse."
+		],
+		"mila2": [
+			"Mila",
+			"Spatz, sitzt du gut? Oder brauchst du noch ein Kissen?"
+		],
+		"mila3a": [
+			"Mila",
+			"He! Ist ja gut! Dann eben ohne Kissen!"
+		],
+		"mila3b": [
+			"Mila",
+			"Er sagt nichts. Also ja. Mein Bruder braucht auch eins. Der ist vier."
+		],
+		"jojo3": [
+			"Jojo",
+			"Drei Runden, wer verliert, zahlt! Drei! Zwei! Limo!"
+		],
+		"jojo4": [
+			"Jojo",
+			"Das zählt nicht! Mein Kart ist kaputt!"
+		],
+		"mila4": [
+			"Mila",
+			"Dein Kart ist nicht kaputt, Jojo. Du bist kaputt."
+		],
+		"mila4b": [
+			"Mila",
+			"Knapp, Spatz. Morgen kriegst du uns."
+		],
+		"rolf1": [
+			"Rolf",
+			"He. Du da. Mit dem Kissen."
+		],
+		"rolf2": [
+			"Rolf",
+			"Ich stoppe hier jeden Abend die Zeiten. Seit dreißig Jahren. Aus Langeweile, meistens."
+		],
+		"rolf3": [
+			"Rolf",
+			"Heute hab ich zweimal auf die Uhr geschaut. Weil ich dachte, sie ist kaputt. Weißt du, warum?"
+		],
+		"rolf4a": [
+			"Rolf",
+			"Nein. Weißt du nicht. Das ist ja das Schöne."
+		],
+		"rolf4b": [
+			"Rolf",
+			"Dachte ich mir. Du hast wirklich keine Ahnung, oder?"
+		],
+		"rolf5": [
+			"Rolf",
+			"Hat dir das jemand beigebracht?"
+		],
+		"rolf6a": [
+			"Rolf",
+			"Niemand. Dann ist wenigstens noch nichts verdorben."
+		],
+		"rolf6b": [
+			"Rolf",
+			"So, so. Vom Zaun aus zugeschaut, bei den Großen. So hab ich auch angefangen."
+		],
+		"rolf7": [
+			"Rolf",
+			"Morgen Abend, wenn die anderen weg sind. Und bring das Kissen mit."
+		],
+		"mila5": [
+			"Mila",
+			"Spatz, das war Rolf Brandner! Der redet sonst mit niemandem!"
+		],
+		"rolf10": [
+			"Rolf",
+			"Das Ding in deinem Helm ist ein Funkgerät. Von früher. Wenn ich schreie, ist es für dich. Wenn ich schweige, auch."
+		],
+		"rolf8": [
+			"Rolf",
+			"Lektion eins. Die Linie. Du fährst, als würdest du vor etwas weglaufen. Fahr lieber zu etwas hin."
+		],
+		"rolf9": [
+			"Rolf",
+			"Außen rein, innen vorbei, außen raus. Siehst du die Kreidepunkte? Fahr da drüber. Eine ganze Runde."
+		],
+		"rolf11": [
+			"Rolf",
+			"Ja. Genau so. Hast du gemerkt, wie still es wird, wenn es stimmt?"
+		],
+		"rolf12": [
+			"Rolf",
+			"Noch mal. Nicht schneller. Schöner."
+		],
+		"rolf13": [
+			"Rolf",
+			"Lektion zwei. Bremsen. Gas geben kann jeder Esel. Vollgas bis zu den roten Reifen, dann voll auf die Bremse. Und im Kreidekasten stehst du."
+		],
+		"rolf14": [
+			"Rolf",
+			"Zu früh. Du hast Angst vor der Bremse. Die tut dir nichts."
+		],
+		"rolf15": [
+			"Rolf",
+			"Zu spät. Da, wo du jetzt stehst, steht im Rennen schon ein anderer."
+		],
+		"rolf16": [
+			"Rolf",
+			"Na also. Dafür hat mein alter Kollege Anton zwei Jahre gebraucht."
+		],
+		"rolf17a": [
+			"Rolf",
+			"Fahr dein Kart rein, Spatz. Es wird dunkel."
+		],
+		"rolf17b": [
+			"Rolf",
+			"Schrei nicht immer nach mehr. Mehr kommt von allein."
+		],
+		"rolf18": [
+			"Rolf",
+			"Lektion drei. Heute fahre ich mit. Das erste Mal seit. Na ja. Seit langem."
+		],
+		"rolf19": [
+			"Rolf",
+			"Wer vorne fährt, bekommt den Wind ab. Wer dahinter fährt, hat es leichter. Häng dich an mich dran. Ganz nah."
+		],
+		"rolf20": [
+			"Rolf",
+			"Spürst du das? Der Wind hört auf. Das ist Windschatten."
+		],
+		"rolf21": [
+			"Rolf",
+			"Und jetzt raus und vorbei! Jetzt!"
+		],
+		"rolf22": [
+			"Rolf",
+			"Merk dir eins, Spatz. Vorne ist es laut und kalt. Fahr nie zu lange allein vorne."
+		],
+		"rolf23": [
+			"Rolf",
+			"Du startest ganz hinten. Ich hab dich zu spät gemeldet. Aus Versehen."
+		],
+		"mila6": [
+			"Mila",
+			"Der Blaue ganz vorne ist Konstantin Reuss. Der hat noch nie verloren."
+		],
+		"rolf24": [
+			"Rolf",
+			"Der hat ein neues Kart, einen neuen Anzug und einen Papa mit Klemmbrett. Du hast ein Kissen. Das reicht."
+		],
+		"rolf25": [
+			"Rolf",
+			"Zweimal klopfen. Einmal für dich. Einmal für den, der nicht da ist."
+		],
+		"rolf26": [
+			"Rolf",
+			"Ruhig. Nicht rammen. Warte, bis sie einen Fehler machen."
+		],
+		"rolf27": [
+			"Rolf",
+			"Nur noch der Blaue. Windschatten, Spatz. Weißt du noch?"
+		],
+		"rolf28": [
+			"Rolf",
+			"Ich sag jetzt nichts mehr. Fahr einfach."
+		],
+		"mila7": [
+			"Mila",
+			"Letzte Runde! Spatz! Rolf weint! Rolf, du weinst ja!"
+		],
+		"rolf29": [
+			"Rolf",
+			"Ich weine nicht. Das sind die Abgase."
+		],
+		"rolf30": [
+			"Rolf",
+			"Weißt du was? Das fahren wir noch mal. Die merken das nicht."
+		],
+		"jojo5": [
+			"Jojo",
+			"Limo für alle! Auf Spatz!"
+		],
+		"ruth1": [
+			"Ruth",
+			"Brandner. Du lebst ja noch."
+		],
+		"rolf31": [
+			"Rolf",
+			"Adler. Und du schiebst immer noch diesen Schrotthaufen durch die Gegend?"
+		],
+		"ruth2": [
+			"Ruth",
+			"Der Schrotthaufen sucht einen Fahrer."
+		],
+		"rolf32": [
+			"Rolf",
+			"Er ist zwölf, Ruth."
+		],
+		"ruth3": [
+			"Ruth",
+			"Das sehe ich. Ich kann warten."
+		],
+		"ruth4": [
+			"Ruth",
+			"Adler Motorsport. Wir haben kein Geld, kein gutes Auto und keinen Kaffee. Aber wir geben niemanden auf. Wie heißt du?"
+		],
+		"rolf33": [
+			"Rolf",
+			"Er heißt Spatz. Das andere merkt sich sowieso keiner."
+		],
+		"ruth5": [
+			"Ruth",
+			"Also, Spatz. In sechs Jahren rufe ich an. Geh ans Telefon."
+		],
+		"rolf34": [
+			"Rolf",
+			"Die ruft wirklich an. Das ist das Schlimme an ihr."
+		],
+		"rolf35": [
+			"Rolf",
+			"Da drüben unter der Plane steht ein Auto. Irgendwann erzähle ich dir davon. Nicht heute."
+		],
+		"rolf36": [
+			"Rolf",
+			"Heute hast du gewonnen. Behalt das gut. Das erste Mal gibt es nur einmal."
+		],
+		"rolf4c": [
+			"Rolf",
+			"Du redest nicht viel. Gut. Ich auch nicht."
+		],
+		"rolf40": [
+			"Rolf",
+			"Roll neben mir her. Langsam. Ich bin dreiundsechzig, nicht dreizehn."
+		],
+		"rolf41": [
+			"Rolf",
+			"He. Nicht so schnell. Wer schnell ist, muss auch warten können."
+		],
+		"rolf42": [
+			"Rolf",
+			"Acht Karts. Bleib in der Reihe. Einführungsrunde heißt, dass noch keiner gewinnt."
+		]
+	}
+}

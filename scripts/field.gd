@@ -88,9 +88,9 @@ func _key(a: Vehicle, b: Vehicle) -> int: return a.get_instance_id() ^ b.get_ins
 static func overlap(a: Vehicle, b: Vehicle) -> Array:
 	var fa := Vector2.from_angle(a.yaw); var ra := Vector2(-fa.y, fa.x); var fb := Vector2.from_angle(b.yaw); var rb := Vector2(-fb.y, fb.x); var o := Vector2(b.position.x - a.position.x, b.position.z - a.position.z)
 	var best: Array = []; var deep := 0.0; var c := absf(fa.dot(fb)); var e := absf(fa.dot(rb))
-	for p: Array in Vehicle.P.kaesten:
+	for p: Array in a.boxes:
 		var la: float = (p[1] - p[0]) * 0.5; var wa: float = p[2]; var ma: Vector2 = fa * ((p[0] + p[1]) * 0.5)
-		for q: Array in Vehicle.P.kaesten:
+		for q: Array in b.boxes:
 			var lb: float = (q[1] - q[0]) * 0.5; var wb: float = q[2]; var d: Vector2 = o + fb * ((q[0] + q[1]) * 0.5) - ma; if d.length_squared() > (la + wa + lb + wb) ** 2: continue
 			var least := INF; var axis := Vector2.ZERO
 			for t: Array in [[fa, la + lb * c + wb * e], [ra, wa + lb * e + wb * c], [fb, lb + la * c + wa * e], [rb, wb + la * e + wa * c]]:

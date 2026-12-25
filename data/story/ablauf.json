@@ -1,0 +1,41 @@
+{
+	"_": "Reihenfolge der Story. art: kart = scripts/story/chapter1.gd, szene = scripts/story/scenes/<id>.gd, fahrt = Rennwelt mit scripts/story/drives.gd. wenn: nur, wenn der Spielstand das enthält. punkt: hier wird gespeichert.",
+	"teile": [
+		{"id": "k1_limo", "art": "kart", "kapitel": 1, "name": "Limo-Rennen"},
+		{"id": "k1_rolf", "art": "kart", "kapitel": 1, "name": "Der Mann mit der Stoppuhr"},
+		{"id": "k1_linie", "art": "kart", "kapitel": 1, "name": "Lektion 1: Linie"},
+		{"id": "k1_bremsen", "art": "kart", "kapitel": 1, "name": "Lektion 2: Bremsen"},
+		{"id": "k1_windschatten", "art": "kart", "kapitel": 1, "name": "Lektion 3: Windschatten"},
+		{"id": "k1_rennen", "art": "kart", "kapitel": 1, "name": "Das Rennen"},
+		{"id": "k1_ende", "art": "kart", "kapitel": 1, "name": "Ruth"},
+
+		{"id": "k2_werkstatt", "art": "szene", "kapitel": 2, "name": "Adler Motorsport"},
+		{"id": "k2_training", "art": "fahrt", "kapitel": 2, "name": "Erstes Training", "strecke": "nordwald", "wagen": "gt3", "stufe": 0},
+		{"id": "k2_wand", "art": "szene", "kapitel": 2, "name": "An der Wand"},
+		{"id": "k2_nacht", "art": "fahrt", "kapitel": 2, "name": "Rücklichter", "strecke": "monte_velora", "wagen": "gt3", "stufe": 0},
+		{"id": "k2_rennen", "art": "fahrt", "kapitel": 2, "name": "Das erste Rennen", "strecke": "nordwald", "wagen": "gt3", "stufe": 1, "runden": 2},
+
+		{"id": "k3_umbau", "art": "szene", "kapitel": 3, "name": "Nachts am Auto"},
+		{"id": "k3_probe", "art": "fahrt", "kapitel": 3, "name": "Probefahrt", "strecke": "passo_tormenta", "wagen": "gt3", "stufe": 5},
+		{"id": "k3_feuer", "art": "szene", "kapitel": 3, "name": "Das Versprechen"},
+		{"id": "k3_regen", "art": "fahrt", "kapitel": 3, "name": "Regen", "strecke": "porto_lumen", "wagen": "gt3", "stufe": 6, "runden": 3, "regen": true},
+
+		{"id": "k4_transporter", "art": "szene", "kapitel": 4, "name": "Der Anruf"},
+		{"id": "k4_rennen", "art": "fahrt", "kapitel": 4, "name": "Ein Platz", "strecke": "nordwald", "wagen": "f2", "runden": 2},
+		{"id": "k4_plane", "art": "szene", "kapitel": 4, "name": "Unter der Plane"},
+
+		{"id": "k5_punkte", "art": "fahrt", "kapitel": 5, "name": "Letzte Startreihe", "strecke": "porto_lumen", "wagen": "f1", "runden": 3},
+		{"id": "k5_tormenta", "art": "fahrt", "kapitel": 5, "name": "Passo Tormenta", "strecke": "passo_tormenta", "wagen": "f1", "runden": 3},
+		{"id": "k5_angst", "art": "szene", "kapitel": 5, "name": "Was nur du weißt"},
+
+		{"id": "k6_box", "art": "szene", "kapitel": 6, "name": "Zwei Klopfer"},
+		{"id": "k6_finale", "art": "fahrt", "kapitel": 6, "name": "Windschatten", "strecke": "monte_velora", "wagen": "f1", "runden": 3},
+
+		{"id": "e1_box", "art": "szene", "kapitel": 7, "name": "Die Box", "wenn": {"ende": 1}},
+		{"id": "e1_daten", "art": "szene", "kapitel": 7, "name": "Zwei Kurven", "wenn": {"ende": 1}},
+		{"id": "e1_helm", "art": "szene", "kapitel": 7, "name": "Der Helm", "wenn": {"ende": 1}},
+		{"id": "e1_zaun", "art": "szene", "kapitel": 7, "name": "Am Zaun", "wenn": {"ende": 1}},
+		{"id": "e2_box", "art": "szene", "kapitel": 7, "name": "Ohne dich", "wenn": {"ende": 2}},
+		{"id": "e2_kart", "art": "szene", "kapitel": 7, "name": "Das leere Kart", "wenn": {"ende": 2}}
+	]
+}

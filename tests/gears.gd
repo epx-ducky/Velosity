@@ -46,7 +46,7 @@ func _ready() -> void:
 	_check("Belegung fertig", not m.visible and not get_tree().paused); var want := Keys.map.duplicate(); Keys.map = {}; _check("speichern und laden: " + ", ".join(want.values().map(Keys.label)), Keys.read() and Keys.map == want and want.shift_up == "b10")
 	Keys.apply(); var e := InputEventKey.new(); e.physical_keycode = KEY_I; _check("neue Taste wirkt, alte nicht", InputMap.event_is_action(e, "gas") and not InputMap.event_is_action(Keys.to_event("k%d" % KEY_W), "gas"))
 	var old := ""
-	for k: String in ["gas", "brake", "left", "right", "shift_up", "shift_down", "view", "reset"]: old += "%s=\"%s\"\n" % [k, "k%d" % KEY_L if k == "right" else Keys.defaults()[k]]
+	for k: String in ["gas", "brake", "left", "right", "shift_up", "shift_down", "view", "reset"]: old += "%s=\"%s\"\n" % [k, "k%d" % KEY_L if k == "right" else Keys.defaults().get(k, "k%d" % KEY_C)]
 	var h := FileAccess.open(Keys.FILE, FileAccess.WRITE); h.store_string("[tasten]\n" + old); h.close(); _check("alte Belegung bleibt, neue Tasten weichen aus", Keys.read() and Keys.map.right == "k%d" % KEY_L and Keys.map.limiter == "k%d" % KEY_B and Keys.map.tyre == "k%d" % KEY_T)
 	var f := FileAccess.open(Keys.FILE, FileAccess.WRITE); f.store_string("[tasten]\ngas=\"x\"\n"); f.close(); _check("kaputte Datei führt zur Vorgabe", not Keys.read() and Keys.map == Keys.defaults())
 	if real: f = FileAccess.open(Keys.FILE, FileAccess.WRITE); f.store_string(real); f.close()
