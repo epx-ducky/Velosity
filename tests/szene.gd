@@ -30,6 +30,8 @@ func _ready() -> void:
 		if a.begins_with("--grenze="): grenze = float(a.get_slice("=", 1))
 	if alle > 0.0 and von > 0.0: RenderingServer.render_loop_enabled = false
 	if alle > 0.0 and "--duenn" in OS.get_cmdline_user_args(): # Softwaregrafik: nur ein Teil des Waldes, ohne Kantenglättung
+		for r: Node in main.scene.find_children("*", "ReflectionProbe", true, false): r.queue_free()
+		var u: Environment = get_viewport().get_camera_3d().get_world_3d().environment; if u: u.ssao_enabled = false; u.ssil_enabled = false; u.ssr_enabled = false; u.glow_enabled = false
 		get_viewport().msaa_3d = Viewport.MSAA_DISABLED; for m: MultiMeshInstance3D in main.scene.find_children("*", "MultiMeshInstance3D", true, false): m.multimesh.visible_instance_count = mini(30, m.multimesh.instance_count)
 	DirAccess.make_dir_recursive_absolute(ordner)
 	for c in main.scene.finished.get_connections(): main.scene.finished.disconnect(c.callable)

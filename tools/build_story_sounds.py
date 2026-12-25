@@ -36,4 +36,15 @@ n = round(R * 16); z = np.arange(n) / R; x = band(n, 120, 900) * .16 * (1 + .5 *
 for at, f, folge, laut in [(1.2, 3100, 6, .10), (4.9, 4200, 9, .05), (7.4, 3100, 5, .09), (10.8, 2500, 3, .07), (13.1, 4200, 8, .05)]: # Vögel, weit weg
     for i in range(folge): d = .07 + .03 * rs.rand(); y = t(d); setz(x, laut * np.sin(2 * np.pi * (f * y + (rs.rand() * 9000 - 3000) * y * y)) * np.sin(np.pi * y / d) ** 2, at + i * .13)
 raus("wald", schleife(raum(x, .6, .5)[:n], 1.), .5, .0005)
+# Lagerfeuer: leises Rauschen, Knistern in Schüben, ab und zu ein Knall. Dazu Holz, das ins Feuer fällt, und Grillen
+n = round(R * 14); z = np.arange(n) / R; x = band(n, 60, 420) * .22 * (1 + .4 * np.sin(2 * np.pi * z / 14 * 4)) + band(n, 700, 4000) * .035
+for at in rs.rand(26) * 13: # Schübe
+    for _ in range(rs.randint(3, 22)): i = int((at + abs(rs.randn()) * .22) * R); d = rs.randint(60, 420); x[i:i + d] += (band(d, 900, 9000) * np.exp(-t(d / R) * 900))[:max(0, min(d, n - i))] * rs.rand() ** 2 * .5 if i < n - 500 else 0
+for at in (2.7, 8.8, 11.4): i = int(at * R); x[i:i + 2200] += band(2200, 300, 6000) * np.exp(-t(2200 / R) * 160) * .55
+for at in rs.rand(5) * 12: # Grillen weit weg
+    for k in range(9): y = t(.018); setz(x, .012 * np.sin(2 * np.pi * 4350 * y) * np.sin(np.pi * y / .018), at + k * .055)
+raus("feuer", schleife(x, 1.), .6, .0005)
+x = klang(.5, [(190, 1, 18), (410, .7, 26), (830, .35, 40)]); x[:1200] += band(1200, 100, 3500) * np.exp(-t(1200 / R) * 130) * 1.2; y = np.zeros(round(R * 1.6)); setz(y, x, 0); setz(y, x * .5, .16)
+for _ in range(70): setz(y, band(260, 1200, 9000) * np.exp(-t(260 / R) * 900) * rs.rand() ** 2, .15 + rs.rand() ** 1.6 * 1.3)
+raus("scheit", y, .7, .1)
 print("FERTIG")

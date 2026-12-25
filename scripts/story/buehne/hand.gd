@@ -46,7 +46,7 @@ func spitze() -> Vector3: return zeiger * Vector3(-0.025 if seite else 0.025, 0.
 func ruck(k: float, sec: float) -> void: if ctl: ctl.trigger_haptic_pulse("haptic", 0.0, clampf(k * float(Vr.BUZZ[Prefs.get_("vibration")]), 0.0, 1.0), sec, 0.0)
 ## Handschuhe an oder aus
 func handschuh(an: bool) -> void:
-	for m in _netze: if m.name.begins_with("haut"): var g := StandardMaterial3D.new(); g.albedo_color = Color(0.06, 0.07, 0.09); g.roughness = 0.8; m.set_surface_override_material(0, _nah(g if an else Mensch.look("spieler", "haut")))
+	for m in _netze: if m.name.begins_with("haut"): var g: StandardMaterial3D = Mensch.look("spieler", "haut").duplicate(); g.albedo_texture = null; g.albedo_color = Color(0.40, 0.40, 0.42); g.roughness = 0.9; g.subsurf_scatter_enabled = false; g.normal_scale = 1.6; m.set_surface_override_material(0, _nah(g if an else Mensch.look("spieler", "haut")))
 ## Farbe des Ärmels: zivil statt Rennanzug
 func aermel(c: Color) -> void: for m in _netze: if m.name.begins_with("huelle"): var g: StandardMaterial3D = Mensch.look("spieler", "huelle").duplicate(); g.albedo_texture = null; g.albedo_color = c; m.set_surface_override_material(0, _nah(g))
 ## Was direkt vor dem Auge liegt, löst sich auf

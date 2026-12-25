@@ -14,6 +14,7 @@ Probeszene: `scripts/story/scenes/k3_umbau.gd`. Start: `scenes/story_scene.tscn 
 ## Orte und Menschen
 - `tools/orte.py -- --ort=werkstatt --proben=64 --groesse=2048` baut Netz und gebackenes Licht (Blender als Python-Modul). `--ort=dinge` baut die beweglichen Teile, `Ort.teil("ratsche")` holt eins. Am Rechner leuchtet das Hauptlicht echt, auf der Quest kommt es aus `_haupt.webp`.
 - Orte im Freien (`wand`): `HIMMEL` gibt Tageslicht und Nebel, Teile mit `eigen="fern"` bleiben ohne gebackenes Licht, `EXTRA["baeume"]`, `["gras"]` und `["zaun"]` setzt `Ort` in Godot dazu.
+- `Auto.new(stufe, licht)` stellt das GT3 aus dem Rennen in die Szene. `zerdruecken(punkt, normale)` fährt es gegen eine Mauer, `lenkrad`, `gurte`, `schloss`, `koerper` sind lösbar, `aus()` nimmt den Strom weg. Im Gebackenen steht nur ein Schattenkörper.
 - `tools/menschen.py -- --daten=<MakeHuman-Daten>` baut die Figuren. `Mensch`: `take`, `look_to`, `mood`, `reach`, `walk`, `say`.
 
 ## Tests
