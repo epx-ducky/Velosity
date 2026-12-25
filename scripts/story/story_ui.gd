@@ -1,8 +1,7 @@
 class_name StoryUi extends Control
-## Alles Geschriebene der Story: Untertitel, Antworten, Aufgabe, Kapitelkarten, Schwarz. Am Bildschirm über dem Bild, in der Brille auf einer Tafel.
+## Alles Geschriebene der Story: Untertitel, Aufgabe, Pausenmenü, Kapitelkarten, Schwarz. Am Bildschirm über dem Bild, in der Brille auf einer Tafel.
 
 signal chosen(i: int)
-signal next
 
 const WHO := {"Rolf": Color(0.98, 0.76, 0.42), "Mila": Color(0.55, 0.86, 0.72), "Jojo": Color(0.56, 0.76, 1.0), "Elias": Color(1.0, 0.52, 0.40), "Ruth": Color(0.88, 0.70, 0.95), "Nora": Color(1.0, 0.80, 0.30), "Reuss": Color(0.60, 0.80, 0.95)}
 var vr := false
@@ -19,14 +18,16 @@ var _hud := ""
 var _t := 0.0
 var _boxes: Array[Rect2] = []
 var _count := ""
+var _hint := ""
 
 
-func _ready() -> void: process_mode = PROCESS_MODE_ALWAYS; set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE
+func _ready() -> void: process_mode = PROCESS_MODE_ALWAYS; set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE
 
 
 func line(speaker: String, text: String) -> void: _speaker = speaker; _text = text; queue_redraw()
 func goal(text: String) -> void: _goal = text; queue_redraw()
 func hud(text: String) -> void: if text != _hud: _hud = text; queue_redraw()
+func hint(text: String) -> void: _hint = text; queue_redraw()
 func count(text: String) -> void: _count = text; queue_redraw()
 
 
@@ -48,10 +49,7 @@ func ask(names: Array) -> int:
 func move(d: int) -> void: if open: _at = posmod(_at + d, _names.size()); queue_redraw()
 
 
-## Bestätigen: Antwort nehmen oder Satz überspringen
-func confirm() -> void:
-	if open: chosen.emit(_at)
-	else: next.emit()
+func confirm() -> void: if open: chosen.emit(_at)
 
 
 func _input(e: InputEvent) -> void:
@@ -59,7 +57,7 @@ func _input(e: InputEvent) -> void:
 		for i in _boxes.size(): if _boxes[i].has_point(e.position) and _at != i: _at = i; queue_redraw()
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and open:
 		for i in _boxes.size(): if _boxes[i].has_point(e.position): get_viewport().set_input_as_handled(); _at = i; confirm(); return
-	elif e.is_action_pressed("ui_accept"): get_viewport().set_input_as_handled(); confirm()
+	elif open and e.is_action_pressed("ui_accept"): get_viewport().set_input_as_handled(); confirm()
 	elif open and e.is_action_pressed("ui_up"): get_viewport().set_input_as_handled(); move(-1)
 	elif open and e.is_action_pressed("ui_down"): get_viewport().set_input_as_handled(); move(1)
 
@@ -75,13 +73,14 @@ func _draw() -> void:
 		var w := Look.semi.get_string_size(_goal, HORIZONTAL_ALIGNMENT_LEFT, -1, 31).x; var r := Rect2((z.x - w) * 0.5 - 40, 34, w + 80, 56); Look.slab(self, r, Color(Look.INK, 0.72)); Look.write(self, Look.semi, _goal, r, 31, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	if _hud: Look.write(self, Look.bold, _hud, Rect2(0, 98, z.x, 44), 34, Look.ACCENT.lightened(0.25), HORIZONTAL_ALIGNMENT_CENTER)
 	var y := z.y - 60.0
+	if _hint and not open: var hw := Look.semi.get_string_size(_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x; var hr := Rect2((z.x - hw) * 0.5 - 30, y - 8.0, hw + 60, 46); Look.slab(self, hr, Look.ACCENT); Look.write(self, Look.semi, _hint, hr, 27, Look.INK, HORIZONTAL_ALIGNMENT_CENTER); y -= 52.0
 	if open:
 		_boxes.clear(); var hint := "Stick hoch oder runter, A oder Trigger" if vr else "Pfeiltasten und Enter, oder Maus"; Look.write(self, f, hint, Rect2(0, y, z.x, 30), 21, Color(Look.SOFT, 0.8), HORIZONTAL_ALIGNMENT_CENTER); y -= _names.size() * 62.0 + 4.0
 		for i in _names.size():
 			var on := i == _at; var r := Rect2(z.x * 0.5 - 480, y + i * 62.0, 960, 54); _boxes.append(r); Look.slab(self, r, Look.ACCENT if on else Color(Look.INK, 0.80)); Look.write(self, Look.semi, _names[i], r, 31, Look.INK if on else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 		y -= 26.0
 	if _text:
-		var wide := minf(1120.0, z.x - 160.0); var h := f.get_multiline_string_size(_text, HORIZONTAL_ALIGNMENT_CENTER, wide, 37).y; var top := y - h - 8.0; var x := (z.x - wide) * 0.5; draw_style_box(_box(), Rect2(x - 34, top - 54, wide + 68, h + 72))
+		var wide := minf(minf(1120.0, z.x - 160.0), maxf(f.get_string_size(_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 4.0, 220.0)); var h := f.get_multiline_string_size(_text, HORIZONTAL_ALIGNMENT_CENTER, wide, 37).y; var top := y - h - 8.0; var x := (z.x - wide) * 0.5; draw_style_box(_box(), Rect2(x - 34, top - 54, wide + 68, h + 72))
 		Look.write(self, Look.semi, _speaker.to_upper(), Rect2(0, top - 46, z.x, 38), 27, WHO.get(_speaker, Look.SOFT), HORIZONTAL_ALIGNMENT_CENTER); draw_multiline_string(f, Vector2(x, top + f.get_ascent(37)), _text, HORIZONTAL_ALIGNMENT_CENTER, wide, 37, -1, Color.WHITE)
 
 

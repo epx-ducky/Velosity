@@ -1,13 +1,18 @@
 extends Node
-## Bild aus der Story nach so vielen Sekunden: -- --story --punkt=rolf --test=story_look --nach=6
+## Bilder aus der Story: Szene -- --novr --teil=k1_rolf --test=story_look --nach=6,12 [--name=rolf]. Das Kart fährt dabei allein.
 var main: Node3D
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS; DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/story")); var t := "6"; var n := "bild"
+	process_mode = Node.PROCESS_MODE_ALWAYS; DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/story")); var t := "6"; var n: String = StoryBook.now.id
+	if main is Story: main.autopilot = true
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--nach="): t = a.get_slice("=", 1)
 		elif a.begins_with("--name="): n = a.get_slice("=", 1)
-	var was := 0.0
-	for q in t.split(","): await get_tree().create_timer(float(q) - was).timeout; was = float(q); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("res://build/story/%s_%s.png" % [n, q]); print("BILD ", q, " fps ", Engine.get_frames_per_second())
+	var time := 0.0
+	for q in t.split(","):
+		RenderingServer.render_loop_enabled = false # bis zum Bild nur rechnen, das Zeichnen ist ohne Grafikkarte langsam
+		while time < float(q): await get_tree().process_frame; time += get_process_delta_time()
+		RenderingServer.render_loop_enabled = true; for i in 3: await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg("res://build/story/%s_%s.jpg" % [n, q], 0.9); print("BILD ", n, " ", q)
 	get_tree().quit()

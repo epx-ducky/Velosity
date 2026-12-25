@@ -16,7 +16,7 @@ var _was := Vector3.FORWARD
 ## colour: Kleidung, head: "" = Helm, sonst Name in heads.glb
 func _init(colour: Color, tall := 1.0, head := "") -> void:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/crew.gdshader"); var l := colour.srgb_to_linear()
-	m.set_shader_parameter("team", Vector3(l.r, l.g, l.b))
+	m.set_shader_parameter("team", Vector3(l.r, l.g, l.b)); m.set_shader_parameter("civil", 1.0)
 	for t: String in ["col", "nor", "orm"]: m.set_shader_parameter(t, load("res://assets/generated/crew_%s.png" % t))
 	for k: String in ["sunlit", "sun_dir", "sun_col", "flood", "flood_rect", "flood_on"]:
 		if World.car_light.has(k): m.set_shader_parameter(k, World.car_light[k])

@@ -62,7 +62,6 @@ sh tools/run.sh --xr-mode off --rendering-method gl_compatibility -- --quest
 | Sitzposition zentrieren | Pause | | |
 | Autopilot an / aus | Pause | P | |
 | Tastenhilfe zeigen | | H | |
-| Kamera: Cockpit, Helm, Verfolger, Fernsehen | | C | Y |
 | Tasten ändern | | F1 | |
 | Pause | Y oder Menütaste | Esc | Start |
 | Menü bedienen | zeigen und Trigger, oder Stick, A, B | Pfeiltasten, Enter, Esc oder Maus | Steuerkreuz, A, B |
