@@ -64,17 +64,28 @@ func _sparks(p: Vector3, v: Vector3, n: int) -> void:
 	var g := Gradient.new(); g.set_color(0, Color.WHITE); g.set_color(1, Color(0.5, 0.08, 0.0)); e.color_ramp = g; e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(e); e.global_position = p; e.direction = (v * 0.08 + Vector3.UP).normalized(); e.emitting = true; e.finished.connect(e.queue_free)
 
 
+## Gleiches Teilchenbild mit dem sparsamen Shader der Quest
+var _lean := {}
+func _on_quest(m: StandardMaterial3D) -> ShaderMaterial:
+	if not _lean.has(m): var k := ShaderMaterial.new(); k.shader = load("res://shaders/puff_quest.gdshader"); k.set_shader_parameter("tex", m.albedo_texture); k.set_shader_parameter("tiles", float(m.particles_anim_h_frames)); _lean[m] = k
+	return _lean[m]
+
+
+## Wie viele Autos im Umkreis rauchen oder brennen
+func clouds(at: Vector3) -> int: return (_smoke.keys() + _fire.keys()).filter(func(c: Vehicle) -> bool: return c.global_position.distance_to(at) < 150.0).size()
+
+
 ## Rauch am ausgefallenen Auto
 func _trail(c: Vehicle) -> void:
 	if _smoke.has(c): return
-	var e := CPUParticles3D.new(); var m := QuadMesh.new(); m.size = Vector2.ONE * 1.1; m.material = _puff; e.mesh = m; e.amount = 64; e.lifetime = 2.6; e.local_coords = false; e.direction = Vector3.UP; e.spread = 18.0; e.initial_velocity_min = 0.8; e.initial_velocity_max = 2.0; e.gravity = Vector3(0.4, 0.5, 0); e.angle_max = 360.0
+	var e := CPUParticles3D.new(); var m := QuadMesh.new(); m.size = Vector2.ONE * 1.1; m.material = _on_quest(_puff) if CarSkin.quest else _puff; e.mesh = m; e.amount = 40 if CarSkin.quest else 64; e.lifetime = 2.6; e.local_coords = false; e.direction = Vector3.UP; e.spread = 18.0; e.initial_velocity_min = 0.8; e.initial_velocity_max = 2.0; e.gravity = Vector3(0.4, 0.5, 0); e.angle_max = 360.0
 	var s := Curve.new(); s.add_point(Vector2(0, 0.35)); s.add_point(Vector2(1, 1.0)); s.max_value = 4.0; s.set_point_value(1, 3.4); e.scale_amount_curve = s; var g := Gradient.new(); g.set_color(0, Color(0.16, 0.16, 0.17, 0.7)); g.set_color(1, Color(0.24, 0.24, 0.26, 0.0)); e.color_ramp = g; e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	c.add_child(e); e.position = Vector3(0, 0.5, 1.6); _smoke[c] = e
 
 
 ## Teilchenwolke. size: Kantenlänge am Anfang und am Ende
 func _cloud(mat: Material, n: int, life: float, size: Vector2, speed: Vector2, colours: Array[Color]) -> CPUParticles3D:
-	var e := CPUParticles3D.new(); var m := QuadMesh.new(); m.size = Vector2.ONE; m.material = mat; e.mesh = m; e.amount = n; e.lifetime = life; e.local_coords = false; e.direction = Vector3.UP; e.spread = 80.0; e.initial_velocity_min = speed.x; e.initial_velocity_max = speed.y; e.damping_min = speed.y * 0.5; e.damping_max = speed.y * 0.8; e.gravity = Vector3(0.3, 2.6, 0); e.angle_max = 360.0; e.angular_velocity_min = -35.0; e.angular_velocity_max = 35.0; e.anim_offset_max = 1.0; e.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; e.emission_sphere_radius = 0.8
+	var e := CPUParticles3D.new(); var m := QuadMesh.new(); m.size = Vector2.ONE; m.material = _on_quest(mat) if CarSkin.quest else mat; e.mesh = m; e.amount = n; e.lifetime = life; e.local_coords = false; e.direction = Vector3.UP; e.spread = 80.0; e.initial_velocity_min = speed.x; e.initial_velocity_max = speed.y; e.damping_min = speed.y * 0.5; e.damping_max = speed.y * 0.8; e.gravity = Vector3(0.3, 2.6, 0); e.angle_max = 360.0; e.angular_velocity_min = -35.0; e.angular_velocity_max = 35.0; e.anim_offset_max = 1.0; e.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; e.emission_sphere_radius = 0.8
 	var s := Curve.new(); s.max_value = maxf(size.x, size.y); s.add_point(Vector2(0, size.x)); s.add_point(Vector2(0.35, lerpf(size.x, size.y, 0.75))); s.add_point(Vector2(1, size.y)); e.scale_amount_curve = s; var g := Gradient.new(); g.set_color(0, colours[0]); g.set_color(1, colours[-1])
 	for i in range(1, colours.size() - 1): g.add_point(float(i) / (colours.size() - 1), colours[i])
 	e.color_ramp = g; e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; return e

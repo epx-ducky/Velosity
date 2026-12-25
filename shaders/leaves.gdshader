@@ -7,7 +7,11 @@ varying vec3 lit;
 render_mode cull_disabled, specular_disabled;
 #endif
 // Bäume und Gras im Sonnenlicht: durchscheinendes Laub, Wind, Stufen nach Entfernung je Baum. Fernbild dreht sich zur Kamera
+#ifdef BAKED
+uniform sampler2D tex : source_color, repeat_disable, filter_linear_mipmap; // Bäume stehen aufrecht, die Quest spart sich die schrägen Proben
+#else
 uniform sampler2D tex : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
+#endif
 uniform vec2 span = vec2(0.0, 1e6); // sichtbar von, bis
 uniform float sway = 0.0;
 uniform float size = 1.0; // Breite des Fernbilds

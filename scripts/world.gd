@@ -465,9 +465,28 @@ func _leaf(kind: int, from: float, to: float, sway: float, size := 1.0) -> Shade
 	return m
 
 
+## Quest: 62.000 Bäume im Nordwald haben die Bildrate an zwei Stellen halbiert. Tief im Wald sieht man nur Wipfel, dort reichen weniger und
+## etwas größere Bäume. Dazu die Reihenfolge: was nah an der Strecke steht, wird zuerst gezeichnet und verdeckt alles dahinter.
+func _thinned(a: PackedFloat32Array) -> PackedFloat32Array:
+	const CELL := 40.0; const REACH := 7; var way := {}; var i := 0
+	while i < track.n:
+		var p := Vector2(track.pos[i].x, track.pos[i].z); var c := Vector2i((p / CELL).floor()); i += 8
+		for x in range(-REACH, REACH + 1): for y in range(-REACH, REACH + 1):
+			var k := c + Vector2i(x, y); var d := p.distance_to((Vector2(k) + Vector2(0.5, 0.5)) * CELL)
+			if d < way.get(k, INF): way[k] = d
+	var rows: Array[Array] = [[], [], [], [], [], [], [], []]
+	for q in range(0, a.size(), 7):
+		var d: float = way.get(Vector2i(floori(a[q] / CELL), floori(a[q + 2] / CELL)), 400.0); var keep := 1.0 if d < 100.0 else 0.5 if d < 200.0 else 0.25
+		if fposmod(a[q + 6] * 57.31, 1.0) < keep: rows[mini(int(d / 50.0), 7)].append([q, 1.0 if keep == 1.0 else 1.15 if keep == 0.5 else 1.3])
+	var out := PackedFloat32Array()
+	for r in rows: for e: Array in r: var one := a.slice(e[0], e[0] + 7); one[4] *= e[1]; out.append_array(one)
+	return out
+
+
 ## Wald für Tagstrecken: nah volle Äste, dann wenige große, fern ein Bild. Die Stufe wählt der Shader je Baum, die Zellen sortieren nur grob vor.
 func _forest() -> void:
-	var lib: Node3D = load(GEN + "forest.glb").instantiate(); var a := PackedFloat32Array(track.d.trees); const NEAR := 70.0; const MID := 190.0; var far: Array[Mesh] = []
+	var lib: Node3D = load(GEN + "forest.glb").instantiate(); var a := PackedFloat32Array(track.d.trees); if quest: a = _thinned(a)
+	const NEAR := 70.0; const MID := 190.0; var far: Array[Mesh] = []
 	for k in 2:
 		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for q: Vector2 in [Vector2(0, 0), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0), Vector2(0, 1), Vector2(1, 1)]: st.set_uv(Vector2((q.x + 1 - k) * 0.5, 1.0 - q.y)); st.set_normal(Vector3.BACK); st.add_vertex(Vector3(q.x - 0.5, q.y, 0))

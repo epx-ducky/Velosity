@@ -53,14 +53,14 @@ sh tools/run.sh --xr-mode off --rendering-method gl_compatibility -- --quest
 | | Quest Touch | Tastatur | Gamepad |
 |---|---|---|---|
 | Gas / Bremse | rechter / linker Trigger | W / S oder Pfeile | RT / LT |
-| Lenken | mit beiden Händen das Lenkrad im Auto greifen und drehen (Einstellungen: auch frei in der Luft oder mit dem Stick) | A / D oder Pfeile | linker Stick |
-| Hochschalten / Runterschalten | rechten / linken Stick antippen, umstellbar auf die Griffe | E / Q | RB / LB |
+| Lenken | beide Controller frei vor dir halten und wie ein Lenkrad drehen (Einstellungen: auch Stick oder Lenkrad im Auto greifen) | A / D oder Pfeile | linker Stick |
+| Hochschalten / Runterschalten | Griff rechts / links | E / Q | RB / LB |
 | Heckflügel auf / zu (DRS) | A kurz, änderbar | Leertaste | Y |
 | Rückwärts | im Stand im 1. Gang runterschalten | Q | LB |
 | Zurück auf die Strecke (Runde ungültig) | B | R | X |
 | Neustart in der Startaufstellung | Pause | Rücktaste | |
 | Reifen für den Stopp | X | T | Steuerkreuz hoch |
-| Sitzposition zentrieren | Pause | | |
+| Sitzposition zentrieren | von selbst beim Losfahren und Aufsetzen, sonst Pause oder Meta-Taste halten | | |
 | Autopilot an / aus | Pause | P | |
 | Tastenhilfe zeigen | | H | |
 | Tasten ändern | | F1 | |
