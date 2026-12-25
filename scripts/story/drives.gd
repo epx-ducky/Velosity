@@ -86,10 +86,10 @@ func _beside(c: Vehicle, _dt: float) -> void:
 	c.steer_to(10.0 + v * 0.22, lerpf(c.x, x, 0.35), want)
 
 
-## Ganz normales Rennen aus der normalen Technik: Startplatz, Ampel, Runden. Gibt deinen Platz zurück. grid: Reihenfolge der Gegner, du stehst auf Platz place
-func _race(place: int, before := Callable(), live := Callable()) -> int:
+## Ganz normales Rennen aus der normalen Technik: Startplatz, Ampel, Runden. Gibt deinen Platz zurück. Du startest auf Platz place, Elias auf Platz mate
+func _race(place: int, before := Callable(), live := Callable(), mate := 7) -> int:
 	main.mode = "rennen"; main._timed = true; main._field(true); main._grid(); main.laps = int(part.runden); main._clock = 0.0; main._finish.clear(); main._helped = false; Vehicle.harm = 1.0
-	var row: Array[Vehicle] = []; row.assign(main.rivals); row.insert(place - 1, car); for i in row.size(): main._slot(row[i], i); if row[i] is Rival: row[i].go = false
+	var row: Array[Vehicle] = []; row.assign(main.rivals); row.erase(elias); row.insert(mini(place, mate) - 1, car if place < mate else elias); row.insert(maxi(place, mate) - 1, elias if place < mate else car); for i in row.size(): main._slot(row[i], i); if row[i] is Rival: row[i].go = false
 	car.next_tyre = "regen" if Vehicle.nass > 0.0 else "mittel"; main.pit.begin(row, car, main.laps); main.form.begin(row, car, false); main.form.panel.visible = false
 	for c in row:
 		if Vehicle.nass > 0.0: c.tyres.fit("regen", 1.0)
@@ -203,23 +203,25 @@ func k3_regen() -> void:
 		var gap := ahead(elias); elias.grip_k = 1.0 + 0.25 * clampf((-gap - 15.0) / 40.0, 0.0, 1.0); elias.power_k = 1.0 + 0.3 * clampf((-gap - 15.0) / 40.0, 0.0, 1.0); elias.cap = maxf(car.vel.length() + 2.0, 20.0) if gap > 60.0 else INF # er bleibt in deiner Nähe
 		var his: int = main.field.rank(elias); if way > 0.4 and p <= 5: once("g3")
 		if way > 0.8 and _near(elias) < 90.0: once("g4")
-		if p <= 2 and his <= 2 and way > 1.2: once("g5"); once("g6"))
+		if p <= 2 and his <= 2 and way > 1.2: once("g5"); once("g6"), 5)
 	if got > 2 and not talk.fast: await say("g11"); _over = true; await ui.dark(1.0, 1.0); StoryBook.again(get_tree()); return
 	talk.music("lied"); StorySave.put("regen_sieg", got == 1); await say("g7" if got == 1 else "g8"); await say("g9"); await say("g10"); await wait(_sec(2.0)); talk.music("", 3.0)
 
 
 # ------------------------------------------------------------ Kapitel 4: Ein Platz
 func k4_rennen() -> void:
-	elias.drive_as(elias.who, 0.95, 3); var behind := [0.0, 0.0]
+	elias.drive_as(elias.who, 1.08, 3); var behind := [0.0, 0.0]
 	var got := await _race(4, func() -> void: await say("f1"); await say("f2"), func(_p: int, way: float) -> void:
 		if way > 0.35: once("f3")
 		var gap := ahead(elias)
-		elias.grip_k = 1.0 + 0.25 * clampf((12.0 - gap) / 40.0, 0.0, 1.0) * float(way > 0.3 and way < 1.25) # bis zur Hälfte kommt er immer an dir vorbei
-		if way > 0.8 and gap > 0.0 and not _told.has("f6"): elias.cap = maxf(car.vel.length() - 1.5 + clampf(12.0 - gap, -4.0, 8.0) * 0.8, 20.0) # er bleibt in Reichweite, du bist schneller
+		var up := clampf((38.0 - gap) / 25.0, 0.0, 1.0) * float(way < 0.95 or gap < 0.0 and way < 1.25 and not _told.has("f6")); elias.grip_k = 1.0 + 0.35 * up; elias.power_k = 1.0 + 0.6 * up # bis zur Hälfte bleibt er vor dir
+		if gap > 160.0: elias.cap = INF # du bist weit zurück, er fährt sein Rennen
+		elif gap > 90.0 and way < 0.8: elias.cap = maxf(car.vel.length() + 4.0, 20.0)
+		elif way > 0.8 and gap > 0.0 and not _told.has("f6"): elias.cap = maxf(car.vel.length() - 1.5 + clampf(12.0 - gap, -4.0, 8.0) * 0.8, 20.0) # er bleibt in Reichweite, du bist schneller
 		else: elias.cap = INF
 		if way > 1.0 and gap > 0.0 and gap < 60.0: once("f4"); behind[0] += get_process_delta_time()
 		if behind[0] > 14.0: once("f5")
-		if _told.has("f4") and gap < -6.0: once("f6"))
+		if _told.has("f4") and gap < -6.0: once("f6"), 2)
 	elias.cap = INF; var let: bool = _told.has("f4") and not _told.has("f6"); StorySave.put("k4_platz", got); StorySave.put("gewinnen_lassen", let); await wait(_sec(1.5)); await say("f7" if let else "f8")
 
 
@@ -259,7 +261,7 @@ func k6_finale() -> void:
 		for r: Rival in main.rivals: if r != elias and way > 0.15: r.cap = 62.0
 		if way > 0.55: once("w4")
 		if way > 1.1: once("w5" if gap > 0.0 else "w6")
-		if way > 2.0: once("w7"))
+		if way > 2.0: once("w7"), 1)
 	while car.gone < length * (int(part.runden) - 1) + 260.0: await get_tree().process_frame
 	talk.say("w8"); talk.music("summen")
 	# Letzte Kurve: ein überrundetes Auto steht quer. Kein Hinweis, keine Auswahl.

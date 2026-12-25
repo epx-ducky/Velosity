@@ -33,6 +33,7 @@ func _process(delta: float) -> void:
 		if not c.autopilot: c.throttle = 0.0; c.brake = 1.0
 	elif "--lupfen" in _args and (d._told.has("w9") or "w9" in d.talk.said): d._told.w9 = true; c.autopilot = false; c.throttle = 0.0; c.brake = 0.3
 	else: c.autopilot = true
+	if "--mensch" in _args and d.on_step.is_valid(): c.cap = c.track.speed[int(c.s / c.track.length * c.track.n) % c.track.n] * 0.93 # etwas langsamer als der perfekte Autopilot
 	if fmod(_t, 20.0) < delta or c.out and not _hit:
 		_hit = c.out; print("  %4.0f s  %5.0f m  %3.0f km/h  x %4.1f  Elias %4.0f m  '%s' '%s' schwarz %.1f raus %s G%d cap %.0f verbogen %.1f Boden %d pilot %s %s" % [_t, c.gone, d.kmh(), c.x, d.ahead(d.elias), d.ui._goal, d.ui._hud, d.ui.darkness, c.out, c.gears.gear, c.cap, c.bent, c.ground, c.pilot.is_valid(), " ".join(d.talk.said)]); d.talk.said.clear()
 	if _t > _max: print("FEHLER hängt in ", _id); get_tree().quit(1)
