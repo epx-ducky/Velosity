@@ -44,7 +44,7 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_PAUSABLE; process_priority = 3; vr = szene.ctx.vr; add_child(origin); kopf = XRCamera3D.new() if vr and not Vr.fake else Camera3D.new(); kopf.near = 0.03; kopf.far = 3000.0; kopf.fov = 68.0; origin.add_child(kopf); kopf.current = true
 	for i in 2:
 		var h := Hand.new(self, i); add_child(h); haende.append(h); h.maus = not vr
-		if vr and not Vr.fake: var c := XRController3D.new(); c.tracker = ["left_hand", "right_hand"][i]; origin.add_child(c); h.ctl = c
+		if vr and (not Vr.fake or "--robot=brille" in OS.get_cmdline_user_args()): var c := XRController3D.new(); c.tracker = ["left_hand", "right_hand"][i]; origin.add_child(c); h.ctl = c
 	_punkt_mat = StandardMaterial3D.new(); _punkt_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; _punkt_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; _punkt_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; _punkt_mat.billboard_keep_scale = true; _punkt_mat.no_depth_test = true; _punkt_mat.disable_fog = true; _punkt_mat.render_priority = 40; _punkt_mat.vertex_color_use_as_albedo = true
 	var g := Gradient.new(); g.colors = PackedColorArray([Color(1, 1, 1, 0.95), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.0)]); g.offsets = PackedFloat32Array([0.0, 0.22, 0.30, 0.66, 0.78, 0.92]); var gt := GradientTexture2D.new(); gt.gradient = g; gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1.0, 0.5); gt.width = 96; gt.height = 96; _punkt_mat.albedo_texture = gt; _punkt_mat.albedo_color = Color(1.0, 0.72, 0.42)
 	if vr: _tafel()

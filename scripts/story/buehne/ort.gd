@@ -38,7 +38,7 @@ func _init(n: String, ist_quest := false) -> void:
 	umgebung.tonemap_mode = Environment.TONE_MAPPER_AGX; umgebung.tonemap_exposure = 1.0; umgebung.tonemap_white = 8.0
 	if not quest: umgebung.ssao_enabled = true; umgebung.ssao_radius = 0.35; umgebung.ssao_intensity = 1.6; umgebung.glow_enabled = true; umgebung.glow_intensity = 0.5; umgebung.glow_bloom = 0.02; umgebung.glow_hdr_threshold = 1.4
 	for l: Dictionary in info.licht:
-		var o: Light3D; var e: float = l.watt / (4.0 * PI * PI)
+		var o: Light3D; var e: float = (0.6 if quest else 1.0) * l.watt / (4.0 * PI * PI)
 		if l.ziel == null: var p := OmniLight3D.new(); p.omni_range = 9.0; p.omni_attenuation = 2.0; o = p
 		else: var s := SpotLight3D.new(); s.spot_range = 11.0; s.spot_attenuation = 2.0; s.spot_angle = l.winkel * 0.5; s.spot_angle_attenuation = 0.8; o = s
 		o.light_energy = e; o.light_color = Color(l.farbe[0], l.farbe[1], l.farbe[2]).linear_to_srgb(); o.light_specular = 0.6; add_child(o); o.position = _v(l.at); if l.ziel != null: o.look_at_from_position(_v(l.at), _v(l.ziel), Vector3.UP)

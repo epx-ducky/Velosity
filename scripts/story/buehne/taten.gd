@@ -191,7 +191,7 @@ class Wisch extends Tat:
 					bild.set_pixel(x, N - 1 - y, Color(neu_, neu_, neu_))
 		_letzt = p; _tex.update(bild) if not bild.has_mipmaps() else _neu(); weiter(float(_sauber) / _ziel / genug)
 	func _neu() -> void: bild.generate_mipmaps(); _tex.update(bild)
-	func probe(t: float) -> Vector3: var y := fmod(t * 0.16, 1.0); return global_transform.orthonormalized() * Vector3(sin(t * 7.0) * flaeche.x * 0.5, (0.5 - y) * flaeche.y, 0.0)
+	func probe(t: float) -> Vector3: var y := fmod(t * 0.28, 1.0); return global_transform.orthonormalized() * Vector3(sin(t * 7.0) * flaeche.x * 0.5, (0.5 - y) * flaeche.y, 0.0)
 
 
 ## Klopfen: in der Brille mit Schwung antippen, am Bildschirm klicken

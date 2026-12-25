@@ -237,7 +237,7 @@ def mensch(name, p):
             if o.name.split(".")[0] not in ("haut", "huelle"): bpy.data.objects.remove(o); continue
             for seite, vz in (("L", -1), ("R", 1)):
                 n = o.copy(); n.data = o.data.copy(); n.name = o.name + "_" + seite; bpy.context.collection.objects.link(n); nr = {g.index for g in n.vertex_groups if g.name.startswith(("upperarm", "lowerarm", "wrist", "finger")) and g.name.endswith(seite)}; arm_ = [sum(g.weight for g in v.groups if g.group in nr) for v in n.data.vertices]; bm = bmesh.new(); bm.from_mesh(n.data); bm.verts.ensure_lookup_table()
-                bmesh.ops.delete(bm, geom=[x for x in bm.verts if arm_[x.index] < .6], context="VERTS"); bm.to_mesh(n.data); bm.free()
+                bmesh.ops.delete(bm, geom=[x for x in bm.verts if arm_[x.index] < .6], context="VERTS"); so = gel(f"upperarm01.{seite}____head"); d = gel(f"lowerarm01.{seite}____head") - so; bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=so + d * .28, plane_no=-d, clear_outer=True); bm.to_mesh(n.data); bm.free()
             bpy.data.objects.remove(o)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=OUT + name + ".glb", export_format="GLB", use_selection=True, export_image_format="NONE", export_animations=False, export_morph=True, export_morph_normal=False, export_skins=True, export_yup=True)

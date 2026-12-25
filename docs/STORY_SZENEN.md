@@ -1,0 +1,26 @@
+# Szenen neben der Strecke: Grundsystem
+
+Probeszene: `scripts/story/scenes/k3_umbau.gd`. Start: `scenes/story_scene.tscn -- --teil=k3_umbau`.
+
+## Eine Szene
+`extends Szene`, dann `baue()` (Ort, Menschen, Dinge) und `spiel()` (Ablauf mit `await`). Ergebnis in `ergebnis`, es landet im Spielstand.
+- `beim(taten, saetze, stups, ziel)`: Gespräch läuft, während der Spieler etwas tut, und stockt, wenn er aufhört. `stups` kommt nach 13 Sekunden Nichtstun.
+- `Tat.selbst = true`: Die Szene schaltet `aktiv` selbst, `beim` lässt die Finger davon.
+- `woanders`, `dunkel`, `hell`: Ortswechsel nur im Schwarzen, damit in der Brille nichts springt.
+
+## Handgriffe (`scripts/story/buehne/taten.gd`)
+`Dreh` (Schraube, Schlüssel, Ratsche), `Zug` (Hebel, Schnur, Pumpe), `Ding` und `Platz` (tragen, ablegen), `Wisch`, `Klopf`, `Knopf`. Brille und Maus laufen über dieselbe `Hand`: am Rechner führt die Maus sie bei gehaltener linker Taste.
+
+## Orte und Menschen
+- `tools/orte.py -- --ort=werkstatt --proben=64 --groesse=2048` baut Netz und gebackenes Licht (Blender als Python-Modul). `--ort=dinge` baut die beweglichen Teile, `Ort.teil("ratsche")` holt eins. Am Rechner leuchtet das Hauptlicht echt, auf der Quest kommt es aus `_haupt.webp`.
+- `tools/menschen.py -- --daten=<MakeHuman-Daten>` baut die Figuren. `Mensch`: `take`, `look_to`, `mood`, `reach`, `walk`, `say`.
+
+## Tests
+`scenes/story_scene.tscn --fixed-fps 60 -- --teil=<id> --test=szene` und dazu
+- `--auto`: Selbstlauf, `--bilder=5` legt alle 5 Sekunden ein Bild nach `/tmp/b`
+- `--robot=maus`: bedient die Szene über Mausweg und Taste
+- `--brille --robot=brille`: über Lage und Grifftaste eines simulierten Controllers
+
+PASS heißt: Die Szene kommt bis zum Ende. Auf einer echten Brille lief sie noch nicht.
+
+Falle in GDScript: Steht in einer Zeile `if a: x; if b: y` und darunter `else:`, gehört das `else` zum zweiten `if`.
