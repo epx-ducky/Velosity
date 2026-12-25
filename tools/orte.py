@@ -332,7 +332,10 @@ def wand():
             s = seite * (von + i * .69); e = None if abs(s) < 8.6 else f
             for k in range(4): reifen(W(s + .02 * rs.randn(), .40 + .02 * rs.randn(), .13 + .25 * k), "gummi" if (i // 3) % 2 else "reifen_weiss", e, ry=rs.rand())
     for s, t, y, rx, rz in ((2.05, .75, .16, .25, .1), (1.75, 1.45, .13, 0, .06), (2.75, 1.25, .33, 1.45, .2), (-2.75, .55, .13, .03, 0), (-3.0, 1.35, .30, 1.35, -.3)): reifen(W(s, t, y), "gummi", rx=rx, rz=rz, ry=rs.rand() * 3)
-    auto(.255, True)
+    # Das Auto setzt Godot hinein (scripts/story/buehne/auto.gd), hier wirft es nur seinen Schatten
+    for g, at in (((1.80, .52, 3.95), (0, .47, .02)), ((1.30, .40, 1.70), (0, .95, .28)), ((1.55, .05, .30), (0, 1.05, 2.02))):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(at[0], -at[2], at[1])); bpy.context.object.scale = (g[0], g[2], g[1])
+    for x, z in ((-.82, 1.23), (.82, 1.23), (-.82, -1.40), (.80, -1.20)): bpy.ops.mesh.primitive_cylinder_add(radius=.34, depth=.30, location=(x, -z, .33), rotation=(0, math.pi / 2, 0))
     for i in range(26): # Splitter
         x, _, z = W(rs.rand() * 3.6 - 2.2, .25 + rs.rand() ** 1.6 * 2.6); q = .02 + .06 * rs.rand(); a = rs.rand() * 6; flaeche([[(x, .03, z), (x + q * math.cos(a), .035 + .02 * rs.rand(), z + q * math.sin(a))], [(x + q * math.cos(a + 1.1), .03, z + q * math.sin(a + 1.1)), (x + q * .8 * math.cos(a + .6), .05 * rs.rand() + .02, z + q * .8 * math.sin(a + .6))]], ["lack_marin", "lack_rot", "schwarz"][i % 3], .003)
     k = (-2.58, 0, -.55); [kasten(g, (k[0] + dx, y, k[2] + dz), "holz_hell") for g, dx, y, dz in [((.66, .02, .44), 0, .03, 0), ((.66, .24, .02), 0, .15, -.22), ((.66, .24, .02), 0, .15, .22), ((.02, .24, .44), -.33, .15, 0), ((.02, .24, .44), .33, .15, 0)]]
@@ -345,7 +348,7 @@ def wand():
     for i in range(1500):
         s = rs.rand() * 22 - 11; t = 6.0 + 2.5 * rs.rand() if i % 3 else -.8 - rs.rand() * 2.5; x, _, z = W(s, t); gr.append([round(x, 2), round(z, 2), round(.10 + .16 * rs.rand(), 2)])
     EXTRA["gras"] = gr
-    y0 = .255; anker("spieler", (-.27, y0 + .83, .26)); anker("lenkrad", (-.27, y0 + .43, -.22)); anker("schalter", (.02, y0 + .462, -.512)); anker("schloss", (-.27, y0 + .27, .02)); anker("dach", (-.40, y0 + 1.05, .10)); anker("kiste", (k[0], .06, k[2]))
+    anker("auto", (0, -.02, -.12)); anker("dach", (-.45, 1.17, .25)); anker("kiste", (k[0], .06, k[2]))
 
 
 # ------------------------------------------------------------ Lagerfeuer hinter den Boxen, nachts
