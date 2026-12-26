@@ -108,6 +108,12 @@ Ein Lenkrad ist noch nicht eingebunden. Rundenzeit, Tempo und Gang stehen auf de
 
 **DLSS:** Läuft auf der Quest 2 nicht. Es braucht einen PC mit NVIDIA-RTX-Karte und ist hier nicht eingebaut.
 
+## Auf dem Mac rechnen, in der Quest spielen
+
+`sh tools/brille_einrichten.sh` baut einmalig die OpenXR-Laufzeit [OXRSys](https://github.com/demonixis/OXRSys) (MPL-2.0) nach `.tools/oxrsys`, danach startet `brille.command` das Spiel. Auf der Brille muss der OXRSys-Client im selben Stand installiert sein. Am schnellsten geht es am USB-Kabel, sonst über WLAN. Der Ton kommt aus dem Mac.
+
+Es gilt die starke Mac-Grafik mit eigenen Stufen (`GRADES` in `scripts/world.gd`): Läuft es nicht mit 72 Bildern, fallen erst Effekte weg und zuletzt die Bildgröße. Einstellungen zum Stream stehen in `tools/oxrsys.toml`. Zwei Augen ohne Headset prüfen: `--xr-mode on -- --brille --test=vr_stereo --stufen=3`.
+
 ## Auf die Quest 2 bringen
 
 1. Entwicklermodus in der Meta-Horizon-App einschalten (Headset-Einstellungen), Headset neu starten.

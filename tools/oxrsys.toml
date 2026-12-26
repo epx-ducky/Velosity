@@ -1,0 +1,22 @@
+# Einstellungen für das Streamen zur Quest 2, brille.command legt sie bei jedem Start an die richtige Stelle. Ziel: scharfes Bild.
+[general]
+runtime_enabled = true
+[streaming]
+transport = "usb_adb" # Kabel, sonst WLAN
+bitrate_mbps = 150 # im WLAN begrenzt der Client auf 100
+refresh_rate_hz = 72
+render_device = "custom" # volle Auflösung der Quest 2 je Auge
+custom_render_width = 1832
+custom_render_height = 1920
+resolution_scale = 1.0
+foveated_encoding_preset = "off"
+video_codec = "h265"
+encoder_preset = "balanced"
+client_sharpening = 0.3
+client_reprojection = "pose"
+abr_mode = "bitrate"
+pacing_thread = "realtime"
+keyframe_interval_sec = 5
+[logging]
+file_logging = true
+quest_logcat = false

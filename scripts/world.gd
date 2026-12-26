@@ -258,6 +258,17 @@ func quality(level: String, vp: Viewport) -> void:
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if level == "ultra" else Viewport.SCALING_3D_MODE_FSR; vp.scaling_3d_scale = {"ultra": 1.0, "hoch": 0.85, "mittel": 0.7}[level]
 
 
+## Dasselbe für die Brille am Mac oder PC, zwei Augen kosten mehr als ein Bildschirm: SSR, Nebel im Licht, SSAO, MSAA, Schatten der Autos (Lichter), Schatten der Masten (m), Bildgröße
+const GRADES := [[true, true, true, Viewport.MSAA_4X, 3, 95.0, 1.0], [false, true, true, Viewport.MSAA_4X, 3, 95.0, 1.0], [false, false, false, Viewport.MSAA_4X, 2, 95.0, 1.0], [false, false, false, Viewport.MSAA_4X, 1, 95.0, 1.0],
+	[false, false, false, Viewport.MSAA_2X, 1, 60.0, 0.85], [false, false, false, Viewport.MSAA_2X, 1, 60.0, 0.75], [false, false, false, Viewport.MSAA_2X, 1, 30.0, 0.65]] ## Schärfe zuletzt: erst Effekte weg, dann kleineres Bild
+func grade(at: int, vp: Viewport) -> void:
+	if quest: return
+	var g: Array = GRADES[at]; env.ssr_enabled = night and g[0] and (track.info.kulisse != "wald" or _wet.get("wasser", 0.0) > 0.0); env.volumetric_fog_enabled = night and g[1]; env.ssao_enabled = night and g[2]; vp.msaa_3d = g[3]
+	for i in _keys.size(): _keys[i].shadow_enabled = i < g[4]
+	for l in find_children("*", "SpotLight3D", false, false): (l as SpotLight3D).distance_fade_shadow = g[5]
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if g[6] < 1.0 else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = g[6]
+
+
 func _post_quad() -> void:
 	var q := MeshInstance3D.new(); var m := QuadMesh.new(); m.size = Vector2(1, 1); q.mesh = m; _post = ShaderMaterial.new(); _post.shader = load("res://shaders/post.gdshader"); _post.render_priority = 120
 	q.material_override = _post; q.extra_cull_margin = 16384.0; q.custom_aabb = AABB(Vector3.ONE * -9e3, Vector3.ONE * 18e3); q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.visible = false; _blur = q; add_child(q)

@@ -83,12 +83,12 @@ func _ready() -> void:
 	layer.add_child(_note); _note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); _note.offset_left = -800; _note.offset_right = 800; _note.offset_top = 168; _note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_note.add_theme_font_size_override("font_size", 40); _note.add_theme_constant_override("outline_size", 10); _note.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	if not vr and not quest and not "--test" in " ".join(_args) and Engine.get_write_movie_path() == "": Prefs.screen(get_window())
-	world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels()
+	_grade(); CarSound.levels()
 	menu.car = car; menu.world = world; menu.stage = _showcase; menu.hud = null if vr else _layer; menu.holder = self
 	var dark := CanvasLayer.new(); dark.layer = 9; add_child(dark); dark.add_child(_night); _night.color = Color.BLACK; _night.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _night.mouse_filter = Control.MOUSE_FILTER_IGNORE; _night.visible = false
 	if vr: goggles.adopt(_hud, _note, form.panel)
 	else: add_child(menu)
-	menu.begin.connect(begin); menu.leave.connect(_to_menu); menu.other_track.connect(func() -> void: get_tree().reload_current_scene()); menu.look_changed.connect(func() -> void: world.quality(Prefs.get_("grafik"), get_viewport()); CarSound.levels())
+	menu.begin.connect(begin); menu.leave.connect(_to_menu); menu.other_track.connect(func() -> void: get_tree().reload_current_scene()); menu.look_changed.connect(func() -> void: _grade(); CarSound.levels())
 	menu.restart.connect(restart); menu.level_changed.connect(_strength); menu.weather_changed.connect(set_weather); menu.keys_changed.connect(_show_help); Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	if (vr or not quest) and not "--autopilot" in _args and not "--test" in " ".join(_args): _to_menu(); menu.arrive()
 	for a in _args:
@@ -306,13 +306,19 @@ func _process(delta: float) -> void:
 	if form.phase in ["", "los"] and not pit.plans.is_empty(): _hud.text += "   Reifen %s%s" % [Pit.D.sorten[car.tyres.kind].name, ", noch %d %%" % maxi(0, roundi(100.0 - 100.0 * car.tyres.wear.max())) if laps else ""]
 
 
+## Grafikstufe: am Bildschirm aus den Einstellungen, in der Brille nach der Bildrate
+func _grade() -> void:
+	if vr: goggles._sharpness()
+	else: world.quality(Prefs.get_("grafik"), get_viewport())
+
+
 ## Wetterlage für die ganze Strecke: Licht, Regen, Halt und der Tempoplan der Gegner
 func set_weather(k: String, reifen := true) -> void:
 	weather.change(k); var all: Array[CarSkin] = [car.skin]; for r in rivals: all.append(r.skin)
 	for s in all: for m in s.mats: for q: String in World.car_light: m.set_shader_parameter(q, World.car_light[q])
 	for c: Vehicle in weather.cars: var t := Tyres.suited() if Tyres.suited() else "mittel"; c.tyres.fit(t, INF); c.get("skin").compound(t)
 	if _rear.environment: _mirror_air()
-	if reifen: _strength(); world.quality(Prefs.get_("grafik"), get_viewport()); pit.stop()
+	if reifen: _strength(); _grade(); pit.stop()
 
 
 func _t(v: float) -> String: return Car.clock(v) if v > 0.0 else "–"

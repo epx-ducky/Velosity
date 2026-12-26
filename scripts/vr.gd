@@ -18,6 +18,7 @@ const CLOSER := Vector3(0, -0.02, 0.10) ## das Lenkrad sitzt in der Brille nähe
 const STRUT := {"aus": "Aus", "schmal": "Schmal", "ganz": "Ganz"} ## Mittelstrebe des Halos beim Fahren
 const SHARP := 1.2 ## Bildgröße je Auge gegenüber der Vorgabe der Brille (1440 x 1584). Wird es zu viel, verkleinert die Brille das Bild selbst
 const EASE := [[SHARP, 2, 0], [1.1, 2, 0], [1.0, 2, 0], [1.0, 3, 0], [1.0, 3, 1], [1.0, 3, 2]] ## Stufen, wenn die Bildrate fällt: Bildgröße, gröberer Rand, einfachere Ferne
+const DESK := [0, 0, 0, 0, 0, 1, 2] ## Stufen, wenn der Mac rechnet und nur streamt: einfachere Ferne. Den Rest macht World.grade
 const BUZZ := {"aus": 0.0, "normal": 1.0, "stark": 1.6} ## Einstellung Vibration
 
 static var fake := "--brille" in OS.get_cmdline_user_args()
@@ -58,7 +59,8 @@ var _times: PackedFloat32Array = [] ## Bildzeiten der letzten 30 Sekunden Fahrt
 var _last := 0
 var _minute := Vector3.ZERO ## Bilder, Sekunden und längstes Bild seit der letzten Logzeile
 const START := 2 ## hier fängt es an: flüssig geht vor scharf. Läuft es ruhig, wird das Bild von selbst größer
-static var level := START ## Stufe in EASE, gilt bis zum Beenden
+const DESK_START := 3
+static var level := -1 ## Stufe in EASE oder DESK, gilt bis zum Beenden. -1 = noch nicht gewählt
 static var _top := 0 ## beste Stufe, die noch versucht wird. Hat ein größeres Bild einmal geruckelt, bleibt es dabei
 var _calm := 0 ## Prüfungen in Folge mit voller Bildrate
 var _wait := 5 ## so viele braucht es bis zur nächstbesseren Stufe
@@ -92,7 +94,7 @@ static func help() -> Array:
 
 
 func start(m: Node3D, x: OpenXRInterface) -> void:
-	main = m; xr = x; seat.fresh(); add_child(sound); process_mode = PROCESS_MODE_ALWAYS; process_priority = 1; add_child(origin); origin.process_mode = PROCESS_MODE_ALWAYS
+	main = m; xr = x; level = _first() if level < 0 else level; seat.fresh(); add_child(sound); process_mode = PROCESS_MODE_ALWAYS; process_priority = 1; add_child(origin); origin.process_mode = PROCESS_MODE_ALWAYS
 	head = Camera3D.new() if fake else XRCamera3D.new(); head.near = 0.05; head.far = 9000.0; origin.add_child(head); head.current = true
 	for h: String in ["left_hand", "right_hand"]:
 		var c := XRController3D.new(); c.tracker = h; origin.add_child(c); hands.append(c); c.button_pressed.connect(press.bind(hands.size() - 1))
@@ -118,8 +120,15 @@ func _begun() -> void:
 	xr.display_refresh_rate = 72.0; xr.set_cpu_level(OpenXRInterface.PERF_SETTINGS_LEVEL_SUSTAINED_HIGH); xr.set_gpu_level(OpenXRInterface.PERF_SETTINGS_LEVEL_SUSTAINED_HIGH) # sonst drosselt die Brille den Prozessor, um Strom zu sparen
 
 
+## Rechnet der Mac oder PC selbst (Bild kommt per Stream in die Brille), zählt die starke Grafik mit eigenen Stufen
+func _desk() -> bool: return not main.quest
+func _far(at: int) -> int: return DESK[at] if _desk() else EASE[at][2]
+func _first() -> int: return DESK_START if _desk() else START
+
+
 ## Bildgröße und Rand nach der erreichten Stufe
 func _sharpness() -> void:
+	if _desk(): main.world.grade(level, get_viewport()); return
 	if xr: xr.render_target_size_multiplier = EASE[level][0]; xr.foveation_level = EASE[level][1]
 
 
@@ -204,6 +213,7 @@ func _grab(v: float, delta: float) -> void:
 ## Bilddauer auf ganze Bilder der Brille runden: Messfehler von einer Tausendstelsekunde wären bei 300 km/h ein Ruckeln von 8 cm
 func even(delta: float) -> float:
 	var hz := xr.display_refresh_rate if xr else 72.0
+	if hz <= 0.0: hz = 72.0 # beim Streamen meldet die Brille keinen Takt, eingestellt sind 72
 	if hz < 60.0 or delta * hz < 0.6 or delta > 0.1: return delta
 	var n := maxf(1.0, roundf((delta + _drift) * hz)); _drift = clampf(_drift + delta - n / hz, -0.6 / hz, 0.6 / hz); return n / hz
 
@@ -347,15 +357,15 @@ func _ease(sec: float) -> void:
 	_slack.x += 1.0; _minute.x += 1.0; _minute.y += sec; _minute.z = maxf(_minute.z, sec)
 	if _minute.y >= 60.0: print("BILDRATE %.1f im Schnitt der letzten Minute, längstes Bild %.0f ms, Stufe %d" % [_minute.x / _minute.y, _minute.z * 1000.0, level]); _minute = Vector3.ZERO
 	if _slack.y < 4.0: return
-	if _slack.x / _slack.y < 66.0 and level < EASE.size() - 1 and not fake:
-		if level < START: _top = level + 1
+	if _slack.x / _slack.y < 66.0 and level < (DESK if _desk() else EASE).size() - 1 and not fake:
+		if level < _first(): _top = level + 1
 		_step(1); return
 	_calm = _calm + 1 if _slack.x / _slack.y > 71.0 else 0; _slack = Vector2.ZERO
 	if level > _top and _calm >= _wait: _step(-1); _wait = mini(_wait * 2, 60)
 
 
 func _step(by: int) -> void:
-	level += by; _calm = 0; _slack = Vector2(0, -2.0); _sharpness(); main.world.ease_(EASE[level][2]); print("BILDRATE %s, weiter mit Stufe %d" % ["zu niedrig" if by > 0 else "wieder gut", level])
+	level += by; _calm = 0; _slack = Vector2(0, -2.0); _sharpness(); main.world.ease_(_far(level)); print("BILDRATE %s, weiter mit Stufe %d" % ["zu niedrig" if by > 0 else "wieder gut", level])
 
 
 ## Bildrate der letzten Fahrt für die Pausenseite, sie lässt sich nur in der Brille messen
