@@ -1,11 +1,15 @@
 # Einstellungen für das Streamen zur Quest 2, brille.command legt sie bei jedem Start an die richtige Stelle. Ziel: scharfes Bild.
+# Kommentare nur in eigenen Zeilen, OXRSys liest sie sonst als Wert.
 [general]
 runtime_enabled = true
 [streaming]
-transport = "usb_adb" # Kabel, sonst WLAN
-bitrate_mbps = 150 # im WLAN begrenzt der Client auf 100
+# Kabel, sonst WLAN
+transport = "usb_adb"
+# im WLAN begrenzt der Client auf 100
+bitrate_mbps = 150
 refresh_rate_hz = 72
-render_device = "custom" # volle Auflösung der Quest 2 je Auge
+# volle Auflösung der Quest 2 je Auge
+render_device = "custom"
 custom_render_width = 1832
 custom_render_height = 1920
 resolution_scale = 1.0
